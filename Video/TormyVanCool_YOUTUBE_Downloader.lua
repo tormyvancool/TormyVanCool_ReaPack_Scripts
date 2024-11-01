@@ -2,7 +2,8 @@
 -- @about Import VIDEOs directly in TimeLine from YouTUBE, VIMEO, PATREONS and thousand other ones.
 -- @author Tormy Van Cool
 -- @version 2.4
--- @Changelog 2.4 2024-29-10 # Adjusted header style for production
+-- @Changelog:
+-- 2.4 2024-29-10 # Adjusted header style for production
 -- 1.0 2024-26-10
 --     # First Release
 -- 1.1 2024-26-10
@@ -55,24 +56,26 @@
 --     + yt-dlp_linux
 -- 2.4 2024-29-10
 --     # Adjusted header style for production
---
--- @about
---   # Import VIDEOs directly in TimeLine from YouTUBE, VIMEO, PATREONS and thousand other ones.
---
---   Key Features:
---
---   - 4 click operation: Start the script, enter the URL, give a title, click on OK
---   - Import any Video in TimeLine by giving just the URL
---   - Videos are saved into the project folder under the dedicated /Videos/ folder
---   - Videos are imported into a new track, having the given name, and at the cursor position
---   - Auto-update of the binaries "yt-dlp" each time the script is invoked, to ensure top quality at each use
---   - Compatible with about thousand platforms included:
---   -- YouTUBE
---   -- Vimeo
---   -- Patreons
---   -- and several other ones ...
---
---   Credits: Stefano marcantoni and Talagan - to have helped for MAC implementation, Paolo Saggese - to have helped for Linux implementation
+-- @about:
+-- # Import VIDEOs directly in TimeLine from YouTUBE, VIMEO, PATREONS and thousand other ones.
+-- 
+--    Key Features:
+-- 
+--    - 4 click operation: Start the script, enter the URL, give a title, click on OK
+--    - Import any Video in TimeLine by giving just the URL
+--    - Videos are saved into the project folder under the dedicated /Videos/ folder
+--    - Videos are imported into a new track, having the given name, and at the cursor position
+--    - Auto-update of the binaries "yt-dlp" each time the script is invoked, to ensure top quality at each use
+--    - Compatible with about thousand platforms included:
+--    - YouTUBE
+--    - Vimeo
+--    - Patreons
+--    and several other ones ...
+-- 
+--   [Full list here](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
+-- @Credits:
+--    Stefano marcantoni and Talagan - to have helped for MAC implementation
+--    Paolo Saggese - to have helped for Linux implementation
 -- @provides
 --   [windows] yt-dlp/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
 --   [linux] yt-dlp/yt-dlp_linux https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp
