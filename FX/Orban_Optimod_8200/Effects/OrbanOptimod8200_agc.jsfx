@@ -17,6 +17,9 @@ slider7:-40<-70,-20,1>Gate threshold (dBFS RMS)
 slider8:10<0,25,0.5>Idle gain reduction (dB)
 slider9:10<-10,25,0.5>Output drive into the multi-band (dB)
 
+preset:"8200 Standard GREGG - AGC" 1 -20 0 6 150 0 -40 0 0
+preset:"RAI Stereo - AGC" 1 -17 0 2 250 1 -45 0 0
+
 in_pin:Left
 in_pin:Right
 out_pin:Left

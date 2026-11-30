@@ -804,8 +804,8 @@
             <source type="effect" file="OrbanOptimod8200MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/99cea9587cf9f079d454724f6553fea2e4e04688/FX/Orban_Optimod_8200/Scripts/OrbanOptimod8200MPX_build.lua</source>
             
             <!-- Presets (GREGG & RAI) -> presets/ -->
-            <source type="data" file="../../presets/js-Orban_Optimod_8200_OrbanOptimod8200_agc_jsfx.ini">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Presets/js-Orban_Optimod_8200_OrbanOptimod8200_agc_jsfx.ini</source>
-            <source type="data" file="../../presets/js-Orban_Optimod_8200_OrbanOptimod8200_rds_jsfx.ini">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Presets/js-Orban_Optimod_8200_OrbanOptimod8200_rds_jsfx.ini</source>
+            <source type="effect" file="OrbanOptimod8200_agc.jsfx.rpl">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Presets/js-Orban_Optimod_8200_OrbanOptimod8200_agc_jsfx.ini</source>
+            <source type="effect" file="OrbanOptimod8200_rds.jsfx.rpl">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Presets/js-Orban_Optimod_8200_OrbanOptimod8200_rds_jsfx.ini</source>
 
             <!-- PDF Manuals -> Effects/Orban_Optimod_8200/Manuals/ -->
             <source type="effect" file="Manuals/8200_Section_1.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_1.pdf</source>

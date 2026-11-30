@@ -30,6 +30,8 @@ slider12:1<-12,14,0.5>Local time offset in hours (standard time)
 slider13:1<0,1,1{Off,On}>EU daylight saving (automatic)
 slider14:0<-100,300,1>CT output-latency compensation (ms)
 
+preset:"TORMY FM" 1 1.2 0 0 1 0 10 1 1 1 1 1 1 0
+
 in_pin:Left
 in_pin:Right
 in_pin:MPX
