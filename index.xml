@@ -827,10 +827,11 @@
                 \widowctrl\hyphauto
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Orban Optimod-FM 8200 Emulation Suite\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Complete FM broadcast processing chain for REAPER, including custom JSFX modules, MPX/RDS encoder, factory presets (GREGG & RAI), and original hardware manuals.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \cf1\b Recommended Setup:\b0\cf0  Install on a dedicated \b portable REAPER installation\b0  configured as your station's FM stereo/MPX coder.\par}
                 {\pard \ql \f0 \sa100 \li0 \fi0 \b What gets installed:\b0\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b Project Template:\b0  {\f1 File > Project templates > Orban_8200_Complete (Tormy Van Cool)}\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b JSFX & MPX Builder:\b0  {\f1 Effects/Orban_Optimod_8200/}\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b Presets (GREGG & RAI):\b0  Available directly in the JSFX preset dropdown menu.\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b JSFX Plugins & Presets:\b0  {\f1 Effects/Orban_Optimod_8200/} (AGC & RDS presets auto-load in the dropdown menu)\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b ReaXcomp Presets (GREGG & RAI):\b0  Open {\f1 Actions > Show action list} and run {\f1 OrbanOptimod8200_InstallPresets.lua} \b once\b0  to register them.\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet \b Original PDF Manuals:\b0  {\f1 Effects/Orban_Optimod_8200/Manuals/} (via {\f1 Options > Show REAPER resource path})\par}
                 }]]></description>
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
