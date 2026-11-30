@@ -786,4 +786,49 @@
         }]]>
         </description>
     </metadata>
+    <category name="Orban_Optimod_8200">
+        <reapack name="Orban 8200 Complete.RPP" type="projecttpl" desc="Orban 8200 FM processor: template, plug-ins and presets for REAPER">
+        <version name="1.0" author="Tormy Van Cool" time="2026-11-30T13:37:00Z">
+            <changelog><![CDATA[First release]]></changelog>
+            
+            <!-- Project Template -> ProjectTemplates/Orban_8200_Complete (Tormy Van Cool).RPP -->
+            <source type="projecttpl" file="../Orban_8200_Complete (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/621f448f0319eeccfba69d075b8c2bd2fc6f9584/FX/Orban_Optimod_8200/ProjectTemplate/Orban_8200_Complete%20(Tormy%20Van%20Cool).rpp</source>
+            
+            <!-- JSFX & Lua Multiplexer -> Effects/Orban_Optimod_8200/ -->
+            <source type="effect" file="OrbanOptimod8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_agc.jsfx</source>
+            <source type="effect" file="OrbanOptimod8200_clipper_lpf.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_clipper_lpf.jsfx</source>
+            <source type="effect" file="OrbanOptimod8200_input_filters.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_input_filters.jsfx</source>
+            <source type="effect" file="OrbanOptimod8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/621f448f0319eeccfba69d075b8c2bd2fc6f9584/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_mpx_encoder.jsfx</source>
+            <source type="effect" file="OrbanOptimod8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/621f448f0319eeccfba69d075b8c2bd2fc6f9584/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_preemph.jsfx</source>
+            <source type="effect" file="OrbanOptimod8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/621f448f0319eeccfba69d075b8c2bd2fc6f9584/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_rds.jsfx</source>
+            <source type="effect" file="OrbanOptimod8200MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/99cea9587cf9f079d454724f6553fea2e4e04688/FX/Orban_Optimod_8200/Scripts/OrbanOptimod8200MPX_build.lua</source>
+            
+            <!-- Presets (GREGG & RAI) -> presets/ -->
+            <source type="data" file="../../presets/js-Orban_Optimod_8200_OrbanOptimod8200_agc_jsfx.ini">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Presets/js-Orban_Optimod_8200_OrbanOptimod8200_agc_jsfx.ini</source>
+            <source type="data" file="../../presets/js-Orban_Optimod_8200_OrbanOptimod8200_rds_jsfx.ini">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/refs/heads/master/FX/Orban_Optimod_8200/Presets/js-Orban_Optimod_8200_OrbanOptimod8200_rds_jsfx.ini</source>
+
+            <!-- PDF Manuals -> Effects/Orban_Optimod_8200/Manuals/ -->
+            <source type="effect" file="Manuals/8200_Section_1.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_1.pdf</source>
+            <source type="effect" file="Manuals/8200_Section_2.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_2.pdf</source>
+            <source type="effect" file="Manuals/8200_Section_3.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_3.pdf</source>
+            <source type="effect" file="Manuals/8200_Section_4.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_4.pdf</source>
+            <source type="effect" file="Manuals/8200_Section_5.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_5.pdf</source>
+            <source type="effect" file="Manuals/8200_Section_6.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_6.pdf</source>
+        </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Orban Optimod-FM 8200 Emulation Suite\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Complete FM broadcast processing chain for REAPER, including custom JSFX modules, MPX/RDS encoder, factory presets (GREGG & RAI), and original hardware manuals.\par}
+                {\pard \ql \f0 \sa100 \li0 \fi0 \b What gets installed:\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b Project Template:\b0  {\f1 File > Project templates > Orban_8200_Complete (Tormy Van Cool)}\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b JSFX & MPX Builder:\b0  {\f1 Effects/Orban_Optimod_8200/}\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b Presets (GREGG & RAI):\b0  Available directly in the JSFX preset dropdown menu.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet \b Original PDF Manuals:\b0  {\f1 Effects/Orban_Optimod_8200/Manuals/} (via {\f1 Options > Show REAPER resource path})\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+            </metadata>
+        </reapack>
+    </category>
 </index>
