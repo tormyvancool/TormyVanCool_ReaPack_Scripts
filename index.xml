@@ -801,7 +801,7 @@
             <source type="effect" file="OrbanOptimod8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_mpx_encoder.jsfx</source>
             <source type="effect" file="OrbanOptimod8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_preemph.jsfx</source>
             <source type="effect" file="OrbanOptimod8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_rds.jsfx</source>
-            <source type="effect" file="OrbanOptimod8200MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Scripts/OrbanOptimod8200MPX_build.lua</source>
+            <source type="effect" file="OrbanOptimod8200MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/ca6da5d037971327ed889e08bf8cbf6927424b22/FX/Orban_Optimod_8200/Scripts/OrbanOptimod8200MPX_build.lua</source>
             
             <!-- Presets (GREGG & RAI) -> presets/ -->
             <source type="effect" file="OrbanOptimod8200_agc.jsfx.rpl">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Presets/OrbanOptimod8200_agc.jsfx.rpl</source>
