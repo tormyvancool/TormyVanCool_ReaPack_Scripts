@@ -21,8 +21,8 @@ if r.CountTracks(0) > 0 then
 end
 
 ---------------------------------------------------------------- install JSFX
-local JSFX = { "orban8200_preemph.jsfx", "orban8200_clipper_lpf.jsfx", "orban8200_mpx_encoder.jsfx", "orban8200_rds.jsfx" }
-local EFF  = r.GetResourcePath()..SEP.."Effects"..SEP.."Orban8200"
+local JSFX = { "OrbanOptimod8200_preemph.jsfx", "OrbanOptimod8200_clipper_lpf.jsfx", "OrbanOptimod8200_mpx_encoder.jsfx", "OrbanOptimod8200_rds.jsfx" }
+local EFF  = r.GetResourcePath()..SEP.."Effects"..SEP.."Orban_Optimod_8200"
 r.RecursiveCreateDirectory(EFF, 0)
 local function readfile(p) local f = io.open(p, "rb"); if not f then return nil end local d = f:read("*a"); f:close(); return d end
 for _, n in ipairs(JSFX) do
@@ -30,7 +30,7 @@ for _, n in ipairs(JSFX) do
   if d then
     local f = io.open(EFF..SEP..n, "wb"); f:write(d); f:close()
   elseif not readfile(EFF..SEP..n) then
-    note("JSFX file not found next to script or in Effects/Orban8200: "..n)
+    note("JSFX file not found next to script or in Effects/Orban_Optimod_8200: "..n)
   end
 end
 
@@ -140,7 +140,7 @@ end
 dump_params(tr, xc, "ReaXcomp", dump)
 
 -- 3) Pre-emphasis (50 us)
-local pre = addfx(tr, { "JS: 8200 Pre-Emphasis", "JS:Orban8200/orban8200_preemph.jsfx", "Orban8200/orban8200_preemph.jsfx" })
+local pre = addfx(tr, { "JS: 8200 Pre-Emphasis", "JS:Orban_Optimod_8200/OrbanOptimod8200_preemph.jsfx", "Orban_Optimod_8200/OrbanOptimod8200_preemph.jsfx" })
 
 -- 4) Peak limiter
 local lim1 = addfx(tr, { "ReaLimit (Cockos)", "ReaLimit" })
@@ -150,7 +150,7 @@ set_disp(tr, lim1, "^rel", 80)
 dump_params(tr, lim1, "ReaLimit", dump)
 
 -- 5) Clipper + 15 kHz FIR lowpass
-local clip = addfx(tr, { "JS: 8200 Clipper + 15 kHz FIR Lowpass", "JS:Orban8200/orban8200_clipper_lpf.jsfx", "Orban8200/orban8200_clipper_lpf.jsfx" })
+local clip = addfx(tr, { "JS: 8200 Clipper + 15 kHz FIR Lowpass", "JS:Orban_Optimod_8200/OrbanOptimod8200_clipper_lpf.jsfx", "Orban_Optimod_8200/OrbanOptimod8200_clipper_lpf.jsfx" })
 
 -- 6) Safety ceiling (catches filter overshoot)
 local lim2 = addfx(tr, { "ReaLimit (Cockos)", "ReaLimit" })
@@ -161,9 +161,9 @@ set_disp(tr, lim2, "^rel", 40)
 ---------------------------------------------------------------- master
 local master = r.GetMasterTrack(0)
 r.SetMediaTrackInfo_Value(master, "I_NCHAN", 4)
-local mpx = addfx(master, { "JS: 8200 MPX Encoder (CCIR)", "JS:Orban8200/orban8200_mpx_encoder.jsfx", "Orban8200/orban8200_mpx_encoder.jsfx" })
+local mpx = addfx(master, { "JS: 8200 MPX Encoder (CCIR)", "JS:Orban_Optimod_8200/OrbanOptimod8200_mpx_encoder.jsfx", "Orban_Optimod_8200/OrbanOptimod8200_mpx_encoder.jsfx" })
 -- RDS encoder: reads the pilot in the MPX (ch 3), adds the 57 kHz RDS. Must come AFTER the MPX encoder.
-local rdsfx = addfx(master, { "JS: 8200 RDS Encoder (IEC 62106 / EN 50067, pilot-locked 57 kHz)", "JS:Orban8200/orban8200_rds.jsfx", "Orban8200/orban8200_rds.jsfx" })
+local rdsfx = addfx(master, { "JS: 8200 RDS Encoder (IEC 62106 / EN 50067, pilot-locked 57 kHz)", "JS:Orban_Optimod_8200/OrbanOptimod8200_rds.jsfx", "Orban_Optimod_8200/OrbanOptimod8200_rds.jsfx" })
 
 local ok = pcall(function()
   for i = r.GetTrackNumSends(master, 1) - 1, 0, -1 do r.RemoveTrackSend(master, 1, i) end
@@ -184,15 +184,15 @@ r.TrackList_AdjustWindows(false)
 r.UpdateArrange()
 
 ---------------------------------------------------------------- save + report
-local path = SRC.."Orban8200_MPX.rpp"
+local path = SRC.."OrbanOptimod8200_MPX.rpp"
 if r.Main_SaveProjectEx then r.Main_SaveProjectEx(0, path, 0) else r.Main_SaveProject(0, false) end
 
-local df = io.open(SRC.."orban8200_param_dump.txt", "w")
+local df = io.open(SRC.."OrbanOptimod8200_param_dump.txt", "w")
 if df then df:write(table.concat(dump, "\n")); df:close() end
 
 local msg = "Project built and saved:\n"..path.."\n"
 if #problems > 0 then
   msg = msg.."\nItems needing attention:\n - "..table.concat(problems, "\n - ")..
-        "\n\n(Parameter names of the native plugins are listed in orban8200_param_dump.txt.)"
+        "\n\n(Parameter names of the native plugins are listed in OrbanOptimod8200_param_dump.txt.)"
 end
 r.ShowMessageBox(msg, "8200 MPX builder", 0)
