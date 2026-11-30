@@ -1,0 +1,74 @@
+desc:ORBAN Optimod 8200: MPX Encoder (CCIR)
+// Put on a 4-channel MASTER track.
+// In : pre-emphasised processed L/R (ch 1/2)
+// Out: ch 1/2 = de-emphasised stereo (flat monitor feed), ch 3 = MPX composite, ch 4 = unused
+// Composite = (1-p)*[ (L+R)/2 + (L-R)/2 * sin(2*phi) ] + p*sin(phi),  phi = 19 kHz pilot phase
+// 38 kHz subcarrier and pilot share one phase accumulator -> exact phase lock.
+// Full scale (1.0) = 100% modulation = 75 kHz deviation. No RDS/SCA.
+
+slider1:9<0,12,0.1>Pilot level (% of composite)
+slider2:0<-20,0,0.1>MPX output trim (dB)
+slider3:0<0,1,1{50 us (CCIR/EU),75 us (US)}>De-emphasis curve
+slider4:60000<20000,96000,1000>Emphasis pole frequency (Hz) - match pre-emphasis plugin
+slider5:0<0,1,1{Off,On}>Calibration tone (1 kHz, L=R)
+slider6:-1<-30,0,0.1>Calibration tone level (dBFS)
+
+in_pin:Left (pre-emphasised)
+in_pin:Right (pre-emphasised)
+out_pin:Left (de-emphasised)
+out_pin:Right (de-emphasised)
+out_pin:MPX
+out_pin:none
+
+@init
+ph = 0; cph = 0;
+twopi = 2*$pi;
+x1l = x1r = y1l = y1r = 0;
+pk = 0;
+
+@slider
+pilot = slider1/100;
+trim  = 10^(slider2/20);
+calamp = 10^(slider6/20);
+tau  = slider3 == 0 ? 0.00005 : 0.000075;
+taup = 1/(2*$pi*slider4);
+a    = 2*srate;
+d0   = 1 + a*tau;
+b0   = (1 + a*taup)/d0;
+b1   = (1 - a*taup)/d0;
+a1   = (1 - a*tau)/d0;
+pinc = twopi*19000/srate;
+cinc = twopi*1000/srate;
+
+@block
+pk *= exp(-samplesblock/(srate*2));
+
+@sample
+l = spl0; r = spl1;
+
+slider5 ? (
+  l = r = calamp*sin(cph);
+  cph += cinc; cph >= twopi ? cph -= twopi;
+);
+
+m = (l+r)*0.5;
+s = (l-r)*0.5;
+mpx = ((1-pilot)*(m + s*sin(2*ph)) + pilot*sin(ph))*trim;
+ph += pinc; ph >= twopi ? ph -= twopi;
+
+dl = b0*l + b1*x1l - a1*y1l;
+dr = b0*r + b1*x1r - a1*y1r;
+x1l = l; x1r = r;
+y1l = dl; y1r = dr;
+
+aa = abs(mpx); aa > pk ? pk = aa;
+
+spl0 = dl;
+spl1 = dr;
+spl2 = mpx;
+spl3 = 0;
+
+@gfx 320 50
+gfx_set(1,1,1,1);
+gfx_x = 10; gfx_y = 10;
+gfx_printf("MPX peak: %.3f FS  (%.1f %% mod, %.1f kHz dev)", pk, pk*100, pk*75);

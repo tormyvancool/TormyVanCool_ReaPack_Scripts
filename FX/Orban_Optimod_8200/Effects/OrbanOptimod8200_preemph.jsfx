@@ -1,0 +1,31 @@
+desc:ORBAN Optimod 8200: Pre-Emphasis 50/70µS
+// Pre-emphasis (50 us CCIR/EU or 75 us US) with a gentle pole to keep gain finite at 192 kHz.
+// Must match the de-emphasis in "8200 MPX Encoder (CCIR)" (same curve + same pole frequency).
+
+slider1:0<0,1,1{50 us (CCIR/EU),75 us (US)}>Curve
+slider2:60000<20000,96000,1000>Pole frequency (Hz)
+
+in_pin:Left
+in_pin:Right
+out_pin:Left
+out_pin:Right
+
+@init
+x1l = x1r = y1l = y1r = 0;
+
+@slider
+tau  = slider1 == 0 ? 0.00005 : 0.000075;
+taup = 1/(2*$pi*slider2);
+a    = 2*srate;
+d0   = 1 + a*taup;
+b0   = (1 + a*tau)/d0;
+b1   = (1 - a*tau)/d0;
+a1   = (1 - a*taup)/d0;
+
+@sample
+yl = b0*spl0 + b1*x1l - a1*y1l;
+yr = b0*spl1 + b1*x1r - a1*y1r;
+x1l = spl0; x1r = spl1;
+y1l = yl;   y1r = yr;
+spl0 = yl;
+spl1 = yr;

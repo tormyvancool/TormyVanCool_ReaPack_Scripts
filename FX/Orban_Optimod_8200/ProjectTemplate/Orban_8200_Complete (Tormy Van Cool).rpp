@@ -1,0 +1,347 @@
+<REAPER_PROJECT 0.1 "7.86/win64" 1796032189 0
+  <NOTES 0 2
+    |ReaComp
+    | threshold -30 dB,
+    |ratio 2.5:1,
+    |attack 60 ms,
+    |release 800 ms,
+    |auto make-up on.
+    |
+    |ReaXcomp:
+    |4 bands split at 150 Hz, 1 kHz, 5 kHz adn 15kHz
+    |
+    |Every band has threshold -24 dB
+    |and ratio 2.5:1.
+    |Attack is 30, 15, 8 and 4 ms from the lowest band to the highest,
+    |and release is 300, 200, 150 and 100 ms.
+    |
+    |
+    |Yes. The MPX encoder and the RDS encoder go on the Master track, in that order. Your track chain is right up to the clipper.
+    |Two things are missing from it, and the master needs setting up.
+    |
+    |
+    |
+    |On the track
+    |
+    |
+    |Your noise generator is only a test source.
+    |* Remove it later, and the track then takes the real input.
+    |
+    |* Add a ReaLimit between the pre-emphasis and the clipper (threshold about -6 dB, ceiling -1 dB, release about 80 ms).
+    |
+    |*Add a second ReaLimit after the clipper as a safety (threshold 0 dB, ceiling -0.3 dB, release about 40 ms). It catches the small overshoot the 15 kHz filter creates.
+    |
+    |
+    |
+    |On the Master
+    |*
+    |
+    |Set the Master to 4 channels. In the Master’s routing window, or the FX pin connector, set “Track channels” to 4.
+    |
+    |* Add JS: 8200 MPX Encoder (CCIR) first, then JS: 8200 RDS Encoder after it.
+    |
+    |* Add hardware outputs on the Master. Channels 1/2 go to outputs 1/2 as the de-emphasised stereo, and channel 3 (mono) goes to output 3 as the MPX.
+    |
+    |* Run the project at 192 kHz, with the audio interface at 192 kHz too.
+    |
+    |To see the MPX spectrum, put a spectrum analyzer on the Master after the RDS encoder and route channel 3 into its input pins with the pin connector.
+    |
+    |By default it only shows channels 1/2, which is the stereo audio, not the MPX.
+  >
+  RIPPLE 0 1
+  GROUPOVERRIDE 0 0 0 0
+  AUTOXFADE 393
+  ENVATTACH 0
+  POOLEDENVATTACH 0
+  TCPUIFLAGS 0
+  MIXERUIFLAGS 11 48 0
+  PEAKGAIN 1
+  FEEDBACK 0
+  AUTOBYPASS 1 -100
+  PANLAW 1
+  PROJOFFS 3600 0 0
+  MAXPROJLEN 0 600
+  GRID 3199 8 1 8 1 0 0 0
+  TIMEMODE 0 2 0 25 0 8 8 0
+  VIDEO_CONFIG 0 0 259
+  PANMODE 3
+  CURSOR 0
+  ZOOM 7.64253149017237 0 0
+  VZOOMEX 11.53211498 0
+  USE_REC_CFG 0
+  RECMODE 1
+  SMPTESYNC 0 25 100 40 1000 300 0 0 1 0 0
+  LOOP 0
+  LOOPGRAN 0 4
+  RECORD_PATH "Audio Tracks" ""
+  <RECORD_CFG
+    ZXZhd0AJAA==
+  >
+  <APPLYFX_CFG
+  >
+  RENDER_FILE ""
+  RENDER_PATTERN render
+  RENDER_FMT 0 4 0
+  RENDER_1X 0 0
+  RENDER_RANGE 1 0 0 18 1000
+  RENDER_RESAMPLE 10 10 1
+  RENDER_ADDTOPROJ 0
+  RENDER_STEMS 0
+  RENDER_DITHER 0
+  RENDER_TRIM 0.000001 0.000001 0 0
+  TIMELOCKMODE 1
+  TEMPOENVLOCKMODE 1
+  ITEMMIX 0
+  DEFPITCHMODE 720898 2
+  TAKELANE 1
+  SAMPLERATE 192000 1 0
+  <RENDER_CFG
+    ZXZhdxgJAA==
+  >
+  LOCK 1
+  <METRONOME 6 2
+    VOL 0.25 0.125
+    BEATLEN 4
+    FREQ 800 1600 1
+    SAMPLES "" "" "" ""
+    SPLIGNORE 0 0
+    SPLDEF 2 660 "" 0 ""
+    SPLDEF 3 440 "" 0 ""
+    PATTERN 0 169
+    PATTERNSTR ABBB
+    MULT 1
+  >
+  GLOBAL_AUTO -1
+  TEMPO 120 4 4 0
+  PLAYRATE 1 0 0.25 4
+  SELECTION 0 0
+  SELECTION2 0 0
+  MASTERAUTOMODE 0
+  MASTERTRACKHEIGHT 275 0
+  MASTERPEAKCOL 16576
+  MASTERMUTESOLO 0
+  MASTERTRACKVIEW 1 0.6667 0.5 0.5 0 0 0 0 0 0 0 0 0 0 1
+  MASTERHWOUT 1026 0 1 0 0 0 1026 -1
+  MASTERHWOUT 0 0 1 0 0 0 0 -1
+  MASTER_NCH 4 2
+  MASTER_VOLUME 1 0 -1 -1 1
+  MASTER_FX 1
+  MASTER_TRACKID {95E1A35B-1E4D-4334-82AD-2BF40DFD9C56}
+  MASTER_SEL 0
+  <MASTERFXLIST
+    WNDRECT 713 392 735 320
+    SHOW 0
+    LASTSEL 0
+    DOCKED 0
+    BYPASS 0 0 0
+    <JS Orban_Optimod_8200/OrbanOptimod8200_mpx_encoder.jsfx ""
+      9 0 0 60000 0 -1 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    >
+    MULTIFXLINK 0
+    FLOATPOS 1627 543 505 273
+    FXID {43FE92DF-E86F-49A8-BB37-4C583ACB15B1}
+    WAK 0 0
+    BYPASS 0 0 0
+    <JS Orban_Optimod_8200/OrbanOptimod8200_rds.jsfx ""
+      1 1.2 0 0 1 0 10 1 1 1 1 1 1 0 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - "TORMY FM"
+    >
+    <JS_SER
+      AACAPwAAAEEAAKhCAACeQgAApEIAAJpCAACyQgAAAEIAAIxCAACaQgAAgEAAAEBCAABAQgAAQEIAAEBCAABgQQAAZEIAAEhCAAA4QgAAYEIAAABCAABkQgAAVEIAADhC
+      AABkQgAAAEIAAGRCAABcQgAAOEIAAERCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALEIAAKRCAACCQgAAiEIAAJJCAACeQgAAAEIAAKhC
+      AACeQgAApEIAAJpCAACyQgAAAEIAAIxCAACaQgAAaEIAAABCAACyQgAA3kIAAOpCAADkQgAAAEIAANpCAADqQgAA5kIAANJCAADGQgAAAEIAAO5CAADQQgAAykIAAORC
+      AADKQgAA7EIAAMpCAADkQgAAAEIAAPJCAADeQgAA6kIAAABCAADCQgAA5EIAAMpCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+    >
+    MULTIFXLINK 0
+    PRESETNAME "TORMY FM"
+    FLOATPOS 614 230 713 969
+    FXID {172C8647-7E1F-4B6A-9771-DFC06B0F50D8}
+    WAK 1 0
+    BYPASS 0 0 0
+    <JS analysis/gfxanalyzer ""
+      11 -120 0 2 0 0 1000 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    >
+    JS_DIMS 1468 523
+    <JS_PINMAP
+      6AMAABwAAADoAwAABAAAAAIAAAABAAAAAAAAAAYAAAAAAAAADAAAAOgDAAAEAAAAAAAAAA==
+    >
+    MULTIFXLINK 0
+    FLOAT 1211 511 1484 562
+    FXID {F503A705-A8AD-40FB-AB1E-D9DBEC7F9742}
+    WAK 0 0
+  >
+  <MASTERPLAYSPEEDENV
+    EGUID {665B3A8C-57E2-4C91-95CA-BB5514A1B1C0}
+    ACT 0 -1
+    VIS 0 1 1
+    LANEHEIGHT 0 0
+    ARM 0
+    DEFSHAPE 0 -1 -1
+  >
+  <TEMPOENVEX
+    EGUID {B8CED501-E7C5-437A-BC96-82ACC8065BA9}
+    ACT 0 -1
+    VIS 1 0 1
+    LANEHEIGHT 0 0
+    ARM 0
+    DEFSHAPE 1 -1 -1
+  >
+  RULERHEIGHT 113 100
+  RULERLANE 1 4 "" 0 -1 0
+  RULERLANE 2 8 "" 0 -1 0
+  <PROJBAY
+  >
+  <TRACK {3FFECB0E-E3BD-4AC7-B81F-44B7B4A3BB64}
+    NAME ""
+    PEAKCOL 16576
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 1 0 0 0
+    LANEREC -1 -1 -1 0
+    SEL 0
+    REC 1 1792 1 0 0 0 0 0
+    VU 66
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 4
+    FX 1
+    TRACKID {3FFECB0E-E3BD-4AC7-B81F-44B7B4A3BB64}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      WNDRECT 528 656 1843 681
+      SHOW 0
+      LASTSEL 9
+      DOCKED 0
+    >
+    <FXCHAIN_REC
+      WNDRECT 408 694 735 296
+      SHOW 0
+      LASTSEL 2
+      DOCKED 0
+      BYPASS 1 0 0
+      <JS loser/WhiteNoise "JS: White Noise Generator L"
+        -120 -26 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      <JS_PINMAP
+        6AMAABwAAADoAwAABAAAAAIAAAACAAAAAAAAAAAAAAAAAAAAHAAAAOgDAAAEAAAAAgAAAAIAAAAAAAAAAAAAAAAAAAA=
+      >
+      MULTIFXLINK 0
+      FLOATPOS 1334 568 505 135
+      FXID {B3755A9C-04FE-4424-970A-3360B9252EEB}
+      WAK 0 0
+      BYPASS 1 0 0
+      <JS loser/WhiteNoise "JS: White Noise Generator R"
+        -120 -26 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      <JS_PINMAP
+        6AMAABwAAADoAwAABAAAAAIAAAAAAAAAAAAAAAEAAAAAAAAAHAAAAOgDAAAEAAAAAgAAAAAAAAAAAAAAAQAAAAAAAAA=
+      >
+      MULTIFXLINK 0
+      FLOATPOS 1366 600 505 135
+      FXID {00569B2D-F007-4844-B9BD-833A74C6889D}
+      WAK 0 0
+      BYPASS 0 0 0
+      <JS Orban_Optimod_8200/OrbanOptimod8200_input_filters.jsfx ""
+        1 30 1 200 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {4938649B-F812-4806-A2A6-EB80B9CB0F0A}
+      WAK 0 0
+      BYPASS 0 0 0
+      <JS Orban_Optimod_8200/OrbanOptimod8200_agc.jsfx ""
+        1 -17 0 2 250 1 -45 0 0 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - "RAI Stereo - AGC"
+      >
+      MULTIFXLINK 0
+      PRESETNAME "RAI Stereo - AGC"
+      FLOATPOS 0 0 0 0
+      FXID {A5E3067D-1D6E-4B3F-9DC1-F30942AE4F25}
+      WAK 0 0
+      BYPASS 1 0 0
+      <VST "VST: ReaXcomp (Cockos)" reaxcomp.dll 0 "VST: ReaXcomp (Cockos) - 2 bands" 1919252579<5653547265786372656178636F6D7000> ""
+        Y3hlcu5e7f4CAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAAnAAAAAEAAAAAABAA
+        OAAAAAIAAAAAAAAAAABZQAAAAAAAAPA/GoWWLT8dwD86AAAAAABZQAAAAAAAAAAAZAAAANwFAAAoAAAAEAAAAAAAAAAATM1AAAAAAAAA8D/VAwujtVW0PwAAAAAAADRA
+        AAAAAAAAAADIAAAA0AcAAB4AAAAQAAAAAQAAAAEAAACAuFstmOz/PwAAAAAzAgAAxQIAAAAAAAACAAAA
+        ADgyMDAgU3RhbmRhcmQgR1JFR0cgMiBCYW5kcwAQAAAA
+      >
+      MULTIFXLINK 0
+      PRESETNAME "8200 Standard GREGG 2 Bands"
+      FLOATPOS 713 354 579 775
+      FXID {037C1163-6836-4B48-BC67-3070661B4262}
+      WAK 0 0
+      BYPASS 0 0 0
+      <VST "VST: ReaXcomp (Cockos)" reaxcomp.dll 0 "VST: ReaXcomp (Cockos) - 5 bands" 1919252579<5653547265786372656178636F6D7000> ""
+        Y3hlcu5e7f4CAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAAnAAAAAEAAAAAABAA
+        OAAAAAIAAAAAAAAAAMBiQAAAAAAAAPA/jJ924xDDxj8lAAAAAAAIQAAAAAAAABRAlgAAAHAXAAB4AAAAEgAAAAAAAAAATM1AAAAAAAAA8D9+hJYtPx3APwAAAAAAACRA
+        AAAAAAAACEAsAQAAoA8AAFAAAAASAAAAAQAAAAEAAACAYNT2uFv5PwAAAAAzAgAAxQIAAAAAAAACAAAA
+        AFJBSSBTdGVyZW8gMiBCYW5kcwAQAAAA
+      >
+      MULTIFXLINK 0
+      PRESETNAME "RAI Stereo 2 Bands"
+      FLOATPOS 1430 664 579 834
+      FXID {B06FE630-A37D-4C02-ABC2-198D68E267E3}
+      WAK 0 0
+      BYPASS 0 0 0
+      <JS Orban_Optimod_8200/OrbanOptimod8200_preemph.jsfx ""
+        0 60000 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {B6C222F7-4DB5-439D-A70D-8A1BFCFB6C96}
+      WAK 0 0
+      BYPASS 0 0 0
+      <VST "VST: ReaXcomp (Cockos)" reaxcomp.dll 0 "VST: ReaXcomp (Cockos) Post Pre-enphasys" 1919252579<5653547265786372656178636F6D7000> ""
+        Y3hlcu5e7f4CAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAAnAAAAAEAAAAAABAA
+        OAAAAAIAAAAAAAAAAECvQAAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAAAADwAAAJYAAAAUAAAAEAAAAAAAAAAATM1AAAAAAAAA8D8AAAAAAADwPwAAAAAAAABA
+        AAAAAAAAAAAPAAAAlgAAAAUAAAAQAAAAAQAAAAEAAAAAAAAAAADwPwAAAAAAAAAAAAAAAAAAAAACAAAA
+        AFJBSSAgU3RlcmVvIDIgQmFuZHMgUG9zdCBwcmUtZW5waGFzeXMAEAAAAA==
+      >
+      MULTIFXLINK 0
+      PRESETNAME "RAI  Stereo 2 Bands Post pre-enphasys"
+      FLOATPOS 0 0 0 0
+      FXID {A05AE0B9-E305-4BB0-BED1-96CB5A673275}
+      WAK 0 0
+      BYPASS 0 0 0
+      <JS Orban_Optimod_8200/OrbanOptimod8200_clipper_lpf.jsfx ""
+        3 -0.5 16800 1 1 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {6F4713E6-50BC-455F-A830-6ABFD1F3C036}
+      WAK 0 0
+      BYPASS 0 0 0
+      <JS analysis/gfxanalyzer ""
+        6 -120 0 3 0 0 1000 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      JS_DIMS 1597 595
+      MULTIFXLINK 0
+      FLOATPOS 390 675 1613 634
+      FXID {39A1DA1E-E236-4483-913A-56580E85C9D9}
+      WAK 0 0
+    >
+  >
+  <EXTENSIONS
+    <SOWER 2.1 0 -1 0 0 1 0 0 0 63 0 0 0 200 200 4294967295 4294967295 1 0
+    >
+    <SWSAUTOCOLOR
+      {00000000-0000-0000-0000-000000000000} 0 "" "" ""
+      {3FFECB0E-E3BD-4AC7-B81F-44B7B4A3BB64} 0 "" "" ""
+    >
+  >
+>
