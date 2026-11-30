@@ -1,0 +1,84 @@
+desc:ORBAN Optimod 8200: Gated AGC (slow, stereo-linked)
+// Approximation of the OPTIMOD-FM 8200 gated, slow gain-riding AGC (manual section 3):
+//  - one gain for both channels (stereo-linked), so the stereo image never shifts
+//  - gain reduction (GR) range 0..25 dB, release in dB/second (0.5 .. 20)
+//  - gate: when the input is below the gate threshold, the gain FREEZES (no noise pumping);
+//    it only creeps back toward the idle gain reduction, very slowly
+// The 8200's exact internal algorithm is not published; times and detector are my approximation.
+// Place it after the 30 Hz filter and before the 5-band ReaXcomp (replaces the first ReaXcomp).
+
+slider1:1<0,1,1{Bypass,On}>AGC
+slider2:-20<-40,-5,0.5>AGC threshold (dBFS RMS)
+slider3:8<-10,25,0.5>AGC drive (dB)
+slider4:3<0.5,20,0.5>AGC release (dB/second)
+slider5:100<20,1000,10>AGC attack time constant (ms)
+slider6:1<0,1,1{Off,On}>Gate
+slider7:-40<-70,-20,1>Gate threshold (dBFS RMS)
+slider8:10<0,25,0.5>Idle gain reduction (dB)
+slider9:10<-10,25,0.5>Output drive into the multi-band (dB)
+
+in_pin:Left
+in_pin:Right
+out_pin:Left
+out_pin:Right
+
+@init
+ctl_n = 64;           // control update every 64 samples
+gr = 10;              // current gain reduction in dB
+gate_on = 0;
+g = 1; gt = 1;
+pw = 0;
+ctr = 0;
+gate_rec = 1;         // dB/s: slow recovery to idle while gated
+max_gr = 25;
+hyst = 2;             // dB gate hysteresis
+
+@slider
+cp   = 1 - exp(-1/(0.1*srate));        // 100 ms RMS detector
+cg   = 1 - exp(-1/(0.003*srate));      // 3 ms gain smoothing
+dt   = ctl_n/srate;
+att  = 1 - exp(-dt/(slider5*0.001));
+outg = 10^(slider9/20);
+
+@block
+// nothing: control runs in @sample
+
+@sample
+l = spl0; r = spl1;
+pw += cp*((l*l + r*r)*0.5 - pw);
+
+ctr += 1;
+ctr >= ctl_n ? (
+  ctr = 0;
+  lev = 10*log10(pw + 0.000000000001);
+  // gate with hysteresis
+  slider6 ? (
+    gate_on ? ( lev > slider7 + hyst ? gate_on = 0; ) : ( lev < slider7 ? gate_on = 1; );
+  ) : ( gate_on = 0; );
+  des = lev + slider3 - slider2;
+  des < 0 ? des = 0; des > max_gr ? des = max_gr;
+  gate_on ? (
+    // frozen; drift very slowly toward idle gain reduction
+    d = slider8 - gr;
+    step = gate_rec*dt;
+    abs(d) < step ? gr = slider8 : ( gr += d > 0 ? step : -step; );
+  ) : (
+    des > gr ? ( gr += (des - gr)*att; )                           // attack
+    : ( step = slider4*dt; (gr - des) < step ? gr = des : gr -= step; );   // release in dB/s
+  );
+  gr < 0 ? gr = 0; gr > max_gr ? gr = max_gr;
+  gt = slider1 ? 10^((-gr)/20)*outg : 1;
+);
+
+g += cg*(gt - g);
+spl0 = l*g; spl1 = r*g;
+
+@gfx 320 70
+gfx_set(0.10, 0.11, 0.14); gfx_rect(0, 0, gfx_w, gfx_h);
+gfx_setfont(1, "Arial", 15);
+gfx_set(0.88, 0.88, 0.92); gfx_x = 10; gfx_y = 8;
+gfx_drawstr(sprintf(#s, "AGC gain reduction: %.1f dB", gr));
+gate_on ? ( gfx_set(0.98, 0.70, 0.20); gfx_x = 10; gfx_y = 30; gfx_drawstr("GATED - gain frozen"); )
+: ( gfx_set(0.45, 0.90, 0.55); gfx_x = 10; gfx_y = 30; gfx_drawstr(slider1 ? "active" : "bypassed"); );
+gfx_set(0.20, 0.20, 0.24); gfx_rect(10, 52, 300, 10);
+gfx_set(0.35, 0.80, 0.95); gfx_rect(10, 52, 300*gr/25, 10);

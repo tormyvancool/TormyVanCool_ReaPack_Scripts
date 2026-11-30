@@ -1,0 +1,690 @@
+desc:ORBAN Optimod 8200: RDS Encoder (IEC 62106 / EN 50067, pilot-locked 57 kHz)
+author:Orban 8200 MPX project
+options:want_all_kb
+
+// =====================================================================
+//  RDS encoder for the MPX produced by "8200 MPX Encoder (CCIR)".
+//  Place it AFTER the MPX encoder on the 4-channel master. It reads the
+//  MPX on channel 3, locks a PLL to the 19 kHz pilot found in it, builds
+//  the 57 kHz = 3 x pilot subcarrier (phase-locked, in phase or in
+//  quadrature as allowed by EN 50067), modulates it with the biphase,
+//  differentially coded, spectrum-shaped RDS data (1187.5 bit/s = 57 kHz/48)
+//  and adds it back onto channel 3.
+//  Groups sent: 0A (PS + AF method A, TP/TA/PTY/MS/DI) or 0B when there is no AF,
+//  and 4A (clock time, once per minute, from the computer clock).
+//  Needs a sample rate of 128 kHz or more (192 kHz recommended).
+// =====================================================================
+
+slider1:1<0,1,1{Off,On}>RDS output
+slider2:1.2<0,7.5,0.1>RDS injection (kHz peak deviation)
+slider3:0<0,1,1{Quadrature (90 deg),In phase (0 deg)}>57 kHz phase vs 3rd harmonic of pilot
+slider4:0<-20,20,0.5>57 kHz phase trim (deg)
+slider5:1<0,1,1{Off,On}>TP - Traffic Programme
+slider6:0<0,1,1{Off,On}>TA - Traffic Announcement (only sent while TP is on)
+slider7:10<0,31,1{None,News,Current Affairs,Information,Sport,Education,Drama,Culture,Science,Varied,Pop Music,Rock Music,Easy Listening,Light Classical,Serious Classical,Other Music,Weather,Finance,Childrens Programmes,Social Affairs,Religion,Phone In,Travel,Leisure,Jazz Music,Country Music,National Music,Oldies Music,Folk Music,Documentary,Alarm Test,Alarm}>PTY - Programme Type
+slider8:1<0,1,1{Speech,Music}>M/S - Music or Speech
+slider9:1<0,1,1{Mono,Stereo}>DI - Mono/Stereo flag
+slider10:1<0,1,1{Free-run if no pilot,Mute if not locked}>Pilot lock policy
+slider11:1<0,1,1{Off,On}>Reserve MPX headroom for RDS
+slider12:1<-12,14,0.5>Local time offset in hours (standard time)
+slider13:1<0,1,1{Off,On}>EU daylight saving (automatic)
+slider14:0<-100,300,1>CT output-latency compensation (ms)
+
+in_pin:Left
+in_pin:Right
+in_pin:MPX
+in_pin:none
+out_pin:Left
+out_pin:Right
+out_pin:MPX
+out_pin:none
+
+@init
+twopi = 2*$pi;
+R = 256;                 // pulse table resolution (entries per bit)
+
+// ---- memory map -------------------------------------------------------
+ser     = 8000;    // 8000..8255 serialised text configuration
+stg_ps  = 200;     // 8        staged PS (GUI -> audio)
+stg_afb = 220;     // 28       staged AF bytes (method A)
+lv_ps   = 260;     // 8        live PS
+lv_afb  = 280;     // 28       live AF bytes
+afc     = 310;     // 26       temp AF codes while parsing
+gw      = 340;     // 4        current group (4 x 26-bit words)
+ptab    = 400;     // 9*R+2    shaped biphase pulse table
+bq      = 3000;    // 16       ring of upcoming/previous bit levels
+fmax    = 3100;    // 3        max field lengths
+elen    = 3104;    // 3        edit length
+ecur    = 3108;    // 3        edit cursor
+clen    = 3112;    // 3        committed length
+ferr    = 3116;    // 3        field error flag
+fdirty  = 3120;    // 3        field edited-not-applied flag
+seroff  = 3124;    // 3        offsets of the fields inside ser
+ebuf    = 4000;    // 4 x 256  edit text
+cbuf    = 6000;    // 4 x 256  committed text
+stg_rt  = 3200;    // 64       staged Radio Text
+lv_rt   = 3300;    // 64       live Radio Text
+fmax[0] = 8; fmax[1] = 4; fmax[2] = 120; fmax[3] = 64;
+seroff[0] = 1; seroff[1] = 10; seroff[2] = 15; seroff[3] = 136;
+
+// ---- derived constants (depend on the sample rate) ------------------------
+sr_ok   = srate >= 120000;
+inv_sr  = 1/srate;
+f0      = 19000/srate;                 // nominal pilot, cycles per sample
+wn      = twopi*15;                    // PLL natural frequency 15 Hz
+zeta    = 0.8;
+kp      = 2*zeta*wn*inv_sr;
+ki      = (wn*inv_sr)*(wn*inv_sr);
+ilim    = twopi*10*inv_sr;             // integrator limit = +-10 Hz
+alp     = 1 - exp(-twopi*300*inv_sr);  // 300 Hz one-pole (x2) for I/Q detectors
+gk      = 1 - exp(-1/(0.004*srate));   // 4 ms smoothing of the RDS gain
+lock_n  = 0.1*srate;                   // 100 ms of small phase error = locked
+bit_dur = 1/1187.5;
+grp_dur = 104*bit_dur;
+
+// ---- CRC, offsets ---------------------------------------------------------
+function rds_crc(d) local(reg, i, fb)
+(
+  reg = 0; i = 15;
+  loop(16,
+    fb = ((reg >> 9) & 1) ~ ((d >> i) & 1);
+    reg = (reg << 1) & 0x3FF;
+    fb ? ( reg = reg ~ 0x1B9; );
+    i -= 1;
+  );
+  reg;
+);
+function rds_blk(d, off) ( (d << 10) | (rds_crc(d) ~ off) );
+
+// ---- calendar helpers (Howard Hinnant's civil-date algorithms) ------------
+function days_from_civil(y, m, d) local(era, yoe, doy, doe)
+(
+  y -= (m <= 2);
+  era = floor(y/400);
+  yoe = y - era*400;
+  doy = floor((153*(m + (m > 2 ? -3 : 9)) + 2)/5) + d - 1;
+  doe = yoe*365 + floor(yoe/4) - floor(yoe/100) + doy;
+  era*146097 + doe - 719468;
+);
+function civil_from_days(z) local(era, doe, yoe, doy, mp, yy)
+(
+  z += 719468;
+  era = floor(z/146097);
+  doe = z - era*146097;
+  yoe = floor((doe - floor(doe/1460) + floor(doe/36524) - floor(doe/146096))/365);
+  yy = yoe + era*400;
+  doy = doe - (365*yoe + floor(yoe/4) - floor(yoe/100));
+  mp = floor((5*doy + 2)/153);
+  cd = doy - floor((153*mp + 2)/5) + 1;
+  cm = mp < 10 ? mp + 3 : mp - 9;
+  cy = yy + (cm <= 2);
+);
+function last_sunday(y, m) local(dl)       // days since epoch of the last Sunday of a 31-day month
+(
+  dl = days_from_civil(y, m, 31);
+  dl - ((dl + 4) % 7);
+);
+function eu_dst(t) local(y, ds, de)
+(
+  civil_from_days(floor(t/86400));
+  y = cy;
+  ds = last_sunday(y, 3)*86400 + 3600;     // 01:00 UTC, last Sunday of March
+  de = last_sunday(y, 10)*86400 + 3600;    // 01:00 UTC, last Sunday of October
+  (t >= ds && t < de);
+);
+function lto_half(t)                        // local time offset in half-hours (signed)
+(
+  floor(2*(slider12 + ((slider13 && eu_dst(t)) ? 1 : 0)) + 0.5);
+);
+
+// ---- group builders -------------------------------------------------------
+function build_0A() local(seg, di, b2, b3)
+(
+  seg = ps_seg;
+  di = (seg == 3) ? slider9 : 0;           // d3,d2,d1 = 0 ; d0 (stereo) in segment 3
+  b2 = (tpv << 10) | (ptyv << 5) | (tav << 4) | (msv << 3) | (di << 2) | seg;
+  b3 = (lv_afb[2*af_ptr] << 8) | lv_afb[2*af_ptr + 1];
+  af_ptr += 1; af_ptr >= lv_pairs ? ( af_ptr = 0; );
+  gw[0] = rds_blk(lv_pi, 0x0FC);
+  gw[1] = rds_blk(b2, 0x198);
+  gw[2] = rds_blk(b3, 0x168);
+  gw[3] = rds_blk((lv_ps[2*seg] << 8) | lv_ps[2*seg + 1], 0x1B4);
+  ps_seg = (seg + 1) & 3;
+  n_0a += 1;
+);
+function build_0B() local(seg, di, b2)
+(
+  seg = ps_seg;
+  di = (seg == 3) ? slider9 : 0;
+  b2 = (1 << 11) | (tpv << 10) | (ptyv << 5) | (tav << 4) | (msv << 3) | (di << 2) | seg;
+  gw[0] = rds_blk(lv_pi, 0x0FC);
+  gw[1] = rds_blk(b2, 0x198);
+  gw[2] = rds_blk(lv_pi, 0x350);
+  gw[3] = rds_blk((lv_ps[2*seg] << 8) | lv_ps[2*seg + 1], 0x1B4);
+  ps_seg = (seg + 1) & 3;
+  n_0a += 1;
+);
+function rt_char(p) ( p < lv_rtlen ? lv_rt[p] : (p == lv_rtlen ? 13 : 32) );
+function build_2A() local(seg, p, b2)
+(
+  seg = rt_seg; p = 4*seg;
+  b2 = (2 << 12) | (tpv << 10) | (ptyv << 5) | (rt_ab << 4) | seg;
+  gw[0] = rds_blk(lv_pi, 0x0FC);
+  gw[1] = rds_blk(b2, 0x198);
+  gw[2] = rds_blk((rt_char(p) << 8) | rt_char(p + 1), 0x168);
+  gw[3] = rds_blk((rt_char(p + 2) << 8) | rt_char(p + 3), 0x1B4);
+  rt_seg += 1; rt_seg >= rt_nseg ? ( rt_seg = 0; );
+  n_2a += 1;
+);
+function build_4A(M) local(days, secs, hh, mm, mjd, lto, b2, b3, b4)
+(
+  days = floor(M/86400);
+  secs = M - days*86400;
+  hh = floor(secs/3600);
+  mm = floor((secs - hh*3600)/60);
+  mjd = days + 40587;
+  lto = lto_half(M);
+  b2 = (4 << 12) | (tpv << 10) | (ptyv << 5) | ((mjd >> 15) & 3);
+  b3 = ((mjd & 0x7FFF) << 1) | ((hh >> 4) & 1);
+  b4 = ((hh & 15) << 12) | (mm << 6) | ((lto < 0 ? 1 : 0) << 5) | (abs(lto) & 31);
+  gw[0] = rds_blk(lv_pi, 0x0FC);
+  gw[1] = rds_blk(b2, 0x198);
+  gw[2] = rds_blk(b3, 0x168);
+  gw[3] = rds_blk(b4, 0x1B4);
+  n_4a += 1;
+);
+
+function start_group() local(tnow, e, Mn)
+(
+  stg_flag ? (
+    memcpy(lv_ps, stg_ps, 8);
+    memcpy(lv_afb, stg_afb, 28);
+    lv_pi = stg_pi; lv_nb = stg_nb; lv_pairs = floor(lv_nb/2);
+    memcpy(lv_rt, stg_rt, 64);
+    stg_rt_new ? (
+      lv_rtlen = stg_rtlen;
+      rt_ab = rt_ab ? 0 : 1;                // flag flips when the text changes
+      rt_seg = 0;
+      rt_nseg = lv_rtlen >= 64 ? 16 : floor((lv_rtlen + 4)/4);
+      stg_rt_new = 0;
+    );
+    af_ptr = 0;
+    stg_flag = 0;
+  );
+  tpv  = slider5 ? 1 : 0;
+  tav  = (slider5 && slider6) ? 1 : 0;
+  ptyv = slider7;
+  msv  = slider8 ? 1 : 0;
+  // time at which the first bit of this group leaves the encoder
+  tnow = tblk + off_best + bi*inv_sr + slider14*0.001 + 4*bit_dur;
+  e = tnow + grp_dur;                       // end of this group
+  Mn = floor(e/60 + 0.5)*60;                // nearest minute edge
+  (clock_ok && abs(e - Mn) <= 0.07 && Mn != last_ct) ? (
+    build_4A(Mn); last_ct = Mn;
+  ) : (
+    gcnt += 1;
+    (lv_rtlen > 0 && (gcnt & 3) == 3) ? build_2A() : ( lv_nb > 0 ? build_0A() : build_0B(); );
+  );
+);
+
+function next_bit() local(blk, p, inb)
+(
+  bit_idx >= 104 ? ( start_group(); bit_idx = 0; );
+  blk = floor(bit_idx/26);
+  p = 25 - (bit_idx - blk*26);
+  inb = (gw[blk] >> p) & 1;
+  bit_idx += 1;
+  ob = inb ~ ob;                            // differential coding
+  ob ? 1 : -1;
+);
+
+// ---- shaped biphase pulse: h(t) = cos(4 pi t) / (1 - (8t)^2) ----------------
+function rds_h(t) local(den)
+(
+  den = 1 - 64*t*t;
+  abs(den) < 0.000001 ? $pi/4 : cos(4*$pi*t)/den;
+);
+i = 0;
+loop(9*R + 2,
+  t = i/R - 4.5;
+  ptab[i] = rds_h(t + 0.25) - rds_h(t - 0.25);
+  i += 1;
+);
+maxs = 0; k = 0;
+loop(R,
+  s = 0; d = 0;
+  loop(9, s += abs(ptab[d*R + k]); d += 1; );
+  s > maxs ? ( maxs = s; );
+  k += 1;
+);
+norm = 1/maxs;                              // random-data peak == worst case == 1.0
+
+// ---- text-field helpers (GUI side) ---------------------------------------
+function copy_field(f) local(i, n)
+(
+  n = elen[f]; i = 0;
+  loop(n, cbuf[f*256 + i] = ebuf[f*256 + i]; i += 1; );
+  clen[f] = n;
+);
+function revert_field(f) local(i, n)
+(
+  n = clen[f]; i = 0;
+  loop(n, ebuf[f*256 + i] = cbuf[f*256 + i]; i += 1; );
+  elen[f] = n; ecur[f] = n; ferr[f] = 0; fdirty[f] = 0;
+);
+function commit_ps() local(i, n)
+(
+  n = elen[0]; i = 0;
+  loop(8, stg_ps[i] = (i < n) ? ebuf[i] : 32; i += 1; );
+  copy_field(0);
+  stg_flag = 1; ferr[0] = 0; fdirty[0] = 0;
+);
+function commit_pi() local(i, v, ok, ch)
+(
+  ok = (elen[1] == 4);
+  v = 0; i = 0;
+  ok ? (
+    loop(4,
+      ch = ebuf[256 + i];
+      v = v*16 + (ch >= 65 ? ch - 55 : ch - 48);
+      i += 1;
+    );
+    stg_pi = v; copy_field(1);
+    stg_flag = 1; ferr[1] = 0; fdirty[1] = 0;
+  ) : ( ferr[1] = 1; );
+);
+function af_add(v) local(t, code)
+(
+  t = (v - 87.5)*10;
+  code = floor(t + 0.5);
+  (abs(t - code) < 0.02 && code >= 1 && code <= 204 && afn < 25) ? (
+    afc[afn] = code; afn += 1;
+  ) : ( af_bad = 1; );
+);
+function commit_af() local(i, n, c, state, ival, fval, fscale, nb)
+(
+  n = elen[2]; afn = 0; af_bad = 0;
+  state = 0; ival = 0; fval = 0; fscale = 1;
+  i = 0;
+  while (i <= n) (
+    c = (i < n) ? ebuf[512 + i] : 32;
+    (c >= 48 && c <= 57) ? (
+      state == 0 ? ( state = 1; ival = 0; fval = 0; fscale = 1; );
+      state == 1 ? ( ival = ival*10 + (c - 48); ) : ( fval = fval*10 + (c - 48); fscale *= 10; );
+    ) : (c == 46) ? (
+      (state == 1) ? ( state = 2; ) : ( af_bad = 1; );
+    ) : (
+      state != 0 ? ( af_add(ival + fval/fscale); state = 0; );
+    );
+    i += 1;
+  );
+  af_bad ? ( ferr[2] = 1; ) : (
+    nb = afn > 0 ? afn + 1 : 0;
+    nb += nb & 1;
+    afn > 0 ? (
+      stg_afb[0] = 224 + afn;
+      i = 0; loop(afn, stg_afb[1 + i] = afc[i]; i += 1; );
+      i = afn + 1; loop(28 - i, stg_afb[i] = 205; i += 1; );
+    );
+    stg_nb = nb; stg_afn = afn;
+    copy_field(2);
+    stg_flag = 1; ferr[2] = 0; fdirty[2] = 0;
+  );
+);
+function commit_rt() local(i, n)
+(
+  n = elen[3];
+  while (n > 0 && ebuf[768 + n - 1] == 32) ( n -= 1; );      // trailing spaces are not sent
+  i = 0;
+  loop(64, stg_rt[i] = (i < n) ? ebuf[768 + i] : 32; i += 1; );
+  stg_rtlen = n;
+  copy_field(3);
+  stg_flag = 1; stg_rt_new = 1; ferr[3] = 0; fdirty[3] = 0;
+);
+function commit_field(f)
+(
+  f == 0 ? commit_ps() : f == 1 ? commit_pi() : f == 2 ? commit_af() : commit_rt();
+);
+function filt_char(f, c)                    // returns 0 if the key is not accepted
+(
+  (f == 0 || f == 3) ? (
+    ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 32 ||
+     (c >= 33 && c <= 47 && c != 36) || (c >= 58 && c <= 64) || c == 95) ? c : 0;
+  ) : f == 1 ? (
+    (c >= 48 && c <= 57) ? c : (c >= 65 && c <= 70) ? c : (c >= 97 && c <= 102) ? c - 32 : 0;
+  ) : (
+    ((c >= 48 && c <= 57) || c == 46 || c == 44 || c == 32) ? c : 0;
+  );
+);
+function insert_char(f, c) local(n, cu, i, b)
+(
+  c = filt_char(f, c);
+  n = elen[f]; cu = ecur[f];
+  (c > 0 && n < fmax[f]) ? (
+    b = ebuf + f*256;
+    i = n;
+    while (i > cu) ( b[i] = b[i - 1]; i -= 1; );
+    b[cu] = c;
+    elen[f] = n + 1; ecur[f] = cu + 1; fdirty[f] = 1;
+  );
+);
+function delete_char(f, idx) local(n, i, b)
+(
+  n = elen[f]; b = ebuf + f*256; i = idx;
+  while (i < n - 1) ( b[i] = b[i + 1]; i += 1; );
+  elen[f] = n - 1;
+  ecur[f] > idx ? ( ecur[f] -= 1; );
+  fdirty[f] = 1;
+);
+function set_text(f, s) local(i, n)         // load an edit field from a string and commit it
+(
+  n = strlen(s); n > fmax[f] ? ( n = fmax[f]; );
+  i = 0;
+  loop(n, ebuf[f*256 + i] = str_getchar(s, i); i += 1; );
+  elen[f] = n; ecur[f] = n;
+  commit_field(f);
+);
+function field_str(dst, f, upto) local(i)   // text of field f (first `upto` chars) into string dst
+(
+  strcpy(dst, "");
+  i = 0;
+  loop(upto, sprintf(#fs_tmp, "%c", ebuf[f*256 + i]); strcat(dst, #fs_tmp); i += 1; );
+);
+function pack_ser() local(f, i, o)
+(
+  ser[0] = 1;
+  f = 0;
+  loop(4,
+    o = seroff[f];
+    ser[o] = clen[f];
+    i = 0; loop(clen[f], ser[o + 1 + i] = cbuf[f*256 + i]; i += 1; );
+    f += 1;
+  );
+);
+function unpack_ser() local(f, i, o, n)
+(
+  ser[0] == 1 ? (
+    f = 0;
+    loop(4,
+      o = seroff[f];
+      n = ser[o]; n > fmax[f] ? ( n = fmax[f]; ); n < 0 ? ( n = 0; );
+      i = 0; loop(n, ebuf[f*256 + i] = ser[o + 1 + i]; i += 1; );
+      elen[f] = n; ecur[f] = n;
+      commit_field(f);
+      f += 1;
+    );
+  );
+);
+
+// ---- one-time state (survives @init re-runs at transport start) -------------
+!inited ? (
+  inited = 1;
+  th = 0; cyc = 0; integ = 0;
+  i1 = i2 = q1 = q2 = 0;
+  gain = 0; lockc = 0; locked = 0;
+  mcount = 0; bit_idx = 104; ob = 0; ps_seg = 0; af_ptr = 0;
+  last_ct = 0; nedge = 0; off_best = 0; off_age = 0; last_ts = 0; clock_ok = 0;
+  foc = -1;
+  set_text(0, "STATION ");
+  set_text(1, "0000");
+  set_text(2, "");
+  set_text(3, "");
+  stg_flag = 1;
+  start_group();           // fills lv_* from the staging area (bit_idx stays 104)
+);
+
+@slider
+inj  = slider2/75;                          // 1.0 of the MPX = 75 kHz deviation
+phi0 = (slider3 == 0 ? $pi/2 : 0) + slider4*$pi/180;
+
+@block
+tp = time_precise();
+ts = time();
+ts != last_ts ? (
+  last_ts != 0 ? (
+    off_age += 1;
+    cand = ts - tp;
+    (cand > off_best || off_age > 64) ? ( off_best = cand; off_age = 0; );
+    nedge += 1;
+  ) : ( off_best = ts - tp; );
+  last_ts = ts;
+);
+clock_ok = (nedge >= 3);
+tblk = tp;
+bi = 0;
+
+@sample
+x = spl2;
+bi += 1;
+
+// ---- bit clock = pilot/16 = 1187.5 Hz -----------------------------------
+new_bit ? (
+  new_bit = 0;
+  mcount += 1;
+  bq[(mcount + 4) & 15] = next_bit();
+);
+
+// ---- shaped biphase baseband ------------------------------------------
+u = (cyc + th)/16;
+base = u*R;
+i0 = floor(base);
+fr = base - i0;
+acc = 0; k = 0;
+loop(9,
+  idx = i0 + k*R;
+  acc += bq[(mcount + 4 - k) & 15]*(ptab[idx] + fr*(ptab[idx + 1] - ptab[idx]));
+  k += 1;
+);
+
+// ---- 57 kHz = 3 x pilot, DSB-SC ------------------------------------------
+car = sin(twopi*3*th + phi0);
+tgt = (slider1 && sr_ok && (slider10 ? locked : 1)) ? 1 : 0;
+gain += (tgt - gain)*gk;
+rds = acc*norm*car*inj*gain;
+spl2 = (slider11 ? x*(1 - inj*gain) : x) + rds;
+
+// ---- PLL locked to the 19 kHz pilot ------------------------------------
+sn = sin(twopi*th);
+cs = cos(twopi*th);
+i1 += alp*(x*sn - i1);  i2 += alp*(i1 - i2);
+q1 += alp*(x*cs - q1);  q2 += alp*(q1 - q2);
+pi_i = 2*i2; pi_q = 2*q2;
+pamp = sqrt(pi_i*pi_i + pi_q*pi_q);
+pres = pamp > 0.02;
+perr = pres ? atan2(pi_q, pi_i) : 0;
+pres ? (
+  integ += ki*perr;
+  integ = max(-ilim, min(ilim, integ));
+);
+(pres && abs(perr) < 0.1) ? ( lockc += 1; ) : ( lockc = 0; );
+locked = lockc > lock_n;
+
+th += f0 + (kp*perr + integ)/twopi;
+th >= 1 ? (
+  th -= 1; cyc += 1;
+  cyc >= 16 ? ( cyc = 0; new_bit = 1; );
+);
+
+@serialize
+file_avail(0) < 0 ? pack_ser();
+file_mem(0, ser, 256);
+file_avail(0) >= 0 ? unpack_ser();
+
+@gfx 640 554
+// ---------------------------------------------------------------------
+//  Window: text fields, TP/TA, computer clock, status, unused services
+// ---------------------------------------------------------------------
+function txt(x, y, s) ( gfx_x = x; gfx_y = y; gfx_drawstr(s); );
+function box(x, y, w, h) ( gfx_line(x, y, x + w, y); gfx_line(x + w, y, x + w, y + h); gfx_line(x + w, y + h, x, y + h); gfx_line(x, y + h, x, y); );
+
+function draw_field(f, x, y, w, h) local(cx, tw)
+(
+  gfx_set(0.09, 0.09, 0.11);
+  gfx_rect(x, y, w, h);
+  ferr[f] ? gfx_set(0.95, 0.30, 0.30) : fdirty[f] ? gfx_set(0.98, 0.70, 0.20) : (foc == f) ? gfx_set(0.35, 0.80, 0.95) : gfx_set(0.45, 0.45, 0.50);
+  box(x, y, w, h);
+  gfx_setfont(f == 3 ? 7 : 6);
+  gfx_set(0.93, 0.93, 0.95);
+  field_str(#line, f, elen[f]);
+  txt(x + 6, y + 5, #line);
+  (foc == f && (floor(time_precise()*2) & 1)) ? (
+    field_str(#pre, f, ecur[f]);
+    cx = 0; tw = 0;
+    gfx_measurestr(#pre, cx, tw);
+    gfx_set(0.35, 0.80, 0.95);
+    gfx_line(x + 6 + cx, y + 4, x + 6 + cx, y + h - 4);
+  );
+);
+function hit(f, x, y, w, h) local(i, cx, tw, best, bd, d)
+(
+  mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h ? (
+    foc >= 0 && foc != f && fdirty[foc] ? commit_field(foc);
+    foc = f;
+    gfx_setfont(f == 3 ? 7 : 6);
+    best = 0; bd = 1000000000; i = 0;
+    loop(elen[f] + 1,
+      field_str(#pre, f, i);
+      cx = 0; tw = 0;
+      gfx_measurestr(#pre, cx, tw);
+      d = abs(x + 6 + cx - mouse_x);
+      d <= bd ? ( bd = d; best = i; );
+      i += 1;
+    );
+    ecur[f] = best;
+    1;
+  ) : 0;
+);
+function handle_key(c) local(f, n, cu)
+(
+  foc >= 0 ? (
+    f = foc; n = elen[f]; cu = ecur[f];
+    c == 13 ? ( commit_field(f); foc = -1; )
+    : c == 27 ? ( revert_field(f); foc = -1; )
+    : c == 9 ? ( commit_field(f); foc = (f + 1) % 4; ecur[foc] = elen[foc]; )
+    : c == 8 ? ( cu > 0 ? delete_char(f, cu - 1); )
+    : c == 'del' ? ( cu < n ? delete_char(f, cu); )
+    : c == 'left' ? ( cu > 0 ? ( ecur[f] = cu - 1; ); )
+    : c == 'rght' ? ( cu < n ? ( ecur[f] = cu + 1; ); )
+    : c == 'home' ? ( ecur[f] = 0; )
+    : c == 'end' ? ( ecur[f] = n; )
+    : ( (c >= 32 && c <= 126) ? insert_char(f, c); );
+  );
+);
+function toggle_slider5() ( slider5 = slider5 ? 0 : 1; sliderchange(slider5); slider_automate(slider5); );
+function toggle_slider6() ( slider6 = slider6 ? 0 : 1; sliderchange(slider6); slider_automate(slider6); );
+
+// ---- input ----
+mdown = mouse_cap & 1;
+mclick = mdown && !mdown_last;
+mdown_last = mdown;
+c = gfx_getchar();
+while (c > 0) ( handle_key(c); c = gfx_getchar(); );
+
+// ---- background & title ----
+gfx_clear = 30 + 30*256 + 34*65536;
+gfx_set(0.95, 0.95, 0.97);
+gfx_setfont(4, "Arial", 22, 'b');
+txt(16, 12, "RDS ENCODER");
+gfx_setfont(5, "Arial", 13);
+gfx_set(0.60, 0.62, 0.68);
+txt(210, 22, "IEC 62106 / EN 50067  |  57 kHz = 3 x 19 kHz pilot  |  1187.5 bit/s");
+
+// ---- STATION ----
+gfx_setfont(2, "Arial", 14, 'b'); gfx_set(0.40, 0.75, 0.95);
+txt(16, 52, "STATION");
+gfx_setfont(1, "Arial", 15); gfx_set(0.88, 0.88, 0.92);
+txt(16, 80, "PI code (hex, 4 digits)");
+txt(16, 116, "PS - station name (8 chars)");
+txt(16, 152, "AF - alternative frequencies");
+gfx_setfont(6, "Courier New", 16);
+gfx_setfont(7, "Courier New", 14);
+fx = 220;
+fclick = 0;
+draw_field(1, fx, 74, 90, 28);
+draw_field(0, fx, 110, 150, 28);
+draw_field(2, fx, 146, 324, 28);
+draw_field(3, 16, 214, 608, 28);
+mclick ? (
+  fclick = hit(1, fx, 74, 90, 28) || hit(0, fx, 110, 150, 28) || hit(2, fx, 146, 324, 28) || hit(3, 16, 214, 608, 28);
+  !fclick ? ( foc >= 0 && fdirty[foc] ? commit_field(foc); foc = -1; );
+);
+gfx_setfont(5, "Arial", 12);
+gfx_set(0.60, 0.62, 0.68);
+ferr[1] ? ( gfx_set(0.95, 0.35, 0.35); txt(320, 82, "needs exactly 4 hex digits"); )
+: ( (stg_pi == 0) ? ( gfx_set(0.98, 0.70, 0.20); txt(320, 82, "0000 is not a valid PI - enter your assigned code"); ); );
+gfx_set(0.60, 0.62, 0.68);
+sprintf(#s, "%d/8", elen[0]); txt(380, 118, #s);
+ferr[2] ? ( gfx_set(0.95, 0.35, 0.35); txt(fx, 178, "invalid list - use MHz 87.6 to 107.9 in 0.1 steps, up to 25 entries"); )
+: ( sprintf(#s, "%d frequencies (method A). Example: 98.4 101.2 105.5", stg_afn); txt(fx, 178, #s); );
+gfx_set(0.60, 0.62, 0.68);
+gfx_setfont(1, "Arial", 15); gfx_set(0.88, 0.88, 0.92);
+txt(16, 194, "RT - radio text (fixed slogan, up to 64 characters)");
+gfx_setfont(5, "Arial", 12); gfx_set(0.60, 0.62, 0.68);
+sprintf(#s, "%d/64", elen[3]); txt(582, 197, #s);
+txt(16, 250, "Enter applies a field, Esc cancels, Tab = next field. Orange outline = edited, not applied yet.");
+
+// ---- TRAFFIC ----
+gfx_setfont(2, "Arial", 14, 'b'); gfx_set(0.40, 0.75, 0.95);
+txt(16, 278, "TRAFFIC");
+gfx_set(0.20, 0.20, 0.24); gfx_rect(16, 302, 22, 22);
+gfx_set(0.55, 0.55, 0.60); box(16, 302, 22, 22);
+slider5 ? ( gfx_set(0.35, 0.80, 0.95); gfx_rect(21, 307, 12, 12); );
+gfx_setfont(1, "Arial", 15); gfx_set(0.88, 0.88, 0.92);
+txt(46, 305, "TP - Traffic Programme");
+bx = 270; bw = 120;
+slider5 ? ( slider6 ? gfx_set(0.85, 0.20, 0.20) : gfx_set(0.22, 0.24, 0.30); ) : gfx_set(0.16, 0.16, 0.18);
+gfx_rect(bx, 298, bw, 30);
+gfx_set(0.55, 0.55, 0.60); box(bx, 298, bw, 30);
+gfx_setfont(2, "Arial", 15, 'b');
+(slider5 ? 1 : 0) ? gfx_set(1, 1, 1) : gfx_set(0.45, 0.45, 0.48);
+txt(bx + 14, 305, slider6 ? "TA  ACTIVE" : "TA  announce");
+gfx_setfont(5, "Arial", 12); gfx_set(0.60, 0.62, 0.68);
+txt(16, 336, "TA is also a plug-in parameter: assign a MIDI note or shortcut with REAPER's parameter learn.");
+mclick ? (
+  mouse_x >= 16 && mouse_x < 38 && mouse_y >= 302 && mouse_y < 324 ? toggle_slider5();
+  (mouse_x >= bx && mouse_x < bx + bw && mouse_y >= 298 && mouse_y < 328 && slider5) ? toggle_slider6();
+);
+(!slider5 && slider6) ? ( gfx_set(0.98, 0.70, 0.20); txt(bx + bw + 12, 306, "TA is set but not sent: TP is off"); );
+
+// ---- CLOCK TIME ----
+gfx_setfont(2, "Arial", 14, 'b'); gfx_set(0.40, 0.75, 0.95);
+txt(16, 360, "CLOCK TIME (CT) - taken from this computer, sent once per minute");
+gfx_setfont(1, "Arial", 15); gfx_set(0.88, 0.88, 0.92);
+tsn = time();
+civil_from_days(floor(tsn/86400));
+sd = tsn - floor(tsn/86400)*86400;
+sprintf(#s, "UTC    %04d-%02d-%02d  %02d:%02d:%02d", cy, cm, cd, floor(sd/3600), floor((sd % 3600)/60), floor(sd % 60));
+txt(16, 384, #s);
+lh = lto_half(tsn);
+tl = tsn + lh*1800;
+civil_from_days(floor(tl/86400));
+sd = tl - floor(tl/86400)*86400;
+sprintf(#s, "Local  %04d-%02d-%02d  %02d:%02d:%02d   (UTC%+.1f h as transmitted in CT)", cy, cm, cd, floor(sd/3600), floor((sd % 3600)/60), floor(sd % 60), lh/2);
+txt(16, 404, #s);
+gfx_setfont(5, "Arial", 12); gfx_set(0.60, 0.62, 0.68);
+clock_ok ? (
+  last_ct > 0 ? (
+    sd = last_ct - floor(last_ct/86400)*86400;
+    sprintf(#s, "Last CT group: %02d:%02d UTC  -  %d sent. Minute edge is placed at the END of the 4A group (+/-0.1 s).", floor(sd/3600), floor((sd % 3600)/60), n_4a);
+  ) : ( sprintf(#s, "Waiting for the next minute edge to send CT."); );
+) : ( sprintf(#s, "Synchronising with the system clock (a few seconds) ..."); );
+txt(16, 426, #s);
+
+// ---- STATUS ----
+gfx_setfont(2, "Arial", 14, 'b'); gfx_set(0.40, 0.75, 0.95);
+txt(16, 448, "STATUS");
+gfx_setfont(1, "Arial", 14);
+!sr_ok ? ( gfx_set(0.95, 0.35, 0.35); sprintf(#s, "Sample rate %d Hz is too low: RDS needs 128 kHz or more (192 kHz recommended).", srate); )
+: !pres ? ( gfx_set(0.98, 0.70, 0.20); sprintf(#s, slider10 ? "No 19 kHz pilot on MPX channel 3 - RDS muted." : "No 19 kHz pilot on MPX channel 3 - RDS free-running (mono mode)."); )
+: !locked ? ( gfx_set(0.98, 0.70, 0.20); sprintf(#s, "Pilot found, PLL acquiring ..."); )
+: ( gfx_set(0.45, 0.90, 0.55); sprintf(#s, "PLL LOCKED to pilot: %.1f %% of full scale, phase error %.2f deg (at 57 kHz %.2f deg)", pamp*100, perr*180/$pi, 3*perr*180/$pi); );
+txt(16, 468, #s);
+gfx_set(0.60, 0.62, 0.68); gfx_setfont(5, "Arial", 12);
+sprintf(#s, "RDS peak %.1f kHz (%.1f%% mod)  |  57 kHz phase: %s %+.1f deg  |  groups 0A/0B: %d, 2A: %d, 4A: %d", slider2, slider2/0.75, slider3 == 0 ? "quadrature" : "in-phase", slider4, n_0a, n_2a, n_4a);
+txt(16, 488, #s);
+
+// ---- not used yet (greyed, italic) ----
+gfx_setfont(3, "Arial", 13, 'i');
+gfx_set(0.50, 0.50, 0.54);
+txt(16, 512, "Song title / artist (RT+) - not used for the time being");
+txt(16, 530, "Traffic Message Channel (TMC) - not used for the time being");

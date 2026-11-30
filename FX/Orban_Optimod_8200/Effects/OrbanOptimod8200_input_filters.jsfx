@@ -1,0 +1,74 @@
+desc:ORBAN Optimod 8200: Input 30 Hz Subsonic Filter + Phase Rotator
+// From the Orban OPTIMOD-FM 8200 manual:
+//  - Subsonic filter: 3rd-order Chebyshev high-pass, 0.5 dB ripple, 30 Hz corner
+//    (-0.5 dB @ 30 Hz, -10.5 dB @ 20 Hz, -31.5 dB @ 10 Hz). Sits before the AGC.
+//  - Phase rotator: three cascaded all-pass poles, each ~200 Hz. Flat magnitude,
+//    nonlinear phase; makes voice waveforms more symmetrical so clipping distorts less.
+// Works at any sample rate. No latency.
+
+slider1:1<0,1,1{Off,On}>30 Hz subsonic filter
+slider2:30<20,60,1>Subsonic corner (Hz)
+slider3:1<0,1,1{Off,On}>Phase rotator
+slider4:200<100,400,1>Phase rotator pole frequency (Hz)
+
+in_pin:Left
+in_pin:Right
+out_pin:Left
+out_pin:Right
+
+@init
+function sinh_(x) ( (exp(x) - exp(-x)) * 0.5; );
+function cosh_(x) ( (exp(x) + exp(-x)) * 0.5; );
+
+@slider
+// ---- Chebyshev type I, order 3, ripple 0.5 dB, as a high-pass (bilinear, prewarped) ----
+eps = sqrt(10^(0.05) - 1);
+av  = log(1/eps + sqrt(1/(eps*eps) + 1)) / 3;     // asinh(1/eps)/3
+sh  = sinh_(av); ch = cosh_(av);
+K   = 2*srate;
+wc  = K*tan($pi*slider2/srate);                   // prewarped corner (rad/s)
+// low-pass prototype poles (corner = 1 rad/s): real p1, pair p2 = sg +/- j*wg
+p1  = -sh;
+sg  = -0.5*sh;
+wg  = 0.8660254037844386*ch;
+// low-pass -> high-pass: q = wc / p
+q1  = wc/p1;
+den = sg*sg + wg*wg;
+bb  = -2*(wc*sg/den);                             // s^2 + bb*s + cc
+cc  = wc*wc/den;
+// section 1: s / (s - q1)
+h1b0 = K/(K - q1);
+h1a1 = -(K + q1)/(K - q1);
+// section 2: s^2 / (s^2 + bb s + cc)
+d0 = K*K + bb*K + cc;
+h2b0 = K*K/d0;
+h2a1 = (2*cc - 2*K*K)/d0;
+h2a2 = (K*K - bb*K + cc)/d0;
+// ---- phase rotator all-pass: (c + z^-1)/(1 + c z^-1) ----
+tt = tan($pi*slider4/srate);
+ap = (tt - 1)/(tt + 1);
+
+@sample
+l = spl0; r = spl1;
+
+// subsonic filter (always runs so states stay valid when switched)
+y = h1b0*(l - xl1) - h1a1*yl1; xl1 = l; yl1 = y; ul = y;
+o = h2b0*(ul - 2*ul1 + ul2) - h2a1*vl1 - h2a2*vl2;
+ul2 = ul1; ul1 = ul; vl2 = vl1; vl1 = o;
+hl = o;
+y = h1b0*(r - xr1) - h1a1*yr1; xr1 = r; yr1 = y; ur = y;
+o = h2b0*(ur - 2*ur1 + ur2) - h2a1*vr1 - h2a2*vr2;
+ur2 = ur1; ur1 = ur; vr2 = vr1; vr1 = o;
+hr = o;
+slider1 ? ( l = hl; r = hr; );
+
+// phase rotator: 3 cascaded first-order all-pass sections
+y = ap*l + a1xl - ap*a1yl; a1xl = l; a1yl = y; t = y;
+y = ap*t + a2xl - ap*a2yl; a2xl = t; a2yl = y; t = y;
+y = ap*t + a3xl - ap*a3yl; a3xl = t; a3yl = y; rl = y;
+y = ap*r + a1xr - ap*a1yr; a1xr = r; a1yr = y; t = y;
+y = ap*t + a2xr - ap*a2yr; a2xr = t; a2yr = y; t = y;
+y = ap*t + a3xr - ap*a3yr; a3xr = t; a3yr = y; rr = y;
+slider3 ? ( l = rl; r = rr; );
+
+spl0 = l; spl1 = r;

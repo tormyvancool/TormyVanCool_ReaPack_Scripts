@@ -1,0 +1,84 @@
+desc:ORBAN Optimod 8200: Clipper + 15 kHz FIR Lowpass
+// Hard clipper -> linear-phase 511-tap Blackman-Harris FIR lowpass -> optional ceiling clamp.
+// Designed for 192 kHz: passband to ~15 kHz, >90 dB down by ~18.5 kHz (protects the 19 kHz pilot).
+// Latency (N-1)/2 = 255 samples (reported to REAPER for delay compensation).
+
+slider1:3<0,12,0.1>Clipper drive (dB)
+slider2:-0.5<-6,0,0.1>Clip ceiling (dBFS)
+slider3:16800<14000,19000,50>Filter -6 dB point (Hz)
+slider4:1<0,1,1{Off,On}>Post-filter ceiling clamp
+slider5:1<0,1,1{Independent L/R,Stereo-linked}>Clipper mode
+
+in_pin:Left
+in_pin:Right
+out_pin:Left
+out_pin:Right
+
+@init
+N = 511;
+coef = 0;        // 0 .. 510
+bufL = 1024;     // 1024 .. 2045
+bufR = 4096;     // 4096 .. 5117
+memset(bufL, 0, 2*N);
+memset(bufR, 0, 2*N);
+pos = 0;
+pdc_delay = (N-1)/2;
+pdc_bot_ch = 0;
+pdc_top_ch = 2;
+
+@slider
+drive = 10^(slider1/20);
+ceil  = 10^(slider2/20);
+fc    = slider3/srate;
+m     = (N-1)/2;
+i = 0; sum = 0;
+loop(N,
+  x = i - m;
+  h = x == 0 ? 2*fc : sin(2*$pi*fc*x)/($pi*x);
+  w = 0.35875 - 0.48829*cos(2*$pi*i/(N-1)) + 0.14128*cos(4*$pi*i/(N-1)) - 0.01168*cos(6*$pi*i/(N-1));
+  coef[i] = h*w;
+  sum += coef[i];
+  i += 1;
+);
+i = 0;
+loop(N, coef[i] /= sum; i += 1;);
+
+@sample
+l = spl0*drive;
+r = spl1*drive;
+slider5 ? (
+  pkk = max(abs(l), abs(r));
+  g = pkk > ceil ? ceil/pkk : 1;
+  l *= g; r *= g;
+) : (
+  l = max(-ceil, min(ceil, l));
+  r = max(-ceil, min(ceil, r));
+);
+
+bufL[pos] = l; bufL[pos+N] = l;
+bufR[pos] = r; bufR[pos+N] = r;
+
+sl = 0; sr = 0; k = 0;
+loop(N,
+  c = coef[k];
+  sl += c*bufL[pos+1+k];
+  sr += c*bufR[pos+1+k];
+  k += 1;
+);
+
+pos += 1;
+pos >= N ? pos = 0;
+
+slider4 ? (
+  slider5 ? (
+    pkk = max(abs(sl), abs(sr));
+    g = pkk > ceil ? ceil/pkk : 1;
+    sl *= g; sr *= g;
+  ) : (
+    sl = max(-ceil, min(ceil, sl));
+    sr = max(-ceil, min(ceil, sr));
+  );
+);
+
+spl0 = sl;
+spl1 = sr;
