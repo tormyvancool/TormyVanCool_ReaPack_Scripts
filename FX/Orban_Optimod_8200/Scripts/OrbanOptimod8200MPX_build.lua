@@ -13,10 +13,10 @@ local r   = reaper
 local SEP = package.config:sub(1,1)
 local SRC = (debug.getinfo(1,"S").source:match("^@(.*[/\\])")) or ""
 
----------------------------------------------------------------- Start install ReaXcomp presets
+---------------------------------------------------------------- Move ReaXcomp presets from Data/ to presets/
 local function install_reaxcomp_presets()
   local res     = r.GetResourcePath()
-  local src_ini = res..SEP.."Data"..SEP.."Orban_Optimod_8200"..SEP.."vst-reaxcomp.ini"
+  local src_ini = res..SEP.."Data"..SEP.."vst-reaxcomp.ini"
   local dst_dir = res..SEP.."presets"
   local dst_ini = dst_dir..SEP.."vst-reaxcomp.ini"
 
@@ -30,6 +30,7 @@ local function install_reaxcomp_presets()
   if not f_dst then
     local out = io.open(dst_ini, "wb")
     if out then out:write(src_txt); out:close() end
+    os.remove(src_ini) -- deletes the copy from Data/
     return
   end
 
@@ -50,9 +51,10 @@ local function install_reaxcomp_presets()
     local out = io.open(dst_ini, "wb")
     if out then out:write(dst_txt); out:close() end
   end
+  os.remove(src_ini) -- deletes the copy from Data/
 end
 install_reaxcomp_presets()
----------------------------------------------------------------- End install ReaXcomp presets
+---------------------------------------------------------------- End move ReaXcomp presets
 
 local problems = {}
 local function note(s) problems[#problems+1] = s end
