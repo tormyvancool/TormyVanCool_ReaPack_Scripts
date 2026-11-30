@@ -1,4 +1,4 @@
-<REAPER_PROJECT 0.1 "7.86/win64" 1796032189 0
+<REAPER_PROJECT 0.1 "7.86/win64" 1796061138 0
   <NOTES 0 2
     |ReaComp
     | threshold -30 dB,
@@ -172,7 +172,7 @@
       6AMAABwAAADoAwAABAAAAAIAAAABAAAAAAAAAAYAAAAAAAAADAAAAOgDAAAEAAAAAAAAAA==
     >
     MULTIFXLINK 0
-    FLOAT 1211 511 1484 562
+    FLOAT 835 613 1484 562
     FXID {F503A705-A8AD-40FB-AB1E-D9DBEC7F9742}
     WAK 0 0
   >
@@ -230,32 +230,10 @@
       DOCKED 0
     >
     <FXCHAIN_REC
-      WNDRECT 408 694 735 296
+      WNDRECT 274 638 735 262
       SHOW 0
-      LASTSEL 2
+      LASTSEL 0
       DOCKED 0
-      BYPASS 1 0 0
-      <JS loser/WhiteNoise "JS: White Noise Generator L"
-        -120 -26 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      >
-      <JS_PINMAP
-        6AMAABwAAADoAwAABAAAAAIAAAACAAAAAAAAAAAAAAAAAAAAHAAAAOgDAAAEAAAAAgAAAAIAAAAAAAAAAAAAAAAAAAA=
-      >
-      MULTIFXLINK 0
-      FLOATPOS 1334 568 505 135
-      FXID {B3755A9C-04FE-4424-970A-3360B9252EEB}
-      WAK 0 0
-      BYPASS 1 0 0
-      <JS loser/WhiteNoise "JS: White Noise Generator R"
-        -120 -26 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      >
-      <JS_PINMAP
-        6AMAABwAAADoAwAABAAAAAIAAAAAAAAAAAAAAAEAAAAAAAAAHAAAAOgDAAAEAAAAAgAAAAAAAAAAAAAAAQAAAAAAAAA=
-      >
-      MULTIFXLINK 0
-      FLOATPOS 1366 600 505 135
-      FXID {00569B2D-F007-4844-B9BD-833A74C6889D}
-      WAK 0 0
       BYPASS 0 0 0
       <JS Orban_Optimod_8200/OrbanOptimod8200_input_filters.jsfx ""
         1 30 1 200 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
