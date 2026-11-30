@@ -788,7 +788,7 @@
     </metadata>
         <category name="Orban_Optimod_8200">
         <reapack name="Orban 8200 Complete.RPP" type="projecttpl" desc="Orban 8200 FM processor: template, plug-ins and presets for REAPER">
-        <version name="1.0" author="Tormy Van Cool" time="2026-11-30T15:25:00Z">
+        <version name="1.0" author="Tormy Van Cool" time="2026-11-30T15:36:00Z">
             <changelog><![CDATA[First release]]></changelog>
             
             <!-- Project Template -> ProjectTemplates/Orban_8200_Complete (Tormy Van Cool).RPP -->
