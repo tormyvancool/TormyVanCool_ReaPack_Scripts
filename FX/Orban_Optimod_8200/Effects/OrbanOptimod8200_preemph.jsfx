@@ -1,4 +1,4 @@
-desc:ORBAN Optimod 8200: Pre-Emphasis 50/70µS
+desc:ORBAN Optimod 8200: Pre-Emphasis 50/75µS
 // Pre-emphasis (50 us CCIR/EU or 75 us US) with a gentle pole to keep gain finite at 192 kHz.
 // Must match the de-emphasis in "8200 MPX Encoder (CCIR)" (same curve + same pole frequency).
 
