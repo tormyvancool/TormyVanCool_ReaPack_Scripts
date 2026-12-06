@@ -812,14 +812,6 @@
 
 	    <!-- ReaXcomp Presets -> Data/Orban_Optimod_8200/ (merged into presets/ by Lua script) -->
 	    <source type="data" file="vst-reaxcomp.ini">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Presets/vst-reaxcomp.ini</source>
-
-            <!-- PDF Manuals -> Effects/Orban_Optimod_8200/Manuals/ -->
-            <source type="effect" file="Manuals/8200_Section_1.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_1.pdf</source>
-            <source type="effect" file="Manuals/8200_Section_2.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_2.pdf</source>
-            <source type="effect" file="Manuals/8200_Section_3.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_3.pdf</source>
-            <source type="effect" file="Manuals/8200_Section_4.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_4.pdf</source>
-            <source type="effect" file="Manuals/8200_Section_5.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_5.pdf</source>
-            <source type="effect" file="Manuals/8200_Section_6.pdf">https://raw.githubusercontent.com/tormyvancool/TormyVanCool_ReaPack_Scripts/master/FX/Orban_Optimod_8200/Manuals/8200_Section_6.pdf</source>
         </version>
             <metadata>
                 <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
