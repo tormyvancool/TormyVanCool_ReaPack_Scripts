@@ -786,45 +786,44 @@
         }]]>
         </description>
     </metadata>
-    <category name="Orban_Optimod_8200">
-        <reapack name="Orban 8200 Complete.RPP" type="projecttpl" desc="Orban 8200 FM processor: template, plug-ins and presets for REAPER">
-        <version name="1.0" author="Tormy Van Cool" time="2026-12-02T15:39:00Z">
+    <category name="FM_OptiCoder_8200">
+        <reapack name="FM_OptiCoder_8200 Complete.RPP" type="projecttpl" desc="FM OptiCoder 8200 processor: template, plug-ins and presets for REAPER">
+        <version name="1.0" author="Tormy Van Cool" time="2026-12-07T12:18:00Z">
             <changelog><![CDATA[First release]]></changelog>
             
-            <!-- Project Template -> ProjectTemplates/Orban_8200_Complete (Tormy Van Cool).RPP -->
-            <source type="projecttpl" file="../Orban_8200_Complete (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/f1e9935fc3d463f133cf46b29f6c29e8e35ee277/FX/Orban_Optimod_8200/ProjectTemplate/Orban_8200_Complete%20(Tormy%20Van%20Cool).rpp</source>
+            <!-- Project Template -> ProjectTemplates/FM_OptiCoder_8200 (Tormy Van Cool).RPP -->
+            <source type="projecttpl" file="../FM OptiCoder 8200 (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/ProjectTemplate/FM%20OptiCoder%208200%20(Tormy%20Van%20Cool).RPP</source>
             
-            <!-- JSFX & Lua Multiplexer -> Effects/Orban_Optimod_8200/ -->
-            <source type="effect" file="OrbanOptimod8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_agc.jsfx</source>
-            <source type="effect" file="OrbanOptimod8200_clipper_lpf.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_clipper_lpf.jsfx</source>
-            <source type="effect" file="OrbanOptimod8200_input_filters.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_input_filters.jsfx</source>
-            <source type="effect" file="OrbanOptimod8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_mpx_encoder.jsfx</source>
-            <source type="effect" file="OrbanOptimod8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/307be73641e0713229898a227243a27a15783e42/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_preemph.jsfx</source>
-            <source type="effect" file="OrbanOptimod8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Effects/OrbanOptimod8200_rds.jsfx</source>
-            <source type="effect" file="OrbanOptimod8200MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e941f311ec1caeba6c2ad2c1c6a1231267b21e8/FX/Orban_Optimod_8200/Scripts/OrbanOptimod8200MPX_build.lua</source>
+            <!-- JSFX & Lua Multiplexer -> Effects/FM_OptiCoder_8200/ -->
+            <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_clipper_lpf.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_clipper_lpf.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_input_filters.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_input_filters.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_mpx_encoder.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_preemph.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_rds.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Scripts/FM_OptiCoder_8200_MPX_build.lua</source>
             
-            <!-- One-Time ReaXcomp Preset Installer -> Scripts/Orban_Optimod_8200/ (Auto-registered in Action List) -->
-            <source type="script" main="main" file="OrbanOptimod8200_InstallPresets.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e941f311ec1caeba6c2ad2c1c6a1231267b21e8/FX/Orban_Optimod_8200/Scripts/OrbanOptimod8200_InstallPresets.lua</source>
+            <!-- One-Time ReaXcomp Preset Installer -> Scripts/FM_OptiCoder_8200/ (Auto-registered in Action List) -->
+            <source type="script" main="main" file="FM_OptiCoder_8200_InstallPresets.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Scripts/FM_OptiCoder_8200_InstallPresets.lua</source>
 
             <!-- Presets (GREGG & RAI) -> presets/ -->
-            <source type="effect" file="OrbanOptimod8200_agc.jsfx.rpl">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Presets/OrbanOptimod8200_agc.jsfx.rpl</source>
-            <source type="effect" file="OrbanOptimod8200_rds.jsfx.rpl">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Presets/OrbanOptimod8200_rds.jsfx.rpl</source>
+            <source type="effect" file="FM_OptiCoder_8200_agc.jsfx.rpl">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Presets/FM_OptiCoder_8200_agc.jsfx.rpl</source>
+            <source type="effect" file="FM_OptiCoder_8200_rds.jsfx.rpl">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Presets/FM_OptiCoder_8200_rds.jsfx.rpl</source>
 
-	    <!-- ReaXcomp Presets -> Data/Orban_Optimod_8200/ (merged into presets/ by Lua script) -->
-	    <source type="data" file="vst-reaxcomp.ini">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9e26b5cd104c0094695790c5989845c24639f8dc/FX/Orban_Optimod_8200/Presets/vst-reaxcomp.ini</source>
+	    <!-- ReaXcomp Presets -> Data/FM_OptiCoder_8200/ (merged into presets/ by Lua script) -->
+	    <source type="data" file="vst-reaxcomp.ini">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Presets/vst-reaxcomp.ini</source>
         </version>
             <metadata>
                 <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
                 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
                 \widowctrl\hyphauto
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b Orban Optimod-FM 8200 Emulation Suite\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Complete FM broadcast processing chain for REAPER, including custom JSFX modules, MPX/RDS encoder, factory presets (GREGG & RAI), and original hardware manuals.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b FM OptiCoder 8200 (Tormy Van Cool) inspired by Orban Optimod-FM 8200\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Complete FM broadcast processing chain for REAPER, including custom JSFX modules, MPX/RDS encoder, factory presets (GREGG & RAI).\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \cf1\b Recommended Setup:\b0\cf0  Install on a dedicated \b portable REAPER installation\b0  configured as your station's FM stereo/MPX coder.\par}
                 {\pard \ql \f0 \sa100 \li0 \fi0 \b What gets installed:\b0\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b Project Template:\b0  {\f1 File > Project templates > Orban_8200_Complete (Tormy Van Cool)}\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b JSFX Plugins & Presets:\b0  {\f1 Effects/Orban_Optimod_8200/} (AGC & RDS presets auto-load in the dropdown menu)\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b ReaXcomp Presets (GREGG & RAI):\b0  Open {\f1 Actions > Show action list} and run {\f1 OrbanOptimod8200_InstallPresets.lua} \b once\b0  to register them.\par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet \b Original PDF Manuals:\b0  {\f1 Effects/Orban_Optimod_8200/Manuals/} (via {\f1 Options > Show REAPER resource path})\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b Project Template:\b0  {\f1 File > Project templates > FM OptiCoder 8200 (Tormy Van Cool)}\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b JSFX Plugins & Presets:\b0  {\f1 Effects/FM_OptiCoder_8200/} (AGC & RDS presets auto-load in the dropdown menu)\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet \b ReaXcomp Presets (GREGG & RAI):\b0  Open {\f1 Actions > Show action list} and run {\f1 FM_OptiCoder_8200_InstallPresets.lua} \b once\b0  to register them.\par}
                 }]]></description>
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
             </metadata>
