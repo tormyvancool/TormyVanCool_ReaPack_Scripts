@@ -1,4 +1,5 @@
-desc:ORBAN Optimod 8200: Clipper + 15 kHz FIR Lowpass
+desc:FM OptiCoder 8200: Clipper + 15 kHz FIR Lowpass - Tormy Van Cool
+author: Tormy Van Cool
 // Hard clipper -> linear-phase 511-tap Blackman-Harris FIR lowpass -> optional ceiling clamp.
 // Designed for 192 kHz: passband to ~15 kHz, >90 dB down by ~18.5 kHz (protects the 19 kHz pilot).
 // Latency (N-1)/2 = 255 samples (reported to REAPER for delay compensation).

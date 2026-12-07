@@ -1,4 +1,4 @@
-<REAPER_PROJECT 0.1 "7.86/win64" 1796061138 0
+<REAPER_PROJECT 0.1 "7.86/win64" 1796641247 0
   <NOTES 0 2
     |ReaComp
     | threshold -30 dB,
@@ -129,12 +129,12 @@
   MASTER_TRACKID {95E1A35B-1E4D-4334-82AD-2BF40DFD9C56}
   MASTER_SEL 0
   <MASTERFXLIST
-    WNDRECT 713 392 735 320
+    WNDRECT 530 392 735 320
     SHOW 0
     LASTSEL 0
     DOCKED 0
     BYPASS 0 0 0
-    <JS Orban_Optimod_8200/OrbanOptimod8200_mpx_encoder.jsfx ""
+    <JS FM_OptiCoder_8200/FM_OptiCoder_8200_mpx_encoder.jsfx "OptiCoder: MPX Encoder (CCIR)"
       9 0 0 60000 0 -1 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     >
     MULTIFXLINK 0
@@ -142,7 +142,7 @@
     FXID {43FE92DF-E86F-49A8-BB37-4C583ACB15B1}
     WAK 0 0
     BYPASS 0 0 0
-    <JS Orban_Optimod_8200/OrbanOptimod8200_rds.jsfx ""
+    <JS FM_OptiCoder_8200/FM_OptiCoder_8200_rds.jsfx "OptiCoder: RDS Encoder (IEC/EN)"
       1 1.2 0 0 1 0 10 1 1 1 1 1 1 0 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - "TORMY FM"
     >
     <JS_SER
@@ -230,12 +230,12 @@
       DOCKED 0
     >
     <FXCHAIN_REC
-      WNDRECT 274 638 735 262
+      WNDRECT 274 586 735 250
       SHOW 0
-      LASTSEL 0
+      LASTSEL 6
       DOCKED 0
       BYPASS 0 0 0
-      <JS Orban_Optimod_8200/OrbanOptimod8200_input_filters.jsfx ""
+      <JS FM_OptiCoder_8200/FM_OptiCoder_8200_input_filters.jsfx "OptiCoder: 30Hz HPF + Phase Rotator"
         1 30 1 200 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       >
       MULTIFXLINK 0
@@ -243,7 +243,7 @@
       FXID {4938649B-F812-4806-A2A6-EB80B9CB0F0A}
       WAK 0 0
       BYPASS 0 0 0
-      <JS Orban_Optimod_8200/OrbanOptimod8200_agc.jsfx ""
+      <JS FM_OptiCoder_8200/FM_OptiCoder_8200_agc.jsfx "OptiCoder: AGC (slow, stereo-linked)"
         1 -17 0 2 250 1 -45 0 0 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - "RAI Stereo - AGC"
       >
       MULTIFXLINK 0
@@ -256,10 +256,9 @@
         Y3hlcu5e7f4CAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAAnAAAAAEAAAAAABAA
         OAAAAAIAAAAAAAAAAABZQAAAAAAAAPA/GoWWLT8dwD86AAAAAABZQAAAAAAAAAAAZAAAANwFAAAoAAAAEAAAAAAAAAAATM1AAAAAAAAA8D/VAwujtVW0PwAAAAAAADRA
         AAAAAAAAAADIAAAA0AcAAB4AAAAQAAAAAQAAAAEAAACAuFstmOz/PwAAAAAzAgAAxQIAAAAAAAACAAAA
-        ADgyMDAgU3RhbmRhcmQgR1JFR0cgMiBCYW5kcwAQAAAA
+        AFByb2dyYW0gMQAQAAAA
       >
       MULTIFXLINK 0
-      PRESETNAME "8200 Standard GREGG 2 Bands"
       FLOATPOS 713 354 579 775
       FXID {037C1163-6836-4B48-BC67-3070661B4262}
       WAK 0 0
@@ -276,7 +275,7 @@
       FXID {B06FE630-A37D-4C02-ABC2-198D68E267E3}
       WAK 0 0
       BYPASS 0 0 0
-      <JS Orban_Optimod_8200/OrbanOptimod8200_preemph.jsfx ""
+      <JS FM_OptiCoder_8200/FM_OptiCoder_8200_preemph.jsfx "OptiCoder: 50/75µS Pre-Emphasis"
         0 60000 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       >
       MULTIFXLINK 0
@@ -288,29 +287,19 @@
         Y3hlcu5e7f4CAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAAnAAAAAEAAAAAABAA
         OAAAAAIAAAAAAAAAAECvQAAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAAAADwAAAJYAAAAUAAAAEAAAAAAAAAAATM1AAAAAAAAA8D8AAAAAAADwPwAAAAAAAABA
         AAAAAAAAAAAPAAAAlgAAAAUAAAAQAAAAAQAAAAEAAAAAAAAAAADwPwAAAAAAAAAAAAAAAAAAAAACAAAA
-        AFJBSSAgU3RlcmVvIDIgQmFuZHMgUG9zdCBwcmUtZW5waGFzeXMAEAAAAA==
+        AFByb2dyYW0gMQAQAAAA
       >
       MULTIFXLINK 0
-      PRESETNAME "RAI  Stereo 2 Bands Post pre-enphasys"
       FLOATPOS 0 0 0 0
       FXID {A05AE0B9-E305-4BB0-BED1-96CB5A673275}
       WAK 0 0
       BYPASS 0 0 0
-      <JS Orban_Optimod_8200/OrbanOptimod8200_clipper_lpf.jsfx ""
+      <JS FM_OptiCoder_8200/FM_OptiCoder_8200_clipper_lpf.jsfx "OptiCoder: Clipper + 15 kHz FIR LPF"
         3 -0.5 16800 1 1 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       >
       MULTIFXLINK 0
       FLOATPOS 0 0 0 0
       FXID {6F4713E6-50BC-455F-A830-6ABFD1F3C036}
-      WAK 0 0
-      BYPASS 0 0 0
-      <JS analysis/gfxanalyzer ""
-        6 -120 0 3 0 0 1000 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      >
-      JS_DIMS 1597 595
-      MULTIFXLINK 0
-      FLOATPOS 390 675 1613 634
-      FXID {39A1DA1E-E236-4483-913A-56580E85C9D9}
       WAK 0 0
     >
   >

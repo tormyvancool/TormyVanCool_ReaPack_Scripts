@@ -1,4 +1,5 @@
-desc:ORBAN Optimod 8200: Input 30 Hz Subsonic Filter + Phase Rotator
+desc:FM OptiCoder 8200: Input 30 Hz Subsonic Filter + Phase Rotator - Tormy Van Cool
+author: Tormy Van Cool
 // From the Orban OPTIMOD-FM 8200 manual:
 //  - Subsonic filter: 3rd-order Chebyshev high-pass, 0.5 dB ripple, 30 Hz corner
 //    (-0.5 dB @ 30 Hz, -10.5 dB @ 20 Hz, -31.5 dB @ 10 Hz). Sits before the AGC.
