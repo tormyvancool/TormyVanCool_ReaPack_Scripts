@@ -788,7 +788,7 @@
     </metadata>
     <category name="FM_OptiCoder_8200">
         <reapack name="FM_OptiCoder_8200 Complete.RPP" type="projecttpl" desc="FM OptiCoder 8200 inspired by Orban OPTIMOD-FM 8200 (not affiliated with Orban): template, plug-ins and presets for REAPER">
-        <version name="1.0" author="Tormy Van Cool" time="2026-12-08T13:28:00Z">
+        <version name="1.0" author="Tormy Van Cool" time="2026-12-08T14:33:00Z">
             <changelog><![CDATA[First release]]></changelog>
             
             <!-- Project Template -> ProjectTemplates/FM_OptiCoder_8200 (Tormy Van Cool).RPP -->
