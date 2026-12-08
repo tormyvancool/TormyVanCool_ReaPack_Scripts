@@ -30,3 +30,21 @@ x1l = spl0; x1r = spl1;
 y1l = yl;   y1r = yr;
 spl0 = yl;
 spl1 = yr;
+
+@gfx 500 55
+
+gfx_set(0.10, 0.11, 0.14);
+gfx_rect(0, 0, gfx_w, gfx_h);
+
+gfx_setfont(1, "Arial", 15);
+gfx_set(0.90, 0.90, 0.94);
+gfx_x = 10;
+gfx_y = 6;
+gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200 - not affilaited");
+@gfx 500 55
+
+gfx_setfont(2, "Arial", 15);
+gfx_set(0.65, 0.70, 0.78);
+gfx_x = 10;
+gfx_y = 29;
+gfx_drawstr("Pre-Emphasis Stage 50µS/75µS");

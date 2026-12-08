@@ -73,3 +73,21 @@ y = ap*t + a3xr - ap*a3yr; a3xr = t; a3yr = y; rr = y;
 slider3 ? ( l = rl; r = rr; );
 
 spl0 = l; spl1 = r;
+
+
+@gfx 500 55
+
+gfx_set(0.10, 0.11, 0.14);
+gfx_rect(0, 0, gfx_w, gfx_h);
+
+gfx_setfont(1, "Arial", 15);
+gfx_set(0.90, 0.90, 0.94);
+gfx_x = 10;
+gfx_y = 6;
+gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200 - not affiliated");
+
+gfx_setfont(2, "Arial", 15);
+gfx_set(0.65, 0.70, 0.78);
+gfx_x = 10;
+gfx_y = 29;
+gfx_drawstr("30 Hz subsonic Filter and Phase Rotator");

@@ -1,5 +1,5 @@
 -- FM_OptiCoder_8200_MPX_build.lua
--- FM OptiCoder 8200 (inspired on Orban Optimod 8200)
+-- FM OptiCoder 8200 (inspired on Orban Optimod 8200 - not affiliated)
 -- Author: Tormy Van Cool
 -- Builds a 192 kHz REAPER project with a stereo processor and MPX encoder for FM broadcast.
 -- Builds a 192 kHz REAPER project:

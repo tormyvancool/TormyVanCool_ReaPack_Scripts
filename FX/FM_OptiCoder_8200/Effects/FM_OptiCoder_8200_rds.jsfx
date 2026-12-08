@@ -512,17 +512,18 @@ file_avail(0) < 0 ? pack_ser();
 file_mem(0, ser, 256);
 file_avail(0) >= 0 ? unpack_ser();
 
-@gfx 640 554
+@gfx 640 612
 // ---------------------------------------------------------------------
 //  Window: text fields, TP/TA, computer clock, status, unused services
 // ---------------------------------------------------------------------
-function txt(x, y, s) ( gfx_x = x; gfx_y = y; gfx_drawstr(s); );
-function box(x, y, w, h) ( gfx_line(x, y, x + w, y); gfx_line(x + w, y, x + w, y + h); gfx_line(x + w, y + h, x, y + h); gfx_line(x, y + h, x, y); );
+oy = 58;                 // vertical offset of the whole panel (room for the header)
+function txt(x, y, s) ( gfx_x = x; gfx_y = y + oy; gfx_drawstr(s); );
+function box(x, y, w, h) ( y += oy; gfx_line(x, y, x + w, y); gfx_line(x + w, y, x + w, y + h); gfx_line(x + w, y + h, x, y + h); gfx_line(x, y + h, x, y); );
 
 function draw_field(f, x, y, w, h) local(cx, tw)
 (
   gfx_set(0.09, 0.09, 0.11);
-  gfx_rect(x, y, w, h);
+  gfx_rect(x, y + oy, w, h);
   ferr[f] ? gfx_set(0.95, 0.30, 0.30) : fdirty[f] ? gfx_set(0.98, 0.70, 0.20) : (foc == f) ? gfx_set(0.35, 0.80, 0.95) : gfx_set(0.45, 0.45, 0.50);
   box(x, y, w, h);
   gfx_setfont(f == 3 ? 7 : 6);
@@ -534,12 +535,12 @@ function draw_field(f, x, y, w, h) local(cx, tw)
     cx = 0; tw = 0;
     gfx_measurestr(#pre, cx, tw);
     gfx_set(0.35, 0.80, 0.95);
-    gfx_line(x + 6 + cx, y + 4, x + 6 + cx, y + h - 4);
+    gfx_line(x + 6 + cx, y + oy + 4, x + 6 + cx, y + oy + h - 4);
   );
 );
 function hit(f, x, y, w, h) local(i, cx, tw, best, bd, d)
 (
-  mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h ? (
+  mouse_x >= x && mouse_x < x + w && mouse_y - oy >= y && mouse_y - oy < y + h ? (
     foc >= 0 && foc != f && fdirty[foc] ? commit_field(foc);
     foc = f;
     gfx_setfont(f == 3 ? 7 : 6);
@@ -584,6 +585,26 @@ while (c > 0) ( handle_key(c); c = gfx_getchar(); );
 
 // ---- background & title ----
 gfx_clear = 30 + 30*256 + 34*65536;
+
+// ---- header: credit lines ----
+gfx_set(0.10, 0.11, 0.14);
+gfx_rect(0, 0, gfx_w, gfx_h);
+
+gfx_setfont(1, "Arial", 15);
+gfx_set(0.90, 0.90, 0.94);
+gfx_x = 10;
+gfx_y = 6;
+gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200 - not affiliated");
+gfx_setfont(2, "Arial", 12);
+gfx_set(0.65, 0.70, 0.78);
+gfx_x = 10;
+gfx_y = 29;
+gfx_drawstr("RDS - Radio Data System - Encoder (IEC 62106 / EN 50067)");
+
+// separation line
+gfx_set(0.30, 0.32, 0.38);
+gfx_line(10, 51, 100, 51);
+
 gfx_set(0.95, 0.95, 0.97);
 gfx_setfont(4, "Arial", 22, 'b');
 txt(16, 12, "RDS ENCODER");
@@ -628,14 +649,14 @@ txt(16, 250, "Enter applies a field, Esc cancels, Tab = next field. Orange outli
 // ---- TRAFFIC ----
 gfx_setfont(2, "Arial", 14, 'b'); gfx_set(0.40, 0.75, 0.95);
 txt(16, 278, "TRAFFIC");
-gfx_set(0.20, 0.20, 0.24); gfx_rect(16, 302, 22, 22);
+gfx_set(0.20, 0.20, 0.24); gfx_rect(16, 302 + oy, 22, 22);
 gfx_set(0.55, 0.55, 0.60); box(16, 302, 22, 22);
-slider5 ? ( gfx_set(0.35, 0.80, 0.95); gfx_rect(21, 307, 12, 12); );
+slider5 ? ( gfx_set(0.35, 0.80, 0.95); gfx_rect(21, 307 + oy, 12, 12); );
 gfx_setfont(1, "Arial", 15); gfx_set(0.88, 0.88, 0.92);
 txt(46, 305, "TP - Traffic Programme");
 bx = 270; bw = 120;
 slider5 ? ( slider6 ? gfx_set(0.85, 0.20, 0.20) : gfx_set(0.22, 0.24, 0.30); ) : gfx_set(0.16, 0.16, 0.18);
-gfx_rect(bx, 298, bw, 30);
+gfx_rect(bx, 298 + oy, bw, 30);
 gfx_set(0.55, 0.55, 0.60); box(bx, 298, bw, 30);
 gfx_setfont(2, "Arial", 15, 'b');
 (slider5 ? 1 : 0) ? gfx_set(1, 1, 1) : gfx_set(0.45, 0.45, 0.48);
@@ -643,8 +664,8 @@ txt(bx + 14, 305, slider6 ? "TA  ACTIVE" : "TA  announce");
 gfx_setfont(5, "Arial", 12); gfx_set(0.60, 0.62, 0.68);
 txt(16, 336, "TA is also a plug-in parameter: assign a MIDI note or shortcut with REAPER's parameter learn.");
 mclick ? (
-  mouse_x >= 16 && mouse_x < 38 && mouse_y >= 302 && mouse_y < 324 ? toggle_slider5();
-  (mouse_x >= bx && mouse_x < bx + bw && mouse_y >= 298 && mouse_y < 328 && slider5) ? toggle_slider6();
+  mouse_x >= 16 && mouse_x < 38 && mouse_y - oy >= 302 && mouse_y - oy < 324 ? toggle_slider5();
+  (mouse_x >= bx && mouse_x < bx + bw && mouse_y - oy >= 298 && mouse_y - oy < 328 && slider5) ? toggle_slider6();
 );
 (!slider5 && slider6) ? ( gfx_set(0.98, 0.70, 0.20); txt(bx + bw + 12, 306, "TA is set but not sent: TP is off"); );
 

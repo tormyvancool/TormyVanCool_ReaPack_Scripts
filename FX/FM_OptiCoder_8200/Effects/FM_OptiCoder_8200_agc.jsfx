@@ -77,12 +77,33 @@ ctr >= ctl_n ? (
 g += cg*(gt - g);
 spl0 = l*g; spl1 = r*g;
 
-@gfx 320 70
-gfx_set(0.10, 0.11, 0.14); gfx_rect(0, 0, gfx_w, gfx_h);
+@gfx 320 140
+
+gfx_set(0.10, 0.11, 0.14);
+gfx_rect(0, 0, gfx_w, gfx_h);
+
 gfx_setfont(1, "Arial", 15);
-gfx_set(0.88, 0.88, 0.92); gfx_x = 10; gfx_y = 8;
+gfx_set(0.90, 0.90, 0.94);
+gfx_x = 10;
+gfx_y = 6;
+gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200 - not affiliated");
+gfx_setfont(2, "Arial", 15);
+gfx_set(0.65, 0.70, 0.78);
+gfx_x = 10;
+gfx_y = 29;
+gfx_drawstr("Gated AGC");
+
+// separation line
+gfx_set(0.30, 0.32, 0.38);
+gfx_line(10, 51, 100, 51);
+
+gfx_setfont(1, "Arial", 15);
+gfx_set(0.88, 0.88, 0.92);
+gfx_x = 10; gfx_y = 66;
 gfx_drawstr(sprintf(#s, "AGC gain reduction: %.1f dB", gr));
-gate_on ? ( gfx_set(0.98, 0.70, 0.20); gfx_x = 10; gfx_y = 30; gfx_drawstr("GATED - gain frozen"); )
-: ( gfx_set(0.45, 0.90, 0.55); gfx_x = 10; gfx_y = 30; gfx_drawstr(slider1 ? "active" : "bypassed"); );
-gfx_set(0.20, 0.20, 0.24); gfx_rect(10, 52, 300, 10);
-gfx_set(0.35, 0.80, 0.95); gfx_rect(10, 52, 300*gr/25, 10);
+gate_on ? ( gfx_set(0.98, 0.70, 0.20); gfx_x = 10; gfx_y = 88; gfx_drawstr("GATED - gain frozen"); )
+: ( gfx_set(0.45, 0.90, 0.55); gfx_x = 10; gfx_y = 88; gfx_drawstr(slider1 ? "active" : "bypassed"); );
+gfx_set(0.20, 0.20, 0.24); gfx_rect(10, 112, 300, 10);
+gfx_set(0.35, 0.80, 0.95); gfx_rect(10, 112, 300*gr/25, 10);
+
+
