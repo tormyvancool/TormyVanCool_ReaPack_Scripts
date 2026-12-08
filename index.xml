@@ -792,7 +792,7 @@
             <changelog><![CDATA[First release]]></changelog>
             
             <!-- Project Template -> ProjectTemplates/FM_OptiCoder_8200 (Tormy Van Cool).RPP -->
-            <source type="projecttpl" file="../FM OptiCoder 8200 (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/933a81f268fb1e69fc81adf54db2c0e44882d27d/FX/FM_OptiCoder_8200/ProjectTemplate/FM%20OptiCoder%208200%20(Tormy%20Van%20Cool).RPP</source>
+            <source type="projecttpl" file="../FM OptiCoder 8200 (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/96530e685c391a08c2f2757262e48dae149e0b04/FX/FM_OptiCoder_8200/ProjectTemplate/FM%20OptiCoder%208200%20(Tormy%20Van%20Cool).RPP</source>
             
             <!-- JSFX & Lua Multiplexer -> Effects/FM_OptiCoder_8200/ -->
             <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/3d365a3930aa50dd43395e7e7ae81a81d847382a/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
