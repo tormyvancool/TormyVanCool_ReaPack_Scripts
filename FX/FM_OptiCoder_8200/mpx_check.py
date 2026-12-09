@@ -3,6 +3,7 @@
 mpx_check.py - measure and decode an MPX recording made with the Orban 8200 / MPX / RDS project.
 
 Usage:   python mpx_check.py render.wav [--channel 3] [--skip 1.0]
+         or also: py mpx_check render.wav [--channel 3] [--skip 1.0]
 Needs:   pip install numpy scipy        (soundfile is used if installed, for 24-bit files)
 
 Render the MASTER at 176.4 or 192 kHz (File > Render, sample rate 192000, 4 channels or a
