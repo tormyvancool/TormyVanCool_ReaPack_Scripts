@@ -2,8 +2,8 @@
 """
 mpx_check.py - measure and decode an MPX recording made with the Orban 8200 / MPX / RDS project.
 
-Usage:   python mpx_check.py render.wav [--channel 3] [--skip 1.0]
-         or also: py mpx_check render.wav [--channel 3] [--skip 1.0]
+Usage:   python mpx_check.py <filename>.wav [--channel 3] [--skip 1.0]
+         or also: py mpx_check <filename>.wav [--channel 3] [--skip 1.0]
 Needs:   pip install numpy scipy        (soundfile is used if installed, for 24-bit files)
 
 Render the MASTER at 176.4 or 192 kHz (File > Render, sample rate 192000, 4 channels or a
@@ -182,12 +182,12 @@ def main():
             i += 1
     from collections import Counter
     gt = Counter(((g[1] >> 12) & 15, 'B' if (g[1] >> 11) & 1 else 'A') for g in groups)
-    print(f"  groups: {len(groups)}   types: " + ", ".join(f"{k[0]}{k[1]}: {v}" for k, v in sorted(gt.items())))
+    print(f"  groups: {len(groups)}\n  types: " + ", ".join(f"{k[0]}{k[1]}: {v}" for k, v in sorted(gt.items())))
     pis = Counter(g[0] for g in groups)
     print("  PI : " + ", ".join(f"0x{k:04X} ({v}x)" for k, v in pis.most_common(3)))
     tp = Counter((g[1] >> 10) & 1 for g in groups)
     pty = Counter((g[1] >> 5) & 31 for g in groups)
-    print(f"  TP : {dict(tp)}   PTY: {dict(pty)}")
+    print(f"  TP : {dict(tp)}\n  PTY: {dict(pty)}")
     ps = [Counter() for _ in range(8)]
     ta, ms, di = Counter(), Counter(), {}
     afp = []
@@ -202,7 +202,7 @@ def main():
             if not (b2 >> 11) & 1:
                 afp.append((b3 >> 8, b3 & 255))
     print("  PS : '" + "".join((c.most_common(1)[0][0] if c else '?') for c in ps) + "'")
-    print(f"  TA : {dict(ta)}   M/S: {dict(ms)} (1 = music)   DI stereo flag: {di.get(3)}")
+    print(f"  TA : {dict(ta)}\n  M/S: {dict(ms)} (1 = music)\n  DI stereo flag: {di.get(3)}")
     freqs = []
     for j, (a1, b1_) in enumerate(afp):
         if 225 <= a1 <= 249:
