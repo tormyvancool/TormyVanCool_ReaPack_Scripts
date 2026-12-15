@@ -15,6 +15,8 @@ options:want_all_kb
 //  Needs a sample rate of 128 kHz or more (192 kHz recommended).
 // =====================================================================
 
+
+filename:0,TormyVanCool/TVC_logo.png
 slider1:1<0,1,1{Off,On}>RDS output
 slider2:1.2<0,7.5,0.1>RDS injection (kHz peak deviation)
 slider3:0<0,1,1{Quadrature (90 deg),In phase (0 deg)}>57 kHz phase vs 3rd harmonic of pilot
@@ -711,3 +713,13 @@ gfx_setfont(3, "Arial", 13, 'i');
 gfx_set(0.50, 0.50, 0.54);
 txt(16, 512, "Song title / artist (RT+) - not used for the time being");
 txt(16, 530, "Traffic Message Channel (TMC) - not used for the time being");
+
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);

@@ -8,6 +8,8 @@ author: Tormy Van Cool
 // The 8200's exact internal algorithm is not published; times and detector are my approximation.
 // Place it after the 30 Hz filter and before the 5-band ReaXcomp (replaces the first ReaXcomp).
 
+
+filename:0,TormyVanCool/TVC_logo.png
 slider1:1<0,1,1{Bypass,On}>AGC
 slider2:-20<-40,-5,0.5>AGC threshold (dBFS RMS)
 slider3:8<-10,25,0.5>AGC drive (dB)
@@ -77,7 +79,7 @@ ctr >= ctl_n ? (
 g += cg*(gt - g);
 spl0 = l*g; spl1 = r*g;
 
-@gfx 320 140
+@gfx 320 100
 
 gfx_set(0.10, 0.11, 0.14);
 gfx_rect(0, 0, gfx_w, gfx_h);
@@ -106,4 +108,12 @@ gate_on ? ( gfx_set(0.98, 0.70, 0.20); gfx_x = 10; gfx_y = 88; gfx_drawstr("GATE
 gfx_set(0.20, 0.20, 0.24); gfx_rect(10, 112, 300, 10);
 gfx_set(0.35, 0.80, 0.95); gfx_rect(10, 112, 300*gr/25, 10);
 
-
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);

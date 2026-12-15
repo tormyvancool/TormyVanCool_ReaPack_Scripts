@@ -3,6 +3,8 @@ author: Tormy Van Cool
 // Pre-emphasis (50 us CCIR/EU or 75 us US) with a gentle pole to keep gain finite at 192 kHz.
 // Must match the de-emphasis in "8200 MPX Encoder (CCIR)" (same curve + same pole frequency).
 
+
+filename:0,TormyVanCool/TVC_logo.png
 slider1:0<0,1,1{50 us (CCIR/EU),75 us (US)}>Curve
 slider2:60000<20000,96000,1000>Pole frequency (Hz)
 
@@ -31,7 +33,7 @@ y1l = yl;   y1r = yr;
 spl0 = yl;
 spl1 = yr;
 
-@gfx 500 55
+@gfx 500 100
 
 gfx_set(0.10, 0.11, 0.14);
 gfx_rect(0, 0, gfx_w, gfx_h);
@@ -41,10 +43,20 @@ gfx_set(0.90, 0.90, 0.94);
 gfx_x = 10;
 gfx_y = 6;
 gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200 - not affilaited");
-@gfx 500 55
+
 
 gfx_setfont(2, "Arial", 15);
 gfx_set(0.65, 0.70, 0.78);
 gfx_x = 10;
 gfx_y = 29;
 gfx_drawstr("Pre-Emphasis Stage 50µS/75µS");
+
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);

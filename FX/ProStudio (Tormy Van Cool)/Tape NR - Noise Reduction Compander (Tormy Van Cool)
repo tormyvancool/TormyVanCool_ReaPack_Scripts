@@ -1,0 +1,447 @@
+desc:Tape NR Noise Reduction Compander - Tormy Van Cool
+
+
+filename:0,TormyVanCool/TVC_logo.png
+slider1:0<0,3,1{Type-A,Type-B,Type-C,dB-Ex}>System
+slider2:0<0,1,1{Encode,Decode}>Operation
+slider3:0<-12,12,0.1>Calibration Trim (dB)
+slider4:0<0,1,1{Off,On}>400 Hz Tone
+
+// ADDED: 64 input/output pins so every channel of a multichannel track/bus/interface is processed
+in_pin:In 1
+in_pin:In 2
+in_pin:In 3
+in_pin:In 4
+in_pin:In 5
+in_pin:In 6
+in_pin:In 7
+in_pin:In 8
+in_pin:In 9
+in_pin:In 10
+in_pin:In 11
+in_pin:In 12
+in_pin:In 13
+in_pin:In 14
+in_pin:In 15
+in_pin:In 16
+in_pin:In 17
+in_pin:In 18
+in_pin:In 19
+in_pin:In 20
+in_pin:In 21
+in_pin:In 22
+in_pin:In 23
+in_pin:In 24
+in_pin:In 25
+in_pin:In 26
+in_pin:In 27
+in_pin:In 28
+in_pin:In 29
+in_pin:In 30
+in_pin:In 31
+in_pin:In 32
+in_pin:In 33
+in_pin:In 34
+in_pin:In 35
+in_pin:In 36
+in_pin:In 37
+in_pin:In 38
+in_pin:In 39
+in_pin:In 40
+in_pin:In 41
+in_pin:In 42
+in_pin:In 43
+in_pin:In 44
+in_pin:In 45
+in_pin:In 46
+in_pin:In 47
+in_pin:In 48
+in_pin:In 49
+in_pin:In 50
+in_pin:In 51
+in_pin:In 52
+in_pin:In 53
+in_pin:In 54
+in_pin:In 55
+in_pin:In 56
+in_pin:In 57
+in_pin:In 58
+in_pin:In 59
+in_pin:In 60
+in_pin:In 61
+in_pin:In 62
+in_pin:In 63
+in_pin:In 64
+out_pin:Out 1
+out_pin:Out 2
+out_pin:Out 3
+out_pin:Out 4
+out_pin:Out 5
+out_pin:Out 6
+out_pin:Out 7
+out_pin:Out 8
+out_pin:Out 9
+out_pin:Out 10
+out_pin:Out 11
+out_pin:Out 12
+out_pin:Out 13
+out_pin:Out 14
+out_pin:Out 15
+out_pin:Out 16
+out_pin:Out 17
+out_pin:Out 18
+out_pin:Out 19
+out_pin:Out 20
+out_pin:Out 21
+out_pin:Out 22
+out_pin:Out 23
+out_pin:Out 24
+out_pin:Out 25
+out_pin:Out 26
+out_pin:Out 27
+out_pin:Out 28
+out_pin:Out 29
+out_pin:Out 30
+out_pin:Out 31
+out_pin:Out 32
+out_pin:Out 33
+out_pin:Out 34
+out_pin:Out 35
+out_pin:Out 36
+out_pin:Out 37
+out_pin:Out 38
+out_pin:Out 39
+out_pin:Out 40
+out_pin:Out 41
+out_pin:Out 42
+out_pin:Out 43
+out_pin:Out 44
+out_pin:Out 45
+out_pin:Out 46
+out_pin:Out 47
+out_pin:Out 48
+out_pin:Out 49
+out_pin:Out 50
+out_pin:Out 51
+out_pin:Out 52
+out_pin:Out 53
+out_pin:Out 54
+out_pin:Out 55
+out_pin:Out 56
+out_pin:Out 57
+out_pin:Out 58
+out_pin:Out 59
+out_pin:Out 60
+out_pin:Out 61
+out_pin:Out 62
+out_pin:Out 63
+out_pin:Out 64
+
+@init
+TAPE_NR_COMPANDER = 1.0;
+cal_gain = 1.0;
+tone_phase = 0.0;
+tone_on = 0;
+ref_base = 10 ^ (-18 / 20);
+tone_inc = 2 * $pi * 400 / srate;
+
+// ===================== ADDED: DSP helper functions =====================
+//  State lives in memory[] so L/R and bands share the same code.
+//
+//  Band-stage layout (20 slots per stage, base index = b):
+//   b[0]  kh_lo   HP coef at LOW corner (max boost)
+//   b[1]  kh_hi   HP coef at HIGH corner (no boost)
+//   b[2]  kl      LP coef (fixed upper edge)
+//   b[3]  hp_on   b[4] lp_on
+//   b[5]  max boost (dB)  b[6] threshold (dB re ref)  b[7] slope
+//   b[8]  attack coef     b[9] release coef
+//   b[10..13] filter states   b[14] envelope   b[15] current kh
+//   b[16] gm = (gain-1)   b[17] beta   b[18] s   b[19] reference level
+//  Per channel: 7 stages (0-3 = Type A, 4 = Type B, 5-6 = Type C) = 140 slots,
+//  at 1000 + ch*140 (up to 64 channels).
+//  dB-Ex state at 10000+ch*10, dB-Ex config at 600.
+//
+//  Encoder adds c = G(env of PROGRAM) * band(PROGRAM).
+//  Decoder solves the same equation for its OUTPUT (= the program),
+//  so Decode is the exact inverse of Encode.
+
+function st_init(b, hp_lo, hp_hi, lp, maxb, thr, slope, att, rel, sr, ref) local(i) (
+  i = 0;
+  while (i < 20) ( b[i] = 0; i += 1; );
+  b[0]  = hp_lo > 0 ? 1 - exp(-2*$pi*hp_lo/sr) : 0;
+  b[1]  = hp_hi > 0 ? 1 - exp(-2*$pi*hp_hi/sr) : 0;
+  b[2]  = lp    > 0 ? 1 - exp(-2*$pi*lp/sr)    : 0;
+  b[3]  = hp_lo > 0;
+  b[4]  = lp > 0;
+  b[5]  = maxb;
+  b[6]  = thr;
+  b[7]  = slope;
+  b[8]  = 1 - exp(-1 / (att * 0.001 * sr));
+  b[9]  = 1 - exp(-1 / (rel * 0.001 * sr));
+  b[15] = b[0];
+  b[19] = ref;
+);
+
+// Linear decomposition of the band filter: band(p) = beta*p + s
+function st_prep(b) local(kh, kl, beta, s) (
+  kh = b[15];
+  kl = b[2];
+  beta = 1;
+  s = 0;
+  b[3] ? (
+    beta = 1 - kh*kh;
+    s = -(1 - kh) * (b[11] + kh * b[10]);
+  );
+  b[4] ? (
+    s = kl*kl*s + (1 - kl) * (b[13] + kl * b[12]);
+    beta = kl*kl*beta;
+  );
+  b[17] = beta;
+  b[18] = s;
+);
+
+// Update filters / envelope / gain with the program sample p
+function st_commit(b, p) local(kh, kl, h1n, h2n, l1n, l2n, bd, e, db, boost, t) (
+  kh = b[15];
+  kl = b[2];
+  bd = p;
+  b[3] ? (
+    h1n = b[10] + kh * (p   - b[10]);
+    h2n = b[11] + kh * (h1n - b[11]);
+    b[10] = h1n; b[11] = h2n;
+    bd = p - h2n;
+  );
+  b[4] ? (
+    l1n = b[12] + kl * (bd  - b[12]);
+    l2n = b[13] + kl * (l1n - b[13]);
+    b[12] = l1n; b[13] = l2n;
+    bd = l2n;
+  );
+  e = abs(bd);
+  b[14] += (e > b[14] ? b[8] : b[9]) * (e - b[14]);
+  db = 20 * log10(b[14] / b[19] + 0.0000001);
+  boost = min(b[5], max(0, (b[6] - db) * b[7]));
+  b[16] = exp(boost * 0.11512925465) - 1;            // G - 1
+  t = b[5] > 0 ? boost / b[5] : 0;
+  b[15] = b[1] + (b[0] - b[1]) * t;                  // sliding corner
+);
+
+function st_apply(x, dec, gm, beta, s) (
+  dec ? (x - gm*s) / (1 + gm*beta) : x + gm * (beta*x + s);
+);
+
+// Type A : 4 parallel fixed bands
+function proc_a(x, cb, dec) local(i, b, sg, sb, y, p) (
+  sg = 0; sb = 0; i = 0;
+  loop(4,
+    b = cb + i*20;
+    st_prep(b);
+    sg += b[16] * b[18];
+    sb += b[16] * b[17];
+    i += 1;
+  );
+  y = dec ? (x - sg) / (1 + sb) : x + sb*x + sg;
+  p = dec ? y : x;
+  i = 0;
+  loop(4,
+    st_commit(cb + i*20, p);
+    i += 1;
+  );
+  y;
+);
+
+// Type B : one sliding high-frequency band
+function proc_b(x, cb, dec) local(b, y) (
+  b = cb + 4*20;
+  st_prep(b);
+  y = st_apply(x, dec, b[16], b[17], b[18]);
+  st_commit(b, dec ? y : x);
+  y;
+);
+
+// Type C : two cascaded sliding stages (decode runs them in reverse)
+function proc_c(x, cb, dec) local(b1, b2, y, y2) (
+  b1 = cb + 5*20;
+  b2 = cb + 6*20;
+  st_prep(b1);
+  st_prep(b2);
+  dec ? (
+    y  = st_apply(x, 1, b2[16], b2[17], b2[18]);
+    st_commit(b2, y);
+    y2 = st_apply(y, 1, b1[16], b1[17], b1[18]);
+    st_commit(b1, y2);
+  ) : (
+    y  = st_apply(x, 0, b1[16], b1[17], b1[18]);
+    st_commit(b1, x);
+    y2 = st_apply(y, 0, b2[16], b2[17], b2[18]);
+    st_commit(b2, y);
+  );
+  y2;
+);
+
+// dB-Ex : pre-emphasis + 2:1 RMS compander (d = state base)
+function proc_dbx(x, d, dec) local(cfg, a, k, pre, e, r, y) (
+  cfg = 600;
+  a = cfg[0];
+  k = cfg[1];
+  dec ? (
+    e = x * x;
+    d[0] += (e > d[0] ? cfg[2] : cfg[3]) * (e - d[0]);
+    r = max(sqrt(d[0]) / cfg[4], 0.0001);
+    pre = x * r;                                          // 1:2 expander
+    y = (pre - a*d[2] + (1 + k)*a*d[1]) / (1 + k*a);      // de-emphasis
+    d[1] = y;
+    d[2] = pre;
+  ) : (
+    pre = (1 + k*a)*x - (1 + k)*a*d[1] + a*d[2];          // pre-emphasis
+    d[1] = x;
+    d[2] = pre;
+    e = pre * pre;
+    d[0] += (e > d[0] ? cfg[2] : cfg[3]) * (e - d[0]);
+    r = max(sqrt(d[0]) / cfg[4], 0.0001);
+    y = pre * pow(r, -0.5);                               // 2:1 compressor
+  );
+  y;
+);
+
+// (Re)initialise every state and band setting
+function init_all(sr, ref) local(ch, cb, cfgp) (
+  cfgp = 600;
+  memset(0, 0, 10700);
+  ch = 0;
+  loop(64,
+    cb = 1000 + ch * 140;
+    // Type A    (base,  hp_lo, hp_hi, lp,   maxB, thr, slope, att, rel)
+    st_init(cb +   0, 0,    0,    80,   10, 2, 0.5, 10, 150, sr, ref);
+    st_init(cb +  20, 80,   80,   3000, 10, 2, 0.5,  5, 100, sr, ref);
+    st_init(cb +  40, 3000, 3000, 0,    10, 2, 0.5,  2,  60, sr, ref);
+    st_init(cb +  60, 9000, 9000, 0,     5, 2, 0.5,  1,  40, sr, ref);
+    // Type B
+    st_init(cb +  80, 800,  4000, 0,    10, 6, 0.5,  2,  60, sr, ref);
+    // Type C
+    st_init(cb + 100, 400,  2500, 0,    12, 6, 0.5,  2,  50, sr, ref);
+    st_init(cb + 120, 1500, 8000, 0,    10, -4, 0.5,  1,  40, sr, ref);
+    ch += 1;
+  );
+  cfgp[0] = exp(-2*$pi*1600/sr);         // emphasis pole (~1.6 kHz)
+  cfgp[1] = 10^(12/20) - 1;              // ~12 dB HF emphasis
+  cfgp[2] = 1 - exp(-1 / (0.002 * sr));  // RMS attack  2 ms
+  cfgp[3] = 1 - exp(-1 / (0.030 * sr));  // RMS release 30 ms
+  cfgp[4] = ref;
+);
+
+last_sys = -1;
+last_op  = -1;
+init_all(srate, ref_base);
+// ===================== END OF ADDED CODE =====================
+
+@slider
+sys_mode = slider1 | 0; // 0=Type-A, 1=Type-B, 2=Type-C, 3=dB-Ex
+op_mode  = slider2 | 0; // 0=Encode, 1=Decode
+cal_gain = 10 ^ (slider3 / 20);
+tone_on  = slider4 | 0; // 0=Off, 1=On
+tone_inc = 2 * $pi * 400 / srate;
+
+// ADDED: clear filter/detector memory when system or operation changes
+(sys_mode != last_sys || op_mode != last_op) ? (
+  init_all(srate, ref_base);
+  last_sys = sys_mode;
+  last_op  = op_mode;
+);
+
+@block
+nch = num_ch > 0 ? min(num_ch, 64) : 2;
+
+@sample
+tone_on ? (
+  osc = sin(tone_phase) * ref_base * cal_gain;
+  tone_phase += tone_inc;
+  tone_phase >= 2 * $pi ? tone_phase -= 2 * $pi;
+
+  ch = 0;
+  loop(nch,
+    spl(ch) = osc;
+    ch += 1;
+  );
+) : (
+  ch = 0;
+  loop(nch,
+  cb = 1000 + ch * 140;
+  db_st = 10000 + ch * 10;
+  s0 = spl(ch) * cal_gain;
+
+  sys_mode == 0 ? (
+    op_mode == 0 ? (
+      // Type-A Encode
+      s0 = proc_a(s0, cb, 0);
+    ) : (
+      // Type-A Decode
+      s0 = proc_a(s0, cb, 1);
+    );
+  ) : sys_mode == 1 ? (
+    op_mode == 0 ? (
+      // Type-B Encode
+      s0 = proc_b(s0, cb, 0);
+    ) : (
+      // Type-B Decode
+      s0 = proc_b(s0, cb, 1);
+    );
+  ) : sys_mode == 2 ? (
+    op_mode == 0 ? (
+      // Type-C Encode
+      s0 = proc_c(s0, cb, 0);
+    ) : (
+      // Type-C Decode
+      s0 = proc_c(s0, cb, 1);
+    );
+  ) : (
+    op_mode == 0 ? (
+      // dB-Ex Encode
+      s0 = proc_dbx(s0, db_st, 0);
+    ) : (
+      // dB-Ex Decode
+      s0 = proc_dbx(s0, db_st, 1);
+    );
+  );
+
+  spl(ch) = s0 / cal_gain;
+  ch += 1;
+  );
+);
+
+@gfx 440 150
+
+gfx_set(0.10, 0.11, 0.14);
+gfx_rect(0, 0, gfx_w, gfx_h);
+
+gfx_setfont(1, "Arial", 15);
+gfx_set(0.95, 0.72, 0.25);
+gfx_x = 10;
+gfx_y = 6;
+gfx_drawstr("Calibration: 400 Hz Tone = -18dB 0VU",1, gfx_w - 10, 26);
+
+gfx_setfont(2, "Arial", 20, 'b');
+gfx_set(0.90, 0.90, 0.94);
+gfx_x = 12;
+gfx_y = 35;
+gfx_drawstr("Inspired by \"Dolby A/B/C\" and \"dbx\"");
+
+// separation line
+gfx_set(0.30, 0.32, 0.38);
+gfx_line(10, 81, 270, 81);
+
+gfx_setfont(3, "Arial", 14, 'i');
+gfx_set(0.65, 0.70, 0.78);
+gfx_x = 12;
+gfx_y = 100;
+gfx_drawstr("\"Dolby\" and \"dbx\" are registered trademarks of their respective owners.\nThis project is an independent emulation and is not affiliated with or endorsed by them.");
+
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);

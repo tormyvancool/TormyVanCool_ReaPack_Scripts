@@ -4,6 +4,8 @@ author: Tormy Van Cool
 // Designed for 192 kHz: passband to ~15 kHz, >90 dB down by ~18.5 kHz (protects the 19 kHz pilot).
 // Latency (N-1)/2 = 255 samples (reported to REAPER for delay compensation).
 
+
+filename:0,TormyVanCool/TVC_logo.png
 slider1:3<0,12,0.1>Clipper drive (dB)
 slider2:-0.5<-6,0,0.1>Clip ceiling (dBFS)
 slider3:16800<14000,19000,50>Filter -6 dB point (Hz)
@@ -101,3 +103,13 @@ gfx_set(0.65, 0.70, 0.78);
 gfx_x = 10;
 gfx_y = 29;
 gfx_drawstr("Clipper and 15 kHz FIR Brickwall");
+
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);

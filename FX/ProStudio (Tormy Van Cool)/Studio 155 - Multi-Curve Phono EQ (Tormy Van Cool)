@@ -1,0 +1,253 @@
+desc:Studio 155 - Multi-Curve Phono EQ - Tormy Van Cool
+author: Tormy Van Cool
+//tags: filter equalizer phono RIAA
+// Playback curves after the EMT 155 / 155 st technical data (EMT General Catalog, June 1968):
+//   75/318/3180 us  DIN 45 536/37 = NAB = RIAA
+//   50/318/3180 us  DIN 45 533
+//   25/318/3180 us  BBC
+//    0/318/3180 us  FLAT   (catalogue prints 3189 us, treated as a typo for 3180 us)
+// Scratch filter: 10 dB/octave, cutoff adjustable 2 kHz ... 20 kHz (approximated by a 2nd-order low-pass)
+// ADD-ONS (NOT part of the EMT 155, off by default):
+//   - Channel mode: Stereo / Mono (L+R) / Vertical (L-R, listening aid)
+//   - Neumann 3.18 us (50 kHz) HF zero: a disputed replay correction, see notes at the slider
+// Curve = (1 + s*318us) / ((1 + s*3180us) * (1 + s*T3)), normalised to 0 dB at 1 kHz.
+
+filename:0,TormyVanCool/TVC_logo.png
+slider1:0<0,3,1{RIAA / NAB / DIN 45 536-37 (75-318-3180 us),DIN 45 533 (50-318-3180 us),BBC (25-318-3180 us),FLAT (0-318-3180 us)}>Curve
+slider2:0<0,1,1{Off,On}>Scratch filter
+slider3:10000<2000,20000,10>Scratch filter cutoff (Hz)
+slider4:0.6<0.4,1.2,0.01>Scratch filter Q (slope shaping)
+slider5:0<-24,24,0.1>Output trim (dB)
+slider6:0<0,4,1{Off,20 Hz,30 Hz,40 Hz,50 Hz}>Rumble filter (12 dB/oct)
+slider7:0<0,2,1{Stereo,Mono (L+R) - cancels vertical rumble,Vertical (L-R) - listening aid}>Channel mode (add-on - NOT in EMT 155)
+slider8:0<0,1,1{Off,On}>Neumann 3.18us HF zero (add-on - NOT in EMT 155 - disputed)
+in_pin:left in
+in_pin:right in
+out_pin:left out
+out_pin:right out
+
+@init
+EMT_156_EMULATOR = 1.0;
+// safe pass-through defaults, in case anything runs before @slider
+g = 1; useB = 0; useR = 0;
+c0 = 1; c1 = 0; ca = 0;
+d0 = 1; d1 = 0; da = 0;
+s0 = 1; s1 = 0; s2 = 0; sa1 = 0; sa2 = 0;
+r0 = 1; r1 = 0; r2 = 0; ra1 = 0; ra2 = 0;
+n0 = 1; n1 = 0; useN = 0;
+
+gridf = 0;
+gridf[0] = 20;   gridf[1] = 50;   gridf[2] = 100;  gridf[3] = 200;  gridf[4] = 500;
+gridf[5] = 1000; gridf[6] = 2000; gridf[7] = 5000; gridf[8] = 10000; gridf[9] = 20000;
+
+// one-pole/one-zero section: y = b0*x + b1*x1 - a1*y1
+function sec(x, b0, b1, a1) local(y) instance(x1, y1) (
+  y = b0*x + b1*x1 - a1*y1;
+  x1 = x; y1 = y;
+  y;
+);
+
+// biquad: y = b0*x + b1*x1 + b2*x2 - a1*y1 - a2*y2
+function bq(x, b0, b1, b2, a1, a2) local(y) instance(x1, x2, y1, y2) (
+  y = b0*x + b1*x1 + b2*x2 - a1*y1 - a2*y2;
+  x2 = x1; x1 = x;
+  y2 = y1; y1 = y;
+  y;
+);
+
+// magnitude of (b0 + b1 z^-1)/(1 + a1 z^-1) at w rad/sample
+function mag1(w, b0, b1, a1) local(c, s, nr, ni, dr, di) (
+  c = cos(w); s = sin(w);
+  nr = b0 + b1*c; ni = -b1*s;
+  dr = 1 + a1*c;  di = -a1*s;
+  sqrt((nr*nr + ni*ni) / (dr*dr + di*di));
+);
+
+// magnitude of biquad at w rad/sample
+function mag2(w, b0, b1, b2, a1, a2) local(nr, ni, dr, di) (
+  nr = b0 + b1*cos(w) + b2*cos(2*w);  ni = -(b1*sin(w) + b2*sin(2*w));
+  dr = 1 + a1*cos(w) + a2*cos(2*w);   di = -(a1*sin(w) + a2*sin(2*w));
+  sqrt((nr*nr + ni*ni) / (dr*dr + di*di));
+);
+
+// GFX-ONLY copies of the helpers: the GUI thread must not share variables
+// (including function-local ones) with the audio thread.
+function gmag1(w, b0, b1, a1) local(gc, gs, gnr, gni, gdr, gdi) (
+  gc = cos(w); gs = sin(w);
+  gnr = b0 + b1*gc; gni = -b1*gs;
+  gdr = 1 + a1*gc;  gdi = -a1*gs;
+  sqrt((gnr*gnr + gni*gni) / (gdr*gdr + gdi*gdi));
+);
+function gmag2(w, b0, b1, b2, a1, a2) local(gnr, gni, gdr, gdi) (
+  gnr = b0 + b1*cos(w) + b2*cos(2*w);  gni = -(b1*sin(w) + b2*sin(2*w));
+  gdr = 1 + a1*cos(w) + a2*cos(2*w);   gdi = -(a1*sin(w) + a2*sin(2*w));
+  sqrt((gnr*gnr + gni*gni) / (gdr*gdr + gdi*gdi));
+);
+function gresp(f) local(gw, gm) (
+  gw = 2*$pi*f/srate;
+  gm = gmag1(gw, c0, c1, ca);
+  useB ? gm *= gmag1(gw, d0, d1, da);
+  slider2 ? gm *= gmag2(gw, s0, s1, s2, sa1, sa2);
+  useR ? gm *= gmag2(gw, r0, r1, r2, ra1, ra2);
+  useN ? gm *= gmag1(gw, n0, n1, 0);
+  gm;
+);
+
+@slider
+t1 = 0.00318;
+t2 = 0.000318;
+t3 = (slider1 == 0)*0.000075 + (slider1 == 1)*0.000050 + (slider1 == 2)*0.000025;
+
+// section A: zero at t2, pole at t1 (bilinear transform, accurate at low frequencies)
+K = 2*srate;
+a0 = 1 + K*t1;
+c0 = (1 + K*t2)/a0;
+c1 = (1 - K*t2)/a0;
+ca = (1 - K*t1)/a0;
+
+// section B: HF pole at t3 (exact pole, gain matched at Nyquist -> no bilinear HF warping)
+useB = t3 > 0;
+useB ? (
+  a = exp(-1/(srate*t3));
+  M = 1/sqrt(1 + sqr($pi*srate*t3));   // analogue gain at Nyquist
+  d0 = ((1 - a) + M*(1 + a))/2;
+  d1 = ((1 - a) - M*(1 + a))/2;
+  da = -a;
+);
+
+// scratch filter: 2nd-order low-pass (RBJ)
+fc = min(slider3, srate*0.45);
+w0 = 2*$pi*fc/srate;
+alpha = sin(w0)/(2*slider4);
+cw = cos(w0);
+sa0 = 1 + alpha;
+s0 = (1 - cw)/2/sa0;
+s1 = (1 - cw)/sa0;
+s2 = s0;
+sa1 = -2*cw/sa0;
+sa2 = (1 - alpha)/sa0;
+
+// rumble filter: 2nd-order Butterworth high-pass (RBJ), 12 dB/oct
+useR = slider6 > 0;
+rfc = (slider6 == 1)*20 + (slider6 == 2)*30 + (slider6 == 3)*40 + (slider6 == 4)*50;
+useR ? (
+  rw0 = 2*$pi*rfc/srate;
+  ralpha = sin(rw0)/(2*0.70710678);
+  rcw = cos(rw0);
+  ra0 = 1 + ralpha;
+  r0 = (1 + rcw)/2/ra0;
+  r1 = -(1 + rcw)/ra0;
+  r2 = r0;
+  ra1 = -2*rcw/ra0;
+  ra2 = (1 - ralpha)/ra0;
+);
+
+// Neumann 3.18 us HF zero (add-on, NOT in EMT 155): H(s) = 1 + s*T, as a 1st-order FIR
+// (DC gain 1; gain matched to the analogue response at 20 kHz, or 0.45*fs if lower)
+useN = slider8 > 0;
+useN ? (
+  nT = 0.00000318;
+  nfm = min(20000, 0.45*srate);
+  nM = sqrt(1 + sqr(2*$pi*nfm*nT));
+  nc = cos(2*$pi*nfm/srate);
+  n1 = (1 - sqrt(1 + 2*(nM*nM - 1)/(1 - nc)))/2;
+  n0 = 1 - n1;
+);
+
+// normalise equaliser (not the scratch rumble or Neumann filters) to 0 dB at 1 kHz
+w1k = 2*$pi*1000/srate;
+m1k = mag1(w1k, c0, c1, ca);
+useB ? m1k *= mag1(w1k, d0, d1, da);
+g = 10^(slider5/20) / m1k;
+
+@sample
+x = spl0;
+x = L1.sec(x, c0, c1, ca);
+useB ? x = L2.sec(x, d0, d1, da);
+slider2 ? x = L3.bq(x, s0, s1, s2, sa1, sa2);
+useR ? x = L4.bq(x, r0, r1, r2, ra1, ra2);
+useN ? x = L5.sec(x, n0, n1, 0);
+spl0 = x*g;
+
+x = spl1;
+x = R1.sec(x, c0, c1, ca);
+useB ? x = R2.sec(x, d0, d1, da);
+slider2 ? x = R3.bq(x, s0, s1, s2, sa1, sa2);
+useR ? x = R4.bq(x, r0, r1, r2, ra1, ra2);
+useN ? x = R5.sec(x, n0, n1, 0);
+spl1 = x*g;
+
+// channel mode (add-on): 0 = stereo, 1 = mono (L+R)/2, 2 = vertical (L-R)/2
+slider7 == 1 ? (
+  cm = (spl0 + spl1)*0.5;
+  spl0 = cm; spl1 = cm;
+) : slider7 == 2 ? (
+  cm = (spl0 - spl1)*0.5;
+  spl0 = cm; spl1 = cm;
+);
+
+@gfx 600 260
+gfx_clear = 20 + 24*256 + 28*65536;
+// grid: horizontal lines every 10 dB (+-30 dB range)
+gfx_setfont(1, "Arial", 12);
+gdb = -30;
+while (gdb <= 30) (
+  gy = gfx_h*(0.5 - gdb/60);
+  gfx_set(gdb == 0 ? 0.5 : 0.2, gdb == 0 ? 0.5 : 0.2, gdb == 0 ? 0.5 : 0.22, 1);
+  gfx_x = 0; gfx_y = gy; gfx_lineto(gfx_w, gy, 0);
+  gfx_set(0.6, 0.6, 0.6, 1);
+  gfx_x = 2; gfx_y = gy - 12;
+  gfx_drawnumber(gdb, 0);
+  gdb += 10;
+);
+// vertical lines at 20, 50, 100, 200, 500, 1k, 2k, 5k, 10k, 20k Hz
+gi = 0;
+while (gi < 10) (
+  gf = gridf[gi];
+  gx = gfx_w*log10(gf/20)/3;
+  gfx_set(0.2, 0.2, 0.22, 1);
+  gfx_x = gx; gfx_y = 0; gfx_lineto(gx, gfx_h, 0);
+  gfx_set(0.6, 0.6, 0.6, 1);
+  gfx_x = gx + 2; gfx_y = gfx_h - 14;
+  gf >= 1000 ? (gfx_drawnumber(gf/1000, 0); gfx_drawstr("k")) : gfx_drawnumber(gf, 0);
+  gi += 1;
+);
+// response curve
+gfx_set(1, 0.75, 0.2, 1);
+gx = 0;
+while (gx < gfx_w) (
+  gf = 20*pow(1000, gx/gfx_w);
+  gdb = 20*log10(gresp(gf)*g);
+  gy = gfx_h*(0.5 - gdb/60);
+  gx == 0 ? ( gfx_x = gx; gfx_y = gy; ) : gfx_lineto(gx, gy, 1);
+  gx += 1;
+);
+
+
+
+// ---- credits / disclaimer: bottom-left, drawn last, leaves the plot untouched ----
+gfx_setfont(2, "Arial", 16, 'b');
+gfx_set(0.90, 0.90, 0.94, 0.9);
+gfx_x = 12;
+gfx_y = gfx_h - 80;
+gfx_drawstr("Inspired by the \"EMT 155 Broadcast Phono Equalizer\"");
+
+// separation line
+gfx_set(0.30, 0.32, 0.38, 1);
+gfx_line(10, gfx_h - 56, 10 + gfx_w*0.6, gfx_h - 56);
+
+gfx_setfont(3, "Arial", 13, 'i');
+gfx_set(0.65, 0.70, 0.78, 0.9);
+gfx_x = 12;
+gfx_y = gfx_h - 50;
+gfx_drawstr("EMT is a registered trademark of its respective owner.\nThis project is an independent emulation and is not affiliated with or endorsed by them.");
+
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);

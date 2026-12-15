@@ -7,6 +7,8 @@ author: Tormy Van Cool
 //    nonlinear phase; makes voice waveforms more symmetrical so clipping distorts less.
 // Works at any sample rate. No latency.
 
+
+filename:0,TormyVanCool/TVC_logo.png
 slider1:1<0,1,1{Off,On}>30 Hz subsonic filter
 slider2:30<20,60,1>Subsonic corner (Hz)
 slider3:1<0,1,1{Off,On}>Phase rotator
@@ -75,7 +77,7 @@ slider3 ? ( l = rl; r = rr; );
 spl0 = l; spl1 = r;
 
 
-@gfx 500 55
+@gfx 500 100
 
 gfx_set(0.10, 0.11, 0.14);
 gfx_rect(0, 0, gfx_w, gfx_h);
@@ -91,3 +93,13 @@ gfx_set(0.65, 0.70, 0.78);
 gfx_x = 10;
 gfx_y = 29;
 gfx_drawstr("30 Hz subsonic Filter and Phase Rotator");
+
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);

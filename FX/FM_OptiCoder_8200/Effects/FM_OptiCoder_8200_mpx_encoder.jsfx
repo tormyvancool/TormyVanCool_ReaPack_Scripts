@@ -7,6 +7,8 @@ author: Tormy Van Cool
 // 38 kHz subcarrier and pilot share one phase accumulator -> exact phase lock.
 // Full scale (1.0) = 100% modulation = 75 kHz deviation. No RDS/SCA.
 
+
+filename:0,TormyVanCool/TVC_logo.png
 slider1:9<0,12,0.1>Pilot level (% of composite)
 slider2:0<-20,0,0.1>MPX output trim (dB)
 slider3:0<0,1,1{50 us (CCIR/EU),75 us (US)}>De-emphasis curve
@@ -69,7 +71,7 @@ spl1 = dr;
 spl2 = mpx;
 spl3 = 0;
 
-@gfx 320 100
+@gfx 320 130
 
 
 gfx_setfont(1, "Arial", 15);
@@ -85,5 +87,15 @@ gfx_drawstr("MPX (Multiplex) - Composite");
 
 gfx_setfont(2, "Arial", 20);
 gfx_set(1,1,1,1);
-gfx_x = 10; gfx_y = 70;
+gfx_x = 10; gfx_y = 100;
 gfx_printf("MPX peak: %.3f FS  (%.1f %% mod, %.1f kHz dev)", pk, pk*100, pk*75);
+
+// ---- logo: top-right corner, scaled to max 120 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);
