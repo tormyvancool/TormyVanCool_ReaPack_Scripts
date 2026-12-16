@@ -12,7 +12,7 @@ author: Tormy Van Cool
 //   - Neumann 3.18 us (50 kHz) HF zero: a disputed replay correction, see notes at the slider
 // Curve = (1 + s*318us) / ((1 + s*3180us) * (1 + s*T3)), normalised to 0 dB at 1 kHz.
 
-filename:0,TormyVanCool/TVC_logo.png
+filename:0,TormyVanCool/TVC_logo_emb.png
 slider1:0<0,3,1{RIAA / NAB / DIN 45 536-37 (75-318-3180 us),DIN 45 533 (50-318-3180 us),BBC (25-318-3180 us),FLAT (0-318-3180 us)}>Curve
 slider2:0<0,1,1{Off,On}>Scratch filter
 slider3:10000<2000,20000,10>Scratch filter cutoff (Hz)
