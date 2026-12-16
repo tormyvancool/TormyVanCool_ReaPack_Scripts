@@ -788,22 +788,25 @@
     </metadata>
     <category name="FM_OptiCoder_8200">
         <reapack name="FM_OptiCoder_8200 Complete.RPP" type="projecttpl" desc="FM OptiCoder 8200 inspired by Orban OPTIMOD-FM 8200 (not affiliated with Orban): template, plug-ins and presets for REAPER">
-        <version name="1.0" author="Tormy Van Cool" time="2026-12-15T19:08:00Z">
+        <version name="1.1" author="Tormy Van Cool" time="2026-12-16T13:25:00Z">
             <changelog><![CDATA[First release]]></changelog>
             
             <!-- Project Template -> ProjectTemplates/FM_OptiCoder_8200 (Tormy Van Cool).RPP -->
             <source type="projecttpl" file="../FM OptiCoder 8200 (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/96530e685c391a08c2f2757262e48dae149e0b04/FX/FM_OptiCoder_8200/ProjectTemplate/FM%20OptiCoder%208200%20(Tormy%20Van%20Cool).RPP</source>
 
-            <!-- Logo -> Data\TormyVanCool\TVC_logo.png -->
-            <source type="data" file="TormyVanCool/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6641655000b6b0d479dd784fb17909d9c87b5a8b/Data/TVC_logo.png</source>
+            <!-- Logos and graphical files -> Data\TormyVanCool\TVC_logo.png -->
+            <source type="data" file="TormyVanCool/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
+            <source type="data" file="TormyVanCool/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
+            <source type="data" file="TormyVanCool/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/blob/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
+            <source type="data" file="TormyVanCool/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/blob/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
 
             <!-- JSFX & Lua Multiplexer -> Effects/FM_OptiCoder_8200/ -->
-            <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6641655000b6b0d479dd784fb17909d9c87b5a8b/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_clipper_lpf.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6641655000b6b0d479dd784fb17909d9c87b5a8b/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_clipper_lpf.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_input_filters.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6641655000b6b0d479dd784fb17909d9c87b5a8b/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_input_filters.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6641655000b6b0d479dd784fb17909d9c87b5a8b/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_mpx_encoder.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6641655000b6b0d479dd784fb17909d9c87b5a8b/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_preemph.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6641655000b6b0d479dd784fb17909d9c87b5a8b/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_rds.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_clipper_lpf.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_clipper_lpf.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_input_filters.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_input_filters.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_mpx_encoder.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_preemph.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_rds.jsfx</source>
             <source type="effect" file="FM_OptiCoder_8200_MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/3d365a3930aa50dd43395e7e7ae81a81d847382a/FX/FM_OptiCoder_8200/Scripts/FM_OptiCoder_8200_MPX_build.lua</source>
             
             <!-- One-Time ReaXcomp Preset Installer -> Scripts/FM_OptiCoder_8200/ (Auto-registered in Action List) -->
@@ -820,8 +823,10 @@
                 <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
                 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
                 \widowctrl\hyphauto
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b FM OptiCoder 8200 (Tormy Van Cool) inspired by Orban Optimod-FM 8200\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b not affiliated, supoprted or sponsored with Orban\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b FM OptiCoder 8200 (Tormy Van Cool)\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Orban Optimod-FM 8200\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Disclaimer:\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Independent project, not affiliated with or endorsed by Orban.\nOrban and Optimod 8200 are trademarks of Dolby Laboratories Licensing Corporation."\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Complete FM broadcast processing chain for REAPER, including custom JSFX modules,\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 MPX/RDS encoder, factory presets (GREGG & RAI).\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \cf1\b Recommended Setup:\b0\cf0  Install preferably on a dedicated \b portable REAPER installation\b0  configured as\par}
