@@ -1,0 +1,267 @@
+desc:POLY LOGIC SURROUND 5.1: Encoder - Tormy Van Cool
+//tags: surround encoder matrix
+//author: -
+//
+// 6ch (L R C LFE Ls Rs) -> Lt/Rt matrix encode, Dolby Pro Logic II style.
+// Track must have 6 channels. Input order:
+//   1 Left Front | 2 Right Front | 3 Center | 4 LFE | 5 Left Surround | 6 Right Surround
+// Output: Lt on ch1, Rt on ch2 (ch3-6 silenced).
+//
+// Matrix:
+//   Lt = L + 0.7071*C + LFE_mix + j*(0.8660*Ls + 0.5000*Rs)
+//   Rt = R + 0.7071*C + LFE_mix - j*(0.5000*Ls + 0.8660*Rs)
+//   j  = 90 degree phase shift (wideband IIR all-pass Hilbert pair, sample-rate independent)
+
+filename:0,TormyVanCool/TVC_logo_emb.png
+filename:1,TormyVanCool/Black_BG_Panel_1.png
+filename:2,TormyVanCool/5.1.png
+slider1:0<-24,12,0.1>Output Trim (dB)
+slider2:1<0,1,1{Off (Muted),On (Only if LFE track has material)}>LFE Channel
+slider3:-10<-30,6,0.5>LFE Level into Lt/Rt (dB)
+slider4:1<0,1,1{Off,On}>LFE Lowpass Filter (120 Hz)
+slider5:1<0,1,1{Off,On}>90 Degree Phase Shift (surrounds)
+slider6:1<0,1,1{Off,On}>3 dB Surround Attenuation
+slider7:0<0,1,1{Off,On}>Surround Band-Limit (100 Hz - 7 kHz)
+slider8:0<0,1,1{Off,On}>DC Filter (output)
+slider9:0<0,1,1{Off (Normal),On: Ls → Lt 0° / Rt 90°}>TEST Mode
+
+in_pin:Left Front
+in_pin:Right Front
+in_pin:Center
+in_pin:LFE
+in_pin:Left Surround
+in_pin:Right Surround
+out_pin:Lt
+out_pin:Rt
+
+options:no_meter
+
+@init
+// ---- memory map ----
+// 0..127   : Hilbert all-pass states (2 channels x 4 stages x 4 values = 32 used)
+// 200..207 : Hilbert path coefficients (a^2), path 2 only (4 values)
+// 300..     : biquads (16 slots each): 300 Ls HP, 316 Ls LP, 332 Rs HP, 348 Rs LP
+memset(0, 0, 400);
+
+// Niemitalo IIR Hilbert transformer, path 2 coefficients (a), stored squared
+// (allpass in z^-2: H = (a^2 + z^-2)/(1 + a^2 z^-2))
+cq = 200;
+cq[0] = 0.4021921162426 * 0.4021921162426;
+cq[1] = 0.8561710882420 * 0.8561710882420;
+cq[2] = 0.9722909545651 * 0.9722909545651;
+cq[3] = 0.9952884791278 * 0.9952884791278;
+
+// path 1 coefficients (a), stored squared (used for the test mode only)
+cp = 208;
+cp[0] = 0.6923878 * 0.6923878;
+cp[1] = 0.9360654322959 * 0.9360654322959;
+cp[2] = 0.9882295226860 * 0.9882295226860;
+cp[3] = 0.9987488452737 * 0.9987488452737;
+
+// First-order (in z^-2) allpass: y[n] = c*(x[n] + y[n-2]) - x[n-2]
+// state at b: x1, x2, y1, y2
+function ap(b, c, x) local(y) (
+  y = c * (x + b[3]) - b[1];
+  b[1] = b[0]; b[0] = x;
+  b[3] = b[2]; b[2] = y;
+  y;
+);
+
+function hilq(b, x) local(i, v) (
+  v = x; i = 0;
+  loop(4,
+    v = ap(b + i * 4, cq[i], v);
+    i += 1;
+  );
+  v;
+);
+
+function hili(b, x) local(i, v) (
+  v = x; i = 0;
+  loop(4,
+    v = ap(b + i * 4, cp[i], v);
+    i += 1;
+  );
+  v;
+);
+
+// Biquad (transposed DF2). layout: b0 b1 b2 a1 a2 z1 z2
+function bq_hp(s, f) local(w0, cs, alpha, a0) (
+  w0 = 2 * $pi * f / srate;
+  cs = cos(w0);
+  alpha = sin(w0) / (2 * 0.70710678);
+  a0 = 1 + alpha;
+  s[0] = ((1 + cs) * 0.5) / a0;
+  s[1] = -(1 + cs) / a0;
+  s[2] = s[0];
+  s[3] = (-2 * cs) / a0;
+  s[4] = (1 - alpha) / a0;
+);
+
+function bq_lp(s, f) local(w0, cs, alpha, a0) (
+  w0 = 2 * $pi * f / srate;
+  cs = cos(w0);
+  alpha = sin(w0) / (2 * 0.70710678);
+  a0 = 1 + alpha;
+  s[0] = ((1 - cs) * 0.5) / a0;
+  s[1] = (1 - cs) / a0;
+  s[2] = s[0];
+  s[3] = (-2 * cs) / a0;
+  s[4] = (1 - alpha) / a0;
+);
+
+function bq(s, x) local(y) (
+  y = s[0] * x + s[5];
+  s[5] = s[1] * x - s[3] * y + s[6];
+  s[6] = s[2] * x - s[4] * y;
+  y;
+);
+
+fhp = min(100, srate * 0.45);
+flp = min(7000, srate * 0.45);
+bq_hp(300, fhp);
+bq_lp(316, flp);
+bq_hp(332, fhp);
+bq_lp(348, flp);
+// LFE lowpass: two cascaded 2nd-order stages (4th order) at 364 and 380
+flfe = min(120, srate * 0.45);
+bq_lp(364, flfe);
+bq_lp(380, flfe);
+
+// DC blocker (1-pole), ~5 Hz
+dcR = 1 - (2 * $pi * 5 / srate);
+dcx0 = dcx1 = dcy0 = dcy1 = 0;
+
+lsPrev = 0;
+rsPrev = 0;
+
+// matrix constants
+K_C   = 0.70710678;   // -3 dB center
+K_MAJ = 0.86602540;   // sqrt(3)/2
+K_MIN = 0.5;
+
+@slider
+trim = 10 ^ (slider1 / 20);
+lfeOn = slider2 > 0.5;
+lfeg  = 10 ^ (slider3 / 20);
+lfeLP = slider4 > 0.5;
+phs   = slider5 > 0.5;
+srg   = slider6 > 0.5 ? 0.70710678 : 1;
+bl    = slider7 > 0.5;
+dcOn  = slider8 > 0.5;
+testm = slider9 > 0.5;
+
+@sample
+L   = spl0;
+R   = spl1;
+C   = spl2;
+LFE = spl3;
+Ls  = spl4;
+Rs  = spl5;
+
+// optional 100 Hz - 7 kHz band limit on the surrounds
+bl ? (
+  Ls = bq(316, bq(300, Ls));
+  Rs = bq(348, bq(332, Rs));
+);
+
+// 90 degree shift: quadrature path (input delayed one sample, per Niemitalo)
+(phs || testm) ? (
+  lsQ = hilq(0,  lsPrev);
+  rsQ = hilq(16, rsPrev);
+) : (
+  lsQ = Ls;
+  rsQ = Rs;
+);
+testm ? ( lsI = hili(32, Ls); );
+lsQraw = lsQ;
+lsPrev = Ls;
+rsPrev = Rs;
+
+lsQ *= srg;
+rsQ *= srg;
+
+// LFE: optional lowpass, equal in-phase mix into Lt and Rt
+lfeOn ? (
+  lfe = LFE;
+  lfeLP ? ( lfe = bq(380, bq(364, lfe)); );
+  lfe *= lfeg;
+) : lfe = 0;
+cen = C * K_C;
+
+Lt = L + cen + lfe + (K_MAJ * lsQ + K_MIN * rsQ);
+Rt = R + cen + lfe - (K_MIN * lsQ + K_MAJ * rsQ);
+
+// optional DC filter
+dcOn ? (
+  tl = Lt - dcx0 + dcR * dcy0; dcx0 = Lt; dcy0 = tl; Lt = tl;
+  tr = Rt - dcx1 + dcR * dcy1; dcx1 = Rt; dcy1 = tr; Rt = tr;
+);
+
+spl0 = Lt * trim;
+spl1 = Rt * trim;
+testm ? (
+  spl0 = lsI * trim;
+  spl1 = lsQraw * trim;
+);
+spl2 = 0;
+spl3 = 0;
+spl4 = 0;
+spl5 = 0;
+
+
+@gfx 500 400
+
+gfx_set(0.10, 0.11, 0.14);
+gfx_rect(0, 0, gfx_w, gfx_h);
+
+// ---- Panel: Draw BlackPanel.png stretched to window size
+gfx_getimgdim(1, img_w, img_h);
+img_w > 0 && img_h > 0 ? (
+  gfx_set(1, 1, 1, 1);
+  gfx_blit(1, 1, 0, 0, 0, img_w, img_h, 0, 0, gfx_w, gfx_h);
+);
+
+// ---- Plugin Name
+gfx_setfont(1, "Arial", 20, 'b');
+gfx_set(0.90, 0.90, 0.94);
+gfx_x = 10;
+gfx_y = 6;
+gfx_drawstr("POLY LOGIC SURROUND 5.1 - ENCODER");
+gfx_setfont(2, "Arial", 15);
+gfx_set(0.65, 0.70, 0.78);
+gfx_x = 10;
+gfx_y = 29;
+gfx_drawstr("Inspired by Dolby Pro Logic II");
+
+// separation line
+gfx_set(0.30, 0.32, 0.38);
+gfx_line(10, 51, 170, 51);
+
+// Disclaimer
+gfx_setfont(1, "Arial", 15, 'i');
+gfx_set(0.88, 0.88, 0.92);
+gfx_x = 10;
+gfx_y = 350;
+gfx_drawstr(sprintf(#s, "Disclaimer:", gr));
+gfx_setfont(1, "Arial", 12, 'i');
+gfx_set(0.98, 0.70, 0.20);
+gfx_x = 10;
+gfx_y = 370; gfx_drawstr("Independent project, not affiliated with or endorsed by Dolby Laboratories.\nDolby and Dolby Pro Logic are trademarks of Dolby Laboratories Licensing Corporation.");
+
+// ---- Logo: top-right corner, scaled to max 80 px wide ----
+gfx_x = 0;
+gfx_y = 0;
+gfx_blit(2, 1, 0);
+
+
+// ---- Logo: top-right corner, scaled to max 80 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = gfx_w - lw*lsc - 12;
+  gfx_y = 12;
+  gfx_blit(0, lsc, 0);
+);
+
