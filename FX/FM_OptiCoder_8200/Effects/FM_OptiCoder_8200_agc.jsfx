@@ -9,7 +9,8 @@ author: Tormy Van Cool
 // Place it after the 30 Hz filter and before the 5-band ReaXcomp (replaces the first ReaXcomp).
 
 
-filename:0,TormyVanCool/TVC_logo.png
+filename:0,TormyVanCool/TVC_logo_emb.png
+filename:1,TormyVanCool/Black_BG_Panel_1.png
 slider1:1<0,1,1{Bypass,On}>AGC
 slider2:-20<-40,-5,0.5>AGC threshold (dBFS RMS)
 slider3:8<-10,25,0.5>AGC drive (dB)
@@ -79,16 +80,23 @@ ctr >= ctl_n ? (
 g += cg*(gt - g);
 spl0 = l*g; spl1 = r*g;
 
-@gfx 320 100
+@gfx 500 200
 
 gfx_set(0.10, 0.11, 0.14);
 gfx_rect(0, 0, gfx_w, gfx_h);
+
+// ---- Panel: Draw BlackPanel.png stretched to window size
+gfx_getimgdim(1, img_w, img_h);
+img_w > 0 && img_h > 0 ? (
+  gfx_set(1, 1, 1, 1);
+  gfx_blit(1, 1, 0, 0, 0, img_w, img_h, 0, 0, gfx_w, gfx_h);
+);
 
 gfx_setfont(1, "Arial", 15);
 gfx_set(0.90, 0.90, 0.94);
 gfx_x = 10;
 gfx_y = 6;
-gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200 - not affiliated");
+gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200");
 gfx_setfont(2, "Arial", 15);
 gfx_set(0.65, 0.70, 0.78);
 gfx_x = 10;
@@ -117,3 +125,16 @@ lw > 0 ? (
   gfx_y = 12;
   gfx_blit(0, lsc, 0);
 );
+
+
+
+// Disclaimer
+gfx_setfont(1, "Arial", 15, 'i');
+gfx_set(0.88, 0.88, 0.92);
+gfx_x = 10;
+gfx_y = 145;
+gfx_drawstr(sprintf(#s, "Disclaimer:", gr));
+gfx_setfont(1, "Arial", 12, 'i');
+gfx_set(0.98, 0.70, 0.20);
+gfx_x = 10;
+gfx_y = 165; gfx_drawstr("Independent project, not affiliated with or endorsed by Orban.\nOrban and Optimod 8200 are trademarks of Dolby Laboratories Licensing Corporation.");

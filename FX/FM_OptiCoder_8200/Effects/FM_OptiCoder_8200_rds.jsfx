@@ -16,7 +16,8 @@ options:want_all_kb
 // =====================================================================
 
 
-filename:0,TormyVanCool/TVC_logo.png
+filename:0,TormyVanCool/TVC_logo_emb.png
+filename:1,TormyVanCool/Black_BG_Panel_1.png
 slider1:1<0,1,1{Off,On}>RDS output
 slider2:1.2<0,7.5,0.1>RDS injection (kHz peak deviation)
 slider3:0<0,1,1{Quadrature (90 deg),In phase (0 deg)}>57 kHz phase vs 3rd harmonic of pilot
@@ -514,7 +515,7 @@ file_avail(0) < 0 ? pack_ser();
 file_mem(0, ser, 256);
 file_avail(0) >= 0 ? unpack_ser();
 
-@gfx 640 612
+@gfx 640 700
 // ---------------------------------------------------------------------
 //  Window: text fields, TP/TA, computer clock, status, unused services
 // ---------------------------------------------------------------------
@@ -592,11 +593,18 @@ gfx_clear = 30 + 30*256 + 34*65536;
 gfx_set(0.10, 0.11, 0.14);
 gfx_rect(0, 0, gfx_w, gfx_h);
 
+// ---- Panel: Draw BlackPanel.png stretched to window size
+gfx_getimgdim(1, img_w, img_h);
+img_w > 0 && img_h > 0 ? (
+  gfx_set(1, 1, 1, 1);
+  gfx_blit(1, 1, 0, 0, 0, img_w, img_h, 0, 0, gfx_w, gfx_h);
+);
+
 gfx_setfont(1, "Arial", 15);
 gfx_set(0.90, 0.90, 0.94);
 gfx_x = 10;
 gfx_y = 6;
-gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200 - not affiliated");
+gfx_drawstr("Inspired by Orban OPTIMOD-FM 8200");
 gfx_setfont(2, "Arial", 12);
 gfx_set(0.65, 0.70, 0.78);
 gfx_x = 10;
@@ -723,3 +731,14 @@ lw > 0 ? (
   gfx_y = 12;
   gfx_blit(0, lsc, 0);
 );
+
+// Disclaimer
+gfx_setfont(1, "Arial", 15, 'i');
+gfx_set(0.88, 0.88, 0.92);
+gfx_x = 10;
+gfx_y = 650;
+gfx_drawstr(sprintf(#s, "Disclaimer:", gr));
+gfx_setfont(1, "Arial", 12, 'i');
+gfx_set(0.98, 0.70, 0.20);
+gfx_x = 10;
+gfx_y = 670; gfx_drawstr("Independent project, not affiliated with or endorsed by Orban.\nOrban and Optimod 8200 are trademarks of Dolby Laboratories Licensing Corporation.");
