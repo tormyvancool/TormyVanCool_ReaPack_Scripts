@@ -3,7 +3,14 @@ desc:Tape NR Noise Reduction Compander - Tormy Van Cool
 
 filename:0,TormyVanCool/TVC_logo_emb.png
 filename:1,TormyVanCool/Black_BG_Panel_1.png
-filename:2,TormyVanCool/NR_Types.png
+filename:2,TormyVanCool/Tape_NR/Type_A_Off.png
+filename:3,TormyVanCool/Tape_NR/Type_A_On.png
+filename:4,TormyVanCool/Tape_NR/Type_B_Off.png
+filename:5,TormyVanCool/Tape_NR/Type_B_On.png
+filename:6,TormyVanCool/Tape_NR/Type_C_Off.png
+filename:7,TormyVanCool/Tape_NR/Type_C_On.png
+filename:8,TormyVanCool/Tape_NR/dB-Ex_Off.png
+filename:9,TormyVanCool/Tape_NR/dB-Ex_On.png
 slider1:0<0,3,1{Type-A,Type-B,Type-C,dB-Ex}>System
 slider2:0<0,1,1{Encode,Decode}>Operation
 slider3:0<-12,12,0.1>Calibration Trim (dB)
@@ -354,6 +361,16 @@ tone_inc = 2 * $pi * 400 / srate;
 @block
 nch = num_ch > 0 ? min(num_ch, 64) : 2;
 
+// ADDED: follow the System/Operation sliders even when they are changed from @gfx
+// (button clicks), because @slider does not run for those changes.
+sys_mode = slider1 | 0;
+op_mode  = slider2 | 0;
+(sys_mode != last_sys || op_mode != last_op) ? (
+  init_all(srate, ref_base);
+  last_sys = sys_mode;
+  last_op  = op_mode;
+);
+
 @sample
 tone_on ? (
   osc = sin(tone_phase) * ref_base * cal_gain;
@@ -439,10 +456,38 @@ gfx_drawstr("Inspired by \"Dolby A/B/C\" and \"dbx\"");
 gfx_set(0.30, 0.32, 0.38);
 gfx_line(10, 81, 270, 81);
 
-// ---- Logo: top-right corner, scaled to max 80 px wide ----
-gfx_x = 0;
-gfx_y = 0;
-gfx_blit(2, 1, 0);
+// ---- System buttons: click to select Type-A / Type-B / Type-C / dB-Ex ----
+// Images: 2/3 = A off/on, 4/5 = B off/on, 6/7 = C off/on, 8/9 = dB-Ex off/on
+btn_cy   = 196;           // vertical centre of the button row (tune here)
+btn_maxw = gfx_w * 0.22;  // max button width: larger images are scaled down
+btn_x0   = 0.152;         // horizontal centre of the first button (fraction of width)
+btn_dx   = 0.232;         // distance between button centres (fraction of width)
+
+cur_sys    = slider1 | 0;
+mouse_down = mouse_cap & 1;
+clicked    = mouse_down && !was_down;   // fire once per click
+was_down   = mouse_down;
+
+bi = 0;
+loop(4,
+  img_use = cur_sys == bi ? 3 + bi*2 : 2 + bi*2;
+  gfx_getimgdim(img_use, bw, bh);
+  bw > 0 && bh > 0 ? (
+    bsc = bw > btn_maxw ? btn_maxw / bw : 1;
+    dw = bw * bsc;
+    dh = bh * bsc;
+    dx = gfx_w * (btn_x0 + btn_dx * bi) - dw / 2;
+    dy = btn_cy - dh / 2;
+    gfx_set(1, 1, 1, 1);
+    gfx_blit(img_use, 1, 0, 0, 0, bw, bh, dx, dy, dw, dh);
+    clicked && mouse_x >= dx && mouse_x < dx + dw && mouse_y >= dy && mouse_y < dy + dh ? (
+      slider1 = bi;
+      sliderchange(slider1);
+      slider_automate(slider1);
+    );
+  );
+  bi += 1;
+);
 
 // Disclaimer
 gfx_setfont(1, "Arial", 15, 'i');
@@ -456,7 +501,7 @@ gfx_x = 12;
 gfx_y = 365;
 gfx_drawstr("\"Dolby\" and \"dbx\" are registered trademarks of their respective owners.\nThis project is an independent emulation and is not affiliated with or endorsed by them.");
 
-// ---- logo: top-right corner, scaled to max 120 px wide ----
+// ---- logo: top-right corner, scaled to max 80 px wide ----
 logo_ok = gfx_getimgdim(0, lw, lh);
 lw > 0 ? (
   lsc = min(1, 80/lw);
