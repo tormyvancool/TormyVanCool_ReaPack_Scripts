@@ -841,4 +841,47 @@
             </metadata>
         </reapack>
     </category>
+    <category name="Poly_Logic_Surround_5.1_Encoder/Decoder">
+        <reapack name="FM_OptiCoder_8200 Complete.RPP" type="effect" desc="Complete encoder/decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
+        <version name="1.0.0" author="Tormy Van Cool" time="2026-12-18T13:2900Z">
+            <changelog><![CDATA[First release]]></changelog>
+
+            <!-- Logos and graphical files -> Data\TormyVanCool\TVC_logo(_emb).png, panels Data\TormyVanCool\Poly_Logic_Surround\5.1.png-->
+            <source type="data" file="TormyVanCool/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
+            <source type="data" file="TormyVanCool/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
+            <source type="data" file="TormyVanCool/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
+            <source type="data" file="TormyVanCool/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
+            <source type="data" file="TormyVanCool/Poly_Logic_Surround/5.1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/c68394a00dd2ddaa8f852e164e1749f64f1fbc13/Data/Poly_Logic_Surround/5.1.png</source>
+            
+            <!-- One-Time ReaXcomp Preset Installer -> Scripts/FM_OptiCoder_8200/ (Auto-registered in Action List) -->
+            <source type="script" main="main" file="FM_OptiCoder_8200_InstallPresets.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e4e7f057ae2018d5454f0b8fc963a8a67bedf6e9/FX/FM_OptiCoder_8200/Scripts/FM_OptiCoder_8200_InstallPresets.lua</source>
+
+            <!-- Encoder -->
+            <source type="effect" file="ProStudio (Tormy Van Cool)/Poly Logic Surround 5.1 (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/c68394a00dd2ddaa8f852e164e1749f64f1fbc13/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly%20Logic%20Surround%205.1%20(Tormy%20Van%20Cool)</source>
+
+        </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b POLY LOGIC SURROUND 5.1 (Tormy Van Cool)\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Dolby Pro Logic II\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX plugins\line for REAPER, inspired by Dolby Pro Logic II and by\line dedicated encoder/decoder tools such as SurCode.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Encoder:\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 takes a 6-channel track in the order L, R, C, LFE, Ls, Rs\line and encodes it into a stereo Lt/Rt file.\line The front channels pass through unchanged,\line the center is mixed in at -3 dB,\line and the surrounds are shifted by 90° and weighted into Lt\line and Rt in opposite polarity.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Options: LFE on/off and level, LFE lowpass, 90° phase shift,\line 3 dB surround attenuation, surround band-limit, DC filter,\line per-group level trims, and a test mode for checking the\line phase network.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Works at 32, 44.1 and 48 kHz and any other sample rate.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Decoder:\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 (Qui insrisco dopo aldescrizione)\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Encoded files decode correctly in commercial Pro Logic II\line decoders and in SurCode.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 In tests the channel separation was around 40 dB.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Independent project.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Not affiliated with, endorsed by, or certified by Dolby\line Laboratories or Minnetonka Audio.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Dolby and Dolby Pro Logic are trademarks of Dolby\line Laboratories Licensing Corporation.\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link>
+            </metadata>
+        </reapack>
+    </category>
 </index>
