@@ -856,8 +856,8 @@
         </reapack>
     </category>
     <category name="ProStudio (Tormy Van Cool)">
-        <reapack name="FM_OptiCoder_8200 Complete.RPP" type="effect" desc="Complete encoder/decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
-        <version name="1.0.1" author="Tormy Van Cool" time="2026-12-18T14:4200Z">
+        <reapack name="Poly Logic Encoder/Decoder" type="effect" desc="Complete encoder/decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
+        <version name="1.0.1" author="Tormy Van Cool" time="2026-12-18T14:50:00Z">
             <changelog><![CDATA[First release]]></changelog>
 
             <!-- Logos and graphical files -> Data\TormyVanCool\TVC_logo(_emb).png, panels Data\TormyVanCool\Poly_Logic_Surround\5.1.png-->
