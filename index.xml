@@ -788,26 +788,31 @@
     </metadata>
     <category name="FM_OptiCoder_8200">
         <reapack name="FM_OptiCoder_8200 Complete.RPP" type="projecttpl" desc="FM OptiCoder 8200 inspired by Orban OPTIMOD-FM 8200 (not affiliated with Orban): template, plug-ins and presets for REAPER">
-        <version name="1.1.1" author="Tormy Van Cool" time="2026-12-16T13:35:00Z">
-            <changelog><![CDATA[First release]]></changelog>
+        <version name="1.1.2" author="Tormy Van Cool" time="2026-12-18T16:47:00Z">
+            <changelog><![CDATA[
+            1.1.2 Minor updates
+            1.1.1 Bug fixes
+            1.1.0 Feature enhancements
+            1.0.0 First release
+            ]]></changelog>
             
             <!-- Project Template -> ProjectTemplates/FM_OptiCoder_8200 (Tormy Van Cool).RPP -->
             <source type="projecttpl" file="../FM OptiCoder 8200 (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/96530e685c391a08c2f2757262e48dae149e0b04/FX/FM_OptiCoder_8200/ProjectTemplate/FM%20OptiCoder%208200%20(Tormy%20Van%20Cool).RPP</source>
 
             <!-- Logos and graphical files -> Data\TormyVanCool\TVC_logo.png -->
             <!-- <dependency name="TormyVanCool Resources"/> -->
-            <source type="data" file="TormyVanCool/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
-            <source type="data" file="TormyVanCool/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
-            <source type="data" file="TormyVanCool/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
-            <source type="data" file="TormyVanCool/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
+            <source type="data" file="TormyVanCool/FM_OptiCoder_8200/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
+            <source type="data" file="TormyVanCool/FM_OptiCoder_8200/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
+            <source type="data" file="TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
+            <source type="data" file="TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
 
             <!-- JSFX & Lua Multiplexer -> Effects/FM_OptiCoder_8200/ -->
-            <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_clipper_lpf.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_clipper_lpf.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_input_filters.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_input_filters.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_mpx_encoder.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_preemph.jsfx</source>
-            <source type="effect" file="FM_OptiCoder_8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_rds.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/5df7cda8693acc362016012c3b4fe864d59ef10a/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_clipper_lpf.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/5df7cda8693acc362016012c3b4fe864d59ef10a/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_clipper_lpf.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_input_filters.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/5df7cda8693acc362016012c3b4fe864d59ef10a/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_input_filters.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_mpx_encoder.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/5df7cda8693acc362016012c3b4fe864d59ef10a/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_mpx_encoder.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_preemph.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/5df7cda8693acc362016012c3b4fe864d59ef10a/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_preemph.jsfx</source>
+            <source type="effect" file="FM_OptiCoder_8200_rds.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/5df7cda8693acc362016012c3b4fe864d59ef10a/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_rds.jsfx</source>
             <source type="effect" file="FM_OptiCoder_8200_MPX_build.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/3d365a3930aa50dd43395e7e7ae81a81d847382a/FX/FM_OptiCoder_8200/Scripts/FM_OptiCoder_8200_MPX_build.lua</source>
             
             <!-- One-Time ReaXcomp Preset Installer -> Scripts/FM_OptiCoder_8200/ (Auto-registered in Action List) -->
