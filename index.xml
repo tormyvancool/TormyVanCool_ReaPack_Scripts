@@ -1,22 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <index version="1" name="Tormy Van Cool ReaPack Scripts">
-    <category name="Resources">
-        <reapack name="TormyVanCool Resources"
-                type="data"
-                desc="Shared graphical resources for Tormy Van Cool JSFX plugins.">
-        <metadata>
-            <description><![CDATA[
-            Shared graphical resources used by Tormy Van Cool JSFX plugins.
-            ]]></description>
-        </metadata>
-        <version name="1.0.0" time="2026-12-18T00:00:00Z">
-            <source type="data" file="TormyVanCool/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
-            <source type="data" file="TormyVanCool/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
-            <source type="data" file="TormyVanCool/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
-            <source type="data" file="TormyVanCool/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
-        </version>
-        </reapack>
-    </category>
     <category name="Markers">
 
         <reapack name="TormyVanCool_AudioBooks_ChapterMarker.lua" type="script" desc="AUDIOBOOKS: CHAPTER MARKER. It Adds/Edits 'CHAP=' markers for Audiobooks, adding a SideCar.TXT file">
