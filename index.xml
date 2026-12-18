@@ -812,10 +812,7 @@
             <source type="projecttpl" file="../FM OptiCoder 8200 (Tormy Van Cool).RPP">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/96530e685c391a08c2f2757262e48dae149e0b04/FX/FM_OptiCoder_8200/ProjectTemplate/FM%20OptiCoder%208200%20(Tormy%20Van%20Cool).RPP</source>
 
             <!-- Logos and graphical files -> Data\TormyVanCool\TVC_logo.png -->
-            <source type="data" file="TormyVanCool/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
-            <source type="data" file="TormyVanCool/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
-            <source type="data" file="TormyVanCool/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
-            <source type="data" file="TormyVanCool/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
+            <dependency name="TormyVanCool Resources"/>
 
             <!-- JSFX & Lua Multiplexer -> Effects/FM_OptiCoder_8200/ -->
             <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
