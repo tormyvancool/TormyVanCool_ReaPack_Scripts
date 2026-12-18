@@ -17,13 +17,17 @@ filename:1,TormyVanCool/Black_BG_Panel_1.png
 filename:2,TormyVanCool/5.1.png
 slider1:0<-24,12,0.1>Output Trim (dB)
 slider2:1<0,1,1{Off (Muted),On (Only if LFE track has material)}>LFE Channel
-slider3:-10<-30,6,0.5>LFE Level into Lt/Rt (dB)
+slider3:0<0,1,1{Off,On}>Gang Faders
 slider4:1<0,1,1{Off,On}>LFE Lowpass Filter (120 Hz)
 slider5:1<0,1,1{Off,On}>90 Degree Phase Shift (surrounds)
 slider6:1<0,1,1{Off,On}>3 dB Surround Attenuation
 slider7:0<0,1,1{Off,On}>Surround Band-Limit (100 Hz - 7 kHz)
 slider8:0<0,1,1{Off,On}>DC Filter (output)
-slider9:0<0,1,1{Off (Normal),On: Ls → Lt 0° / Rt 90°}>TEST Mode
+slider9:0<-24,12,0.1>Front L/R Level (dB)
+slider10:0<-24,12,0.1>Center Level (dB)
+slider11:0<-24,12,0.5>LFE Level into Lt/Rt (dB)
+slider12:0<-24,12,0.1>Surround L/R Level (dB)
+slider13:0<0,1,1{Off (Normal),On: Ls → Lt 0° / Rt 90°}>TEST Mode
 
 in_pin:Left Front
 in_pin:Right Front
@@ -42,6 +46,9 @@ options:no_meter
 // 200..207 : Hilbert path coefficients (a^2), path 2 only (4 values)
 // 300..     : biquads (16 slots each): 300 Ls HP, 316 Ls LP, 332 Rs HP, 348 Rs LP
 memset(0, 0, 400);
+
+// ---- distinguishes the first initializationform the further ones
+gang_ready = 0; 
 
 // Niemitalo IIR Hilbert transformer, path 2 coefficients (a), stored squared
 // (allpass in z^-2: H = (a^2 + z^-2)/(1 + a^2 z^-2))
@@ -123,6 +130,7 @@ bq_hp(300, fhp);
 bq_lp(316, flp);
 bq_hp(332, fhp);
 bq_lp(348, flp);
+
 // LFE lowpass: two cascaded 2nd-order stages (4th order) at 364 and 380
 flfe = min(120, srate * 0.45);
 bq_lp(364, flfe);
@@ -141,15 +149,83 @@ K_MAJ = 0.86602540;   // sqrt(3)/2
 K_MIN = 0.5;
 
 @slider
+// GANG FADERS
+!gang_ready ? (
+  // Prima inizializzazione: memorizza i valori correnti
+  prev9  = slider9;
+  prev10 = slider10;
+  prev11 = slider11;
+  prev12 = slider12;
+  gang_state = slider3;
+  gang_ready = 1;
+) : (
+
+  // If the  GANG is moved, sotres the new references
+  slider3 != gang_state ? (
+    gang_state = slider3;
+    prev9  = slider9;
+    prev10 = slider10;
+    prev11 = slider11;
+    prev12 = slider12;
+  ) : (
+
+    // If GANG is active, detects the moved fader
+    slider3 > 0.5 ? (
+
+      abs(slider9 - prev9) > 0.000001 ? (
+        delta = slider9 - prev9;
+        slider10 = min(12, max(-24, slider10 + delta));
+        slider11 = min(12, max(-24, slider11 + delta));
+        slider12 = min(12, max(-24, slider12 + delta));
+      ) :
+
+      abs(slider10 - prev10) > 0.000001 ? (
+        delta = slider10 - prev10;
+        slider9  = min(12, max(-24, slider9 + delta));
+        slider11 = min(12, max(-24, slider11 + delta));
+        slider12 = min(12, max(-24, slider12 + delta));
+      ) :
+
+      abs(slider11 - prev11) > 0.000001 ? (
+        delta = slider11 - prev11;
+        slider9  = min(12, max(-24, slider9 + delta));
+        slider10 = min(12, max(-24, slider10 + delta));
+        slider12 = min(12, max(-24, slider12 + delta));
+      ) :
+
+      abs(slider12 - prev12) > 0.000001 ? (
+        delta = slider12 - prev12;
+        slider9  = min(12, max(-24, slider9 + delta));
+        slider10 = min(12, max(-24, slider10 + delta));
+        slider11 = min(12, max(-24, slider11 + delta));
+      );
+    );
+
+    // Updates the reference values
+    prev9  = slider9;
+    prev10 = slider10;
+    prev11 = slider11;
+    prev12 = slider12;
+  );
+);
+
+// Level Covnersions
 trim = 10 ^ (slider1 / 20);
-lfeOn = slider2 > 0.5;
-lfeg  = 10 ^ (slider3 / 20);
-lfeLP = slider4 > 0.5;
 phs   = slider5 > 0.5;
 srg   = slider6 > 0.5 ? 0.70710678 : 1;
 bl    = slider7 > 0.5;
 dcOn  = slider8 > 0.5;
-testm = slider9 > 0.5;
+
+// Gang faders
+lfeOn = slider2 > 0.5;
+lfeg  = 10 ^ (slider11 / 20);
+lfeLP = slider4 > 0.5;
+frontg = 10 ^ (slider9 / 20);
+centerg = 10 ^ (slider10 / 20);
+surroundg = 10 ^ (slider12 / 20);
+
+// Test
+testm = slider13 > 0.5;
 
 @sample
 L   = spl0;
@@ -158,6 +234,13 @@ C   = spl2;
 LFE = spl3;
 Ls  = spl4;
 Rs  = spl5;
+
+// Gang faders: input level controls
+L  *= frontg;
+R  *= frontg;
+C  *= centerg;
+Ls *= surroundg;
+Rs *= surroundg;
 
 // optional 100 Hz - 7 kHz band limit on the surrounds
 bl ? (
@@ -249,7 +332,7 @@ gfx_set(0.98, 0.70, 0.20);
 gfx_x = 10;
 gfx_y = 370; gfx_drawstr("Independent project, not affiliated with or endorsed by Dolby Laboratories.\nDolby and Dolby Pro Logic are trademarks of Dolby Laboratories Licensing Corporation.");
 
-// ---- Logo: top-right corner, scaled to max 80 px wide ----
+// ---- Architecture: little man + loudspeakers ----
 gfx_x = 0;
 gfx_y = 0;
 gfx_blit(2, 1, 0);
