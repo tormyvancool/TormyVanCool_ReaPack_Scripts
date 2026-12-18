@@ -12,9 +12,9 @@ desc:POLY LOGIC SURROUND 5.1: Encoder - Tormy Van Cool
 //   Rt = R + 0.7071*C + LFE_mix - j*(0.5000*Ls + 0.8660*Rs)
 //   j  = 90 degree phase shift (wideband IIR all-pass Hilbert pair, sample-rate independent)
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
-filename:2,TormyVanCool/Poly_Logic_Surround/5.1.png
+filename:0,TormyVanCool/Poly_Logic_Surround_5.1/TVC_logo_emb.png
+filename:1,TormyVanCool/Poly_Logic_Surround_5.1/Black_BG_Panel_1.png
+filename:2,TormyVanCool/Poly_Logic_Surround_5.1/5.1.png
 slider1:0<-24,12,0.1>Output Trim (dB)
 slider2:1<0,1,1{Off (Muted),On (Only if LFE track has material)}>LFE Channel
 slider3:0<0,1,1{Off,On}>Gang Faders
