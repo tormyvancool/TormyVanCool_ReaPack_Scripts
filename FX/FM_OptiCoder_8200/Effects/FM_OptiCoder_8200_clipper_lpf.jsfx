@@ -5,8 +5,8 @@ author: Tormy Van Cool
 // Latency (N-1)/2 = 255 samples (reported to REAPER for delay compensation).
 
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
+filename:0,TormyVanCool/FM_OptiCoder_8200/TVC_logo_emb.png
+filename:1,TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_1.png
 slider1:3<0,12,0.1>Clipper drive (dB)
 slider2:-0.5<-6,0,0.1>Clip ceiling (dBFS)
 slider3:16800<14000,19000,50>Filter -6 dB point (Hz)

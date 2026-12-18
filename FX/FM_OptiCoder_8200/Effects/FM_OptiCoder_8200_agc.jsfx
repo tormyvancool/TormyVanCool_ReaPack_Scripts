@@ -9,8 +9,8 @@ author: Tormy Van Cool
 // Place it after the 30 Hz filter and before the 5-band ReaXcomp (replaces the first ReaXcomp).
 
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
+filename:0,TormyVanCool/FM_OptiCoder_8200/TVC_logo_emb.png
+filename:1,TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_1.png
 slider1:1<0,1,1{Bypass,On}>AGC
 slider2:-20<-40,-5,0.5>AGC threshold (dBFS RMS)
 slider3:8<-10,25,0.5>AGC drive (dB)

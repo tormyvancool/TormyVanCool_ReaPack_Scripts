@@ -4,8 +4,8 @@ author: Tormy Van Cool
 // Must match the de-emphasis in "8200 MPX Encoder (CCIR)" (same curve + same pole frequency).
 
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
+filename:0,TormyVanCool/FM_OptiCoder_8200/TVC_logo_emb.png
+filename:1,TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_1.png
 slider1:0<0,1,1{50 us (CCIR/EU),75 us (US)}>Curve
 slider2:60000<20000,96000,1000>Pole frequency (Hz)
 

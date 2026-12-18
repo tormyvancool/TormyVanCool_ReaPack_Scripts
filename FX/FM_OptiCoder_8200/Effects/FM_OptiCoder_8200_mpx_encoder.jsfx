@@ -8,8 +8,8 @@ author: Tormy Van Cool
 // Full scale (1.0) = 100% modulation = 75 kHz deviation. No RDS/SCA.
 
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
+filename:0,TormyVanCool/FM_OptiCoder_8200/TVC_logo_emb.png
+filename:1,TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_1.png
 slider1:9<0,12,0.1>Pilot level (% of composite)
 slider2:0<-20,0,0.1>MPX output trim (dB)
 slider3:0<0,1,1{50 us (CCIR/EU),75 us (US)}>De-emphasis curve

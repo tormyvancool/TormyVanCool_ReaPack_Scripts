@@ -16,8 +16,8 @@ options:want_all_kb
 // =====================================================================
 
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
+filename:0,TormyVanCool/FM_OptiCoder_8200/TVC_logo_emb.png
+filename:1,TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_1.png
 slider1:1<0,1,1{Off,On}>RDS output
 slider2:1.2<0,7.5,0.1>RDS injection (kHz peak deviation)
 slider3:0<0,1,1{Quadrature (90 deg),In phase (0 deg)}>57 kHz phase vs 3rd harmonic of pilot

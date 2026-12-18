@@ -8,8 +8,8 @@ author: Tormy Van Cool
 // Works at any sample rate. No latency.
 
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
+filename:0,TormyVanCool/FM_OptiCoder_8200/TVC_logo_emb.png
+filename:1,TormyVanCool/FM_OptiCoder_8200/Black_BG_Panel_1.png
 slider1:1<0,1,1{Off,On}>30 Hz subsonic filter
 slider2:30<20,60,1>Subsonic corner (Hz)
 slider3:1<0,1,1{Off,On}>Phase rotator
