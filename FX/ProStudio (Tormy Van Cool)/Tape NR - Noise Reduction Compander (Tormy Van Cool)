@@ -1,22 +1,24 @@
 desc:Tape NR Noise Reduction Compander - Tormy Van Cool
 
 
-filename:0,TormyVanCool/TVC_logo_emb.png
-filename:1,TormyVanCool/Black_BG_Panel_1.png
-filename:2,TormyVanCool/Tape_NR/Type_A_Off.png
-filename:3,TormyVanCool/Tape_NR/Type_A_On.png
-filename:4,TormyVanCool/Tape_NR/Type_B_Off.png
-filename:5,TormyVanCool/Tape_NR/Type_B_On.png
-filename:6,TormyVanCool/Tape_NR/Type_C_Off.png
-filename:7,TormyVanCool/Tape_NR/Type_C_On.png
-filename:8,TormyVanCool/Tape_NR/dB-Ex_Off.png
-filename:9,TormyVanCool/Tape_NR/dB-Ex_On.png
-slider1:0<0,3,1{Type-A,Type-B,Type-C,dB-Ex}>System
+filename:0,TormyVanCool/Tape_NR_Noise_Reduction_Compander/TVC_logo_emb.png
+filename:1,TormyVanCool/Tape_NR_Noise_Reduction_Compander/Black_BG_Panel_1.png
+filename:2,TormyVanCool/Tape_NR_Noise_Reduction_Compander/Type_A_Off.png
+filename:3,TormyVanCool/Tape_NR_Noise_Reduction_Compander/Type_A_On.png
+filename:4,TormyVanCool/Tape_NR_Noise_Reduction_Compander/Type_B_Off.png
+filename:5,TormyVanCool/Tape_NR_Noise_Reduction_Compander/Type_B_On.png
+filename:6,TormyVanCool/Tape_NR_Noise_Reduction_Compander/Type_C_Off.png
+filename:7,TormyVanCool/Tape_NR_Noise_Reduction_Compander/Type_C_On.png
+filename:8,TormyVanCool/Tape_NR_Noise_Reduction_Compander/dB-Ex_I_Off.png
+filename:9,TormyVanCool/Tape_NR_Noise_Reduction_Compander/dB-Ex_I_On.png
+filename:10,TormyVanCool/Tape_NR_Noise_Reduction_Compander/dB-Ex_II_Off.png
+filename:11,TormyVanCool/Tape_NR_Noise_Reduction_Compander/dB-Ex_II_On.png
+slider1:0<0,4,1{Type-A,Type-B,Type-C,dB-Ex Type-I,dB-Ex Type-II}>System
 slider2:0<0,1,1{Encode,Decode}>Operation
-slider3:0<-12,12,0.1>Calibration Trim (dB)
+slider3:0<-18,18,0.1>Calibration Trim (dB)
 slider4:0<0,1,1{Off,On}>400 Hz Tone
 
-// ADDED: 64 input/output pins so every channel of a multichannel track/bus/interface is processed
+// 64 input/output pins so every channel of a multichannel track/bus/interface is processed
 in_pin:In 1
 in_pin:In 2
 in_pin:In 3
@@ -151,53 +153,69 @@ TAPE_NR_COMPANDER = 1.0;
 cal_gain = 1.0;
 tone_phase = 0.0;
 tone_on = 0;
-ref_base = 10 ^ (-18 / 20);
+ref_base = 10 ^ (-18 / 20);   // 0 VU = -18 dBFS (Dolby A level / dbx pivot)
+ref_dolby = 10 ^ (-15 / 20);  // Dolby B/C "Dolby level" = +3 VU = -15 dBFS
 tone_inc = 2 * $pi * 400 / srate;
 
-// ===================== ADDED: DSP helper functions =====================
-//  State lives in memory[] so L/R and bands share the same code.
-//
-//  Band-stage layout (20 slots per stage, base index = b):
-//   b[0]  kh_lo   HP coef at LOW corner (max boost)
-//   b[1]  kh_hi   HP coef at HIGH corner (no boost)
-//   b[2]  kl      LP coef (fixed upper edge)
-//   b[3]  hp_on   b[4] lp_on
-//   b[5]  max boost (dB)  b[6] threshold (dB re ref)  b[7] slope
-//   b[8]  attack coef     b[9] release coef
-//   b[10..13] filter states   b[14] envelope   b[15] current kh
-//   b[16] gm = (gain-1)   b[17] beta   b[18] s   b[19] reference level
-//  Per channel: 7 stages (0-3 = Type A, 4 = Type B, 5-6 = Type C) = 140 slots,
-//  at 1000 + ch*140 (up to 64 channels).
-//  dB-Ex state at 10000+ch*10, dB-Ex config at 600.
-//
-//  Encoder adds c = G(env of PROGRAM) * band(PROGRAM).
-//  Decoder solves the same equation for its OUTPUT (= the program),
-//  so Decode is the exact inverse of Encode.
+// Metering & Auto-Trim calibration state
+meter_gr      = 0.0;          // active NR action in dB (0..20 dB)
+meter_cal_db  = -60.0;        // calibrated input level relative to NR reference (0 dB = optimal)
+meter_env_sq  = 0.0;
+cal_learning  = 0;
+cal_samples   = 0;
+cal_max_samples = floor(2.5 * srate); // 2.5 second capture window
+cal_sum_sq    = 0.0;
+cal_valid_cnt = 0;
+cal_status    = 0;            // 0=Idle, 1=Learning, 2=Calibrated, 3=No Signal
 
-function st_init(b, hp_lo, hp_hi, lp, maxb, thr, slope, att, rel, sr, ref) local(i) (
+// =====================================================================
+//  Band-stage layout (28 slots per stage, base index = b):
+//   b[0] k at LOW corner (max boost)   b[1] k at HIGH corner (no boost)
+//   b[2] kl LP coef  b[3] hp order (0,1,2)  b[4] lp on  b[5] max boost dB
+//   b[6] finishing level F (dB re ref)  b[7] slope (0.5 = 2:1)
+//   b[8] final-stage attack coef  b[9] final-stage release coef
+//   b[10..13] filter states  b[14] envelope  b[15] current k
+//   b[16] gm=(gain-1)  b[17] beta  b[18] s  b[19] reference level
+//   b[20] smoothing stage 1  b[21] its coef  b[22] overshoot gain (0=off)
+//   b[23] anti-sat state  b[24] rho  b[25] anti-sat coef
+//   b[26] a0  b[27] anti-sat state term
+//  Per channel (stride 210, base 1000): 7 stages (0-3 = A, 4 = B, 5-6 = C),
+//  then at +196 the Dolby C HF skew state, at +200 the LF skew state.
+//  dbx state: 15000 + ch*10. Config: 600.. (dbx 0-9, skew HF 10-11, LF 12-13).
+// =====================================================================
+
+function st_init(b, hp_lo, hp_hi, hp_ord, lp, maxb, thr, t1, rel, os_db, as_on, sr, ref) local(i) (
   i = 0;
-  while (i < 20) ( b[i] = 0; i += 1; );
+  while (i < 28) ( b[i] = 0; i += 1; );
   b[0]  = hp_lo > 0 ? 1 - exp(-2*$pi*hp_lo/sr) : 0;
   b[1]  = hp_hi > 0 ? 1 - exp(-2*$pi*hp_hi/sr) : 0;
   b[2]  = lp    > 0 ? 1 - exp(-2*$pi*lp/sr)    : 0;
-  b[3]  = hp_lo > 0;
+  b[3]  = hp_ord;
   b[4]  = lp > 0;
   b[5]  = maxb;
   b[6]  = thr;
-  b[7]  = slope;
-  b[8]  = 1 - exp(-1 / (att * 0.001 * sr));
-  b[9]  = 1 - exp(-1 / (rel * 0.001 * sr));
+  b[7]  = 0.5;
+  b[8]  = 1 - exp(-1 / (0.001 * sr));              // final stage: fast attack (1 ms)
+  b[9]  = 1 - exp(-1 / (rel * 0.001 * sr));        // final stage: slow release
   b[15] = b[0];
   b[19] = ref;
+  b[21] = 1 - exp(-1 / (t1 * 0.001 * sr));         // first smoothing stage
+  b[22] = os_db > 0 ? 10 ^ (-os_db / 20) : 0;      // overshoot suppression
+  b[24] = as_on ? 60 / 70 : 1;                     // anti-saturation shelf (~2.7 dB total across 2 stages)
+  b[25] = as_on ? 1 - exp(-2*$pi*2273/sr) : 0;     // 1/(2 pi 70 us)
 );
 
-// Linear decomposition of the band filter: band(p) = beta*p + s
+// Linear decomposition: band(p) = beta*p + s ; main-path shelf: a0*p + stt
 function st_prep(b) local(kh, kl, beta, s) (
   kh = b[15];
   kl = b[2];
   beta = 1;
   s = 0;
-  b[3] ? (
+  b[3] == 1 ? (
+    beta = 1 - kh;
+    s = -(1 - kh) * b[10];
+  );
+  b[3] == 2 ? (
     beta = 1 - kh*kh;
     s = -(1 - kh) * (b[11] + kh * b[10]);
   );
@@ -207,14 +225,21 @@ function st_prep(b) local(kh, kl, beta, s) (
   );
   b[17] = beta;
   b[18] = s;
+  b[26] = b[24] + (1 - b[24]) * b[25];
+  b[27] = (1 - b[24]) * (1 - b[25]) * b[23];
 );
 
-// Update filters / envelope / gain with the program sample p
-function st_commit(b, p) local(kh, kl, h1n, h2n, l1n, l2n, bd, e, db, boost, t) (
+// Update filters / smoothing / overshoot / gain with the program sample p
+function st_commit(b, p) local(kh, kl, h1n, h2n, l1n, l2n, bd, e, e2, db, boost, t) (
   kh = b[15];
   kl = b[2];
   bd = p;
-  b[3] ? (
+  b[3] == 1 ? (
+    h1n = b[10] + kh * (p - b[10]);
+    b[10] = h1n;
+    bd = p - h1n;
+  );
+  b[3] == 2 ? (
     h1n = b[10] + kh * (p   - b[10]);
     h2n = b[11] + kh * (h1n - b[11]);
     b[10] = h1n; b[11] = h2n;
@@ -226,24 +251,59 @@ function st_commit(b, p) local(kh, kl, h1n, h2n, l1n, l2n, bd, e, db, boost, t) 
     b[12] = l1n; b[13] = l2n;
     bd = l2n;
   );
-  e = abs(bd);
-  b[14] += (e > b[14] ? b[8] : b[9]) * (e - b[14]);
+  b[23] += b[25] * (p - b[23]);                       // anti-saturation shelf state
+  e = abs(bd) * 1.1107;                               // mean-abs -> RMS for a sine
+  b[20] += b[21] * (e - b[20]);                       // smoothing stage 1
+  b[14] += (b[20] > b[14] ? b[8] : b[9]) * (b[20] - b[14]);   // stage 2: fast up, slow down
+  b[22] > 0 ? (                                       // overshoot suppression path
+    e2 = e * b[22];
+    e2 > b[14] ? (b[14] = e2);
+  );
   db = 20 * log10(b[14] / b[19] + 0.0000001);
   boost = min(b[5], max(0, (b[6] - db) * b[7]));
-  b[16] = exp(boost * 0.11512925465) - 1;            // G - 1
+  b[16] = exp(boost * 0.11512925465) - 1;             // G - 1
   t = b[5] > 0 ? boost / b[5] : 0;
-  b[15] = b[1] + (b[0] - b[1]) * t;                  // sliding corner
+  b[15] = b[1] + (b[0] - b[1]) * t;                   // sliding corner
+  boost;
 );
 
-function st_apply(x, dec, gm, beta, s) (
-  dec ? (x - gm*s) / (1 + gm*beta) : x + gm * (beta*x + s);
+function st_apply(x, dec, gm, beta, s, a0, stt) (
+  dec ? (x - stt - gm*s) / (a0 + gm*beta) : a0*x + stt + gm*(beta*x + s);
 );
 
-// Type A : 4 parallel fixed bands
-function proc_a(x, cb, dec) local(i, b, sg, sb, y, p) (
+// ---- First-order invertible HF shelf cut (spectral skewing)
+function skew_hf_enc(x, sp, c, rho) local(lp) (
+  lp = sp[0] + c * (x - sp[0]);
+  sp[0] = lp;
+  rho * x + (1 - rho) * lp;
+);
+function skew_hf_dec(y, sp, c, rho) local(a0, stt, x) (
+  a0  = rho + (1 - rho) * c;
+  stt = (1 - rho) * (1 - c) * sp[0];
+  x   = (y - stt) / a0;
+  sp[0] += c * (x - sp[0]);
+  x;
+);
+
+// ---- First-order invertible LF shelf cut (subsonic spectral skewing)
+function skew_lf_enc(x, sp, c, rho) local(lp) (
+  lp = sp[0] + c * (x - sp[0]);
+  sp[0] = lp;
+  x - (1 - rho) * lp;
+);
+function skew_lf_dec(y, sp, c, rho) local(a0, stt, x) (
+  a0  = 1 - (1 - rho) * c;
+  stt = -(1 - rho) * (1 - c) * sp[0];
+  x   = (y - stt) / a0;
+  sp[0] += c * (x - sp[0]);
+  x;
+);
+
+// Dolby A : 4 parallel fixed bands
+function proc_a(x, cb, dec) local(i, b, sg, sb, y, p, bst, max_bst) (
   sg = 0; sb = 0; i = 0;
   loop(4,
-    b = cb + i*20;
+    b = cb + i*28;
     st_prep(b);
     sg += b[16] * b[18];
     sb += b[16] * b[17];
@@ -251,109 +311,155 @@ function proc_a(x, cb, dec) local(i, b, sg, sb, y, p) (
   );
   y = dec ? (x - sg) / (1 + sb) : x + sb*x + sg;
   p = dec ? y : x;
-  i = 0;
+  i = 0; max_bst = 0;
   loop(4,
-    st_commit(cb + i*20, p);
+    bst = st_commit(cb + i*28, p);
+    bst > max_bst ? (max_bst = bst);
     i += 1;
   );
+  last_nr_db = max_bst;
   y;
 );
 
-// Type B : one sliding high-frequency band
+// Dolby B : one sliding high-frequency band
 function proc_b(x, cb, dec) local(b, y) (
-  b = cb + 4*20;
+  b = cb + 4*28;
   st_prep(b);
-  y = st_apply(x, dec, b[16], b[17], b[18]);
-  st_commit(b, dec ? y : x);
+  y = st_apply(x, dec, b[16], b[17], b[18], b[26], b[27]);
+  last_nr_db = st_commit(b, dec ? y : x);
   y;
 );
 
-// Type C : two cascaded sliding stages (decode runs them in reverse)
-function proc_c(x, cb, dec) local(b1, b2, y, y2) (
-  b1 = cb + 5*20;
-  b2 = cb + 6*20;
+// Dolby C : two staggered stages + spectral skewing
+function proc_c(x, cb, dec) local(b1, b2, y, y2, cf, bst1, bst2) (
+  b1 = cb + 5*28; // High-Level Stage
+  b2 = cb + 6*28; // Low-Level Stage
+  cf = 600;
   st_prep(b1);
   st_prep(b2);
   dec ? (
-    y  = st_apply(x, 1, b2[16], b2[17], b2[18]);
-    st_commit(b2, y);
-    y2 = st_apply(y, 1, b1[16], b1[17], b1[18]);
-    st_commit(b1, y2);
+    y  = st_apply(x, 1, b2[16], b2[17], b2[18], b2[26], b2[27]);
+    bst2 = st_commit(b2, y);
+    y  = skew_hf_dec(y, cb + 196, cf[10], cf[11]); // de-skew HF
+    y  = skew_lf_dec(y, cb + 200, cf[12], cf[13]); // de-skew LF
+    y2 = st_apply(y, 1, b1[16], b1[17], b1[18], b1[26], b1[27]);
+    bst1 = st_commit(b1, y2);
   ) : (
-    y  = st_apply(x, 0, b1[16], b1[17], b1[18]);
-    st_commit(b1, x);
-    y2 = st_apply(y, 0, b2[16], b2[17], b2[18]);
-    st_commit(b2, y);
+    y  = st_apply(x, 0, b1[16], b1[17], b1[18], b1[26], b1[27]);
+    bst1 = st_commit(b1, x);
+    y  = skew_lf_enc(y, cb + 200, cf[12], cf[13]); // skew LF
+    y  = skew_hf_enc(y, cb + 196, cf[10], cf[11]); // skew HF
+    y2 = st_apply(y, 0, b2[16], b2[17], b2[18], b2[26], b2[27]);
+    bst2 = st_commit(b2, y);
   );
+  last_nr_db = bst1 + bst2;
   y2;
 );
 
-// dB-Ex : pre-emphasis + 2:1 RMS compander (d = state base)
-function proc_dbx(x, d, dec) local(cfg, a, k, pre, e, r, y) (
+// ---- dbx : first-order shelf (zero 1.2 kHz / pole 4 kHz) and its inverse
+function dbx_shelf_enc(x, sp, c, k) local(lp) (
+  lp = sp[0] + c * (x - sp[0]);
+  sp[0] = lp;
+  x + k * (x - lp);
+);
+function dbx_shelf_dec(y, sp, c, k) local(a, x) (
+  a = k * (1 - c);
+  x = (y + a * sp[0]) / (1 + a);
+  sp[0] += c * (x - sp[0]);
+  x;
+);
+
+// control path: level-sense weighting, then HP (subsonic / Type II low roll-off),
+// then LP (Type II high roll-off; coef 1 = bypass)
+function dbx_det(v, d, cfg) local(w, h) (
+  d[2] += cfg[0] * (v - d[2]);
+  w = v + cfg[1] * (v - d[2]);
+  d[3] += cfg[7] * (w - d[3]);
+  h = w - d[3];
+  d[4] += cfg[8] * (h - d[4]);
+  d[4];
+);
+
+// dbx Type I / II : pre-emphasis + 2:1 RMS compander. d = state base
+// d[0] env, d[1] shelf, d[2] weighting, d[3] HP, d[4] LP
+function proc_dbx(x, d, dec) local(cfg, v, e, r, pre, y) (
   cfg = 600;
-  a = cfg[0];
-  k = cfg[1];
+  r = max(sqrt(d[0]) / cfg[6], 0.000001);     // level of the PROGRAM (previous sample)
   dec ? (
-    e = x * x;
-    d[0] += (e > d[0] ? cfg[2] : cfg[3]) * (e - d[0]);
-    r = max(sqrt(d[0]) / cfg[4], 0.0001);
-    pre = x * r;                                          // 1:2 expander
-    y = (pre - a*d[2] + (1 + k)*a*d[1]) / (1 + k*a);      // de-emphasis
-    d[1] = y;
-    d[2] = pre;
+    pre = x * sqrt(r);                        // 1:2 expander (exact inverse of 2:1)
   ) : (
-    pre = (1 + k*a)*x - (1 + k)*a*d[1] + a*d[2];          // pre-emphasis
-    d[1] = x;
-    d[2] = pre;
-    e = pre * pre;
-    d[0] += (e > d[0] ? cfg[2] : cfg[3]) * (e - d[0]);
-    r = max(sqrt(d[0]) / cfg[4], 0.0001);
-    y = pre * pow(r, -0.5);                               // 2:1 compressor
+    pre = dbx_shelf_enc(x, d + 1, cfg[0], cfg[1]);   // pre-emphasis
   );
+  v = dbx_det(pre, d, cfg);                   // the detector always sees the program
+  e = v * v;
+  dec ? (
+    y = dbx_shelf_dec(pre, d + 1, cfg[0], cfg[1]);   // de-emphasis
+  ) : (
+    y = pre * pow(r, -0.5);                   // 2:1 compressor
+  );
+  d[0] += (e > d[0] ? cfg[4] : cfg[5]) * (e - d[0]);
+  last_nr_db = min(20, abs(10 * log10(r)));
   y;
 );
 
 // (Re)initialise every state and band setting
-function init_all(sr, ref) local(ch, cb, cfgp) (
+function init_all(sr) local(ch, cb, cfgp) (
   cfgp = 600;
-  memset(0, 0, 10700);
+  memset(0, 0, 15700);
   ch = 0;
   loop(64,
-    cb = 1000 + ch * 140;
-    // Type A    (base,  hp_lo, hp_hi, lp,   maxB, thr, slope, att, rel)
-    st_init(cb +   0, 0,    0,    80,   10, 2, 0.5, 10, 150, sr, ref);
-    st_init(cb +  20, 80,   80,   3000, 10, 2, 0.5,  5, 100, sr, ref);
-    st_init(cb +  40, 3000, 3000, 0,    10, 2, 0.5,  2,  60, sr, ref);
-    st_init(cb +  60, 9000, 9000, 0,     5, 2, 0.5,  1,  40, sr, ref);
-    // Type B
-    st_init(cb +  80, 800,  4000, 0,    10, 6, 0.5,  2,  60, sr, ref);
-    // Type C
-    st_init(cb + 100, 400,  2500, 0,    12, 6, 0.5,  2,  50, sr, ref);
-    st_init(cb + 120, 1500, 8000, 0,    10, -4, 0.5,  1,  40, sr, ref);
+    cb = 1000 + ch * 210;
+    // Dolby A (ref = 0 VU)
+    //          base     hp_lo hp_hi ord  lp    maxB  F    t1  rel  os as
+    st_init(cb +   0,    0,    0,    0,   80,    10, -20, 15, 300, 10, 0, sr, ref_base);
+    st_init(cb +  28,    80,   80,   2,   3000,  10, -20,  8, 160, 10, 0, sr, ref_base);
+    st_init(cb +  56,    3000, 3000, 2,   0,     10, -20,  8, 160, 10, 0, sr, ref_base);
+    st_init(cb +  84,    9000, 9000, 2,   0,   12.5, -20,  8, 160, 10, 0, sr, ref_base);
+
+    // Dolby B: hp_lo = 1350 Hz, F = -15.5 dB -> subtly attenuates upper-mids/highs
+    // so the perceived bass-to-treble tilt matches real Dolby B playback warmth
+    st_init(cb + 112,    1350, 7000, 1,   0,     11, -15.5,  8, 100, 10, 0, sr, ref_dolby);
+
+    // Dolby C (tuned vocal sibilance & presence)
+    st_init(cb + 140,    1750, 7200, 1,   0,     10, -16,  3.0, 85,  8, 1, sr, ref_dolby);
+    st_init(cb + 168,     750, 3800, 1,   0,     10, -31,  3.5, 75,  8, 1, sr, ref_dolby);
     ch += 1;
   );
-  cfgp[0] = exp(-2*$pi*1600/sr);         // emphasis pole (~1.6 kHz)
-  cfgp[1] = 10^(12/20) - 1;              // ~12 dB HF emphasis
-  cfgp[2] = 1 - exp(-1 / (0.002 * sr));  // RMS attack  2 ms
-  cfgp[3] = 1 - exp(-1 / (0.030 * sr));  // RMS release 30 ms
-  cfgp[4] = ref;
+  // dbx
+  cfgp[0] = 1 - exp(-2*$pi*4000/sr);     // pre-emphasis pole 4 kHz
+  cfgp[1] = 4000 / 1200 - 1;             // zero 1.2 kHz -> HF gain 3.33 (10.5 dB)
+  cfgp[4] = 1 - exp(-1 / (0.005 * sr));  // RMS attack  5 ms
+  cfgp[5] = 1 - exp(-1 / (0.040 * sr));  // RMS release 40 ms
+  cfgp[6] = ref_base;                    // 0 VU pivot
+  cfgp[7] = 1 - exp(-2*$pi*(sys_mode == 4 ? 100 : 30)/sr);   // Type I: 30 Hz subsonic; Type II: ~100 Hz
+  cfgp[8] = sys_mode == 4 ? 1 - exp(-2*$pi*7000/sr) : 1;      // Type II: ~7 kHz roll-off; Type I: none
+  // Dolby C first-order spectral skewing
+  cfgp[10] = 1 - exp(-2*$pi*11000/sr);
+  cfgp[11] = 10 ^ (-6 / 20);
+  cfgp[12] = 1 - exp(-2*$pi*45/sr);
+  cfgp[13] = 10 ^ (-6 / 20);
+
+  meter_att = 1 - exp(-1 / (0.015 * sr));
+  meter_rel = 1 - exp(-1 / (0.250 * sr));
+  cal_max_samples = floor(2.5 * sr);
 );
 
-last_sys = -1;
-last_op  = -1;
-init_all(srate, ref_base);
-// ===================== END OF ADDED CODE =====================
+sys_mode = slider1 | 0;
+op_mode  = slider2 | 0;
+last_sys = sys_mode;
+last_op  = op_mode;
+init_all(srate);
 
 @slider
-sys_mode = slider1 | 0; // 0=Type-A, 1=Type-B, 2=Type-C, 3=dB-Ex
+sys_mode = slider1 | 0; // 0=Dolby A, 1=Dolby B, 2=Dolby C, 3=dbx Type I, 4=dbx Type II
 op_mode  = slider2 | 0; // 0=Encode, 1=Decode
 cal_gain = 10 ^ (slider3 / 20);
 tone_on  = slider4 | 0; // 0=Off, 1=On
 tone_inc = 2 * $pi * 400 / srate;
 
-// ADDED: clear filter/detector memory when system or operation changes
+// clear filter/detector memory when system or operation changes
 (sys_mode != last_sys || op_mode != last_op) ? (
-  init_all(srate, ref_base);
+  init_all(srate);
   last_sys = sys_mode;
   last_op  = op_mode;
 );
@@ -361,12 +467,11 @@ tone_inc = 2 * $pi * 400 / srate;
 @block
 nch = num_ch > 0 ? min(num_ch, 64) : 2;
 
-// ADDED: follow the System/Operation sliders even when they are changed from @gfx
-// (button clicks), because @slider does not run for those changes.
+// follow the System/Operation sliders even when they are changed from @gfx
 sys_mode = slider1 | 0;
 op_mode  = slider2 | 0;
 (sys_mode != last_sys || op_mode != last_op) ? (
-  init_all(srate, ref_base);
+  init_all(srate);
   last_sys = sys_mode;
   last_op  = op_mode;
 );
@@ -382,49 +487,73 @@ tone_on ? (
     spl(ch) = osc;
     ch += 1;
   );
+  meter_gr = 0;
+  meter_cal_db = 20 * log10((ref_base * cal_gain) / ((sys_mode == 1 || sys_mode == 2) ? ref_dolby : ref_base));
 ) : (
   ch = 0;
-  loop(nch,
-  cb = 1000 + ch * 140;
-  db_st = 10000 + ch * 10;
-  s0 = spl(ch) * cal_gain;
+  blk_in_sq = 0;
+  blk_cal_sq = 0;
+  blk_nr_max = 0;
 
-  sys_mode == 0 ? (
-    op_mode == 0 ? (
-      // Type-A Encode
-      s0 = proc_a(s0, cb, 0);
+  loop(nch,
+    cb = 1000 + ch * 210;
+    db_st = 15000 + ch * 10;
+    raw_in = spl(ch);
+    s0 = raw_in * cal_gain;
+
+    blk_in_sq  += raw_in * raw_in;
+    blk_cal_sq += s0 * s0;
+
+    sys_mode == 0 ? (
+      s0 = proc_a(s0, cb, op_mode);
+    ) : sys_mode == 1 ? (
+      s0 = proc_b(s0, cb, op_mode);
+    ) : sys_mode == 2 ? (
+      s0 = proc_c(s0, cb, op_mode);
     ) : (
-      // Type-A Decode
-      s0 = proc_a(s0, cb, 1);
+      s0 = proc_dbx(s0, db_st, op_mode);
     );
-  ) : sys_mode == 1 ? (
-    op_mode == 0 ? (
-      // Type-B Encode
-      s0 = proc_b(s0, cb, 0);
-    ) : (
-      // Type-B Decode
-      s0 = proc_b(s0, cb, 1);
-    );
-  ) : sys_mode == 2 ? (
-    op_mode == 0 ? (
-      // Type-C Encode
-      s0 = proc_c(s0, cb, 0);
-    ) : (
-      // Type-C Decode
-      s0 = proc_c(s0, cb, 1);
-    );
-  ) : (
-    op_mode == 0 ? (
-      // dB-Ex Encode
-      s0 = proc_dbx(s0, db_st, 0);
-    ) : (
-      // dB-Ex Decode
-      s0 = proc_dbx(s0, db_st, 1);
-    );
+
+    last_nr_db > blk_nr_max ? (blk_nr_max = last_nr_db);
+    spl(ch) = s0 / cal_gain;
+    ch += 1;
   );
 
-  spl(ch) = s0 / cal_gain;
-  ch += 1;
+  // Update live Calibration Level & NR Action meters
+  nch > 0 ? (
+    mean_cal_sq = blk_cal_sq / nch;
+    meter_env_sq += (mean_cal_sq > meter_env_sq ? meter_att : meter_rel) * (mean_cal_sq - meter_env_sq);
+    cur_ref = (sys_mode == 1 || sys_mode == 2) ? ref_dolby : ref_base;
+    meter_cal_db = 10 * log10(meter_env_sq / (cur_ref * cur_ref) + 0.00000001);
+
+    meter_gr += (blk_nr_max > meter_gr ? meter_att : meter_rel) * (blk_nr_max - meter_gr);
+
+    // Auto-Trim Learn accumulator (captures active program frames above -50 dBFS)
+    cal_learning ? (
+      mean_raw_sq = blk_in_sq / nch;
+      mean_raw_sq > 0.00001 ? (
+        cal_sum_sq += mean_raw_sq;
+        cal_valid_cnt += 1;
+      );
+      cal_samples += 1;
+      cal_samples >= cal_max_samples ? (
+        cal_learning = 0;
+        cal_valid_cnt > floor(0.2 * srate) ? (
+          avg_rms = sqrt(cal_sum_sq / cal_valid_cnt);
+          // Target nominal operating sweet spot: -3 dB re: NR reference (-18 dBFS for Dolby B/C, -21 dBFS for Dolby A/dbx)
+          target_lvl = cur_ref * 0.7079;
+          needed_db = 20 * log10(target_lvl / max(avg_rms, 0.000001));
+          needed_db = max(-18.0, min(18.0, floor(needed_db * 10 + 0.5) / 10));
+          slider3 = needed_db;
+          cal_gain = 10 ^ (slider3 / 20);
+          sliderchange(slider3);
+          slider_automate(slider3);
+          cal_status = 2;
+        ) : (
+          cal_status = 3; // No audio signal detected during learn window
+        );
+      );
+    );
   );
 );
 
@@ -444,7 +573,7 @@ gfx_setfont(1, "Arial", 15);
 gfx_set(0.95, 0.72, 0.25);
 gfx_x = 10;
 gfx_y = 6;
-gfx_drawstr("Calibration: 400 Hz Tone = -18dB 0VU",1, gfx_w - 10, 26);
+gfx_drawstr("Calibration: 400 Hz Tone = -18dB 0VU", 1, gfx_w - 10, 26);
 
 gfx_setfont(2, "Arial", 20, 'b');
 gfx_set(0.90, 0.90, 0.94);
@@ -456,20 +585,130 @@ gfx_drawstr("Inspired by \"Dolby A/B/C\" and \"dbx\"");
 gfx_set(0.30, 0.32, 0.38);
 gfx_line(10, 81, 270, 81);
 
-// ---- System buttons: click to select Type-A / Type-B / Type-C / dB-Ex ----
-// Images: 2/3 = A off/on, 4/5 = B off/on, 6/7 = C off/on, 8/9 = dB-Ex off/on
-btn_cy   = 196;           // vertical centre of the button row (tune here)
-btn_maxw = gfx_w * 0.22;  // max button width: larger images are scaled down
-btn_x0   = 0.152;         // horizontal centre of the first button (fraction of width)
-btn_dx   = 0.232;         // distance between button centres (fraction of width)
-
-cur_sys    = slider1 | 0;
 mouse_down = mouse_cap & 1;
 clicked    = mouse_down && !was_down;   // fire once per click
 was_down   = mouse_down;
 
+// =====================================================================
+//  CALIBRATION METER & AUTO-TRIM BAR (y = 88 .. 138)
+// =====================================================================
+bar_x = 14;
+bar_y = 92;
+bar_w = gfx_w - 28;
+bar_h = 44;
+
+// Subtle dark container
+gfx_set(0.07, 0.08, 0.10, 0.88);
+gfx_rect(bar_x, bar_y, bar_w, bar_h);
+gfx_set(0.28, 0.31, 0.38, 1.0);
+gfx_rect(bar_x, bar_y, bar_w, bar_h, 0);
+
+// 1) Operating Level Zone Meter (left side)
+mtr_x = bar_x + 8;
+mtr_y = bar_y + 20;
+mtr_w = bar_w - 135;
+mtr_h = 14;
+
+gfx_setfont(4, "Arial", 12, 'b');
+gfx_set(0.75, 0.78, 0.85);
+gfx_x = mtr_x;
+gfx_y = bar_y + 4;
+gfx_drawstr("DOLBY / DBX OPERATING LEVEL");
+
+// Map meter_cal_db (-24 dB .. +12 dB re: ref) onto mtr_w
+// Optimal sweet spot is roughly -9 dB .. +3 dB re: ref
+norm_lvl = max(0, min(1, (meter_cal_db + 24) / 36));
+opt_x0   = mtr_x + mtr_w * ((24 - 9) / 36);
+opt_x1   = mtr_x + mtr_w * ((24 + 3) / 36);
+zero_x   = mtr_x + mtr_w * (24 / 36);
+
+// Background track
+gfx_set(0.14, 0.16, 0.20);
+gfx_rect(mtr_x, mtr_y, mtr_w, mtr_h);
+
+// Optimal green zone highlight
+gfx_set(0.15, 0.42, 0.22, 0.55);
+gfx_rect(opt_x0, mtr_y, opt_x1 - opt_x0, mtr_h);
+
+// Active meter fill color based on zone
+meter_cal_db < -11 ? (
+  gfx_set(0.95, 0.35, 0.25); // Too Low (NR clamped dark)
+) : meter_cal_db > 4 ? (
+  gfx_set(0.95, 0.65, 0.15); // Too Hot (NR stuck open)
+) : (
+  gfx_set(0.25, 0.85, 0.42); // Optimal Operating Zone
+);
+gfx_rect(mtr_x, mtr_y + 2, mtr_w * norm_lvl, mtr_h - 4);
+
+// 0 dB Reference tick mark
+gfx_set(1, 1, 1, 0.85);
+gfx_line(zero_x, mtr_y - 2, zero_x, mtr_y + mtr_h + 2);
+
+// Status readout text
+gfx_setfont(5, "Arial", 11);
+gfx_x = mtr_x + 185;
+gfx_y = bar_y + 5;
+cal_learning ? (
+  gfx_set(0.98, 0.80, 0.25);
+  gfx_drawstr("LISTENING...");
+) : cal_status == 3 ? (
+  gfx_set(0.95, 0.35, 0.25);
+  gfx_drawstr("NO AUDIO!");
+) : meter_cal_db < -11 ? (
+  gfx_set(0.95, 0.45, 0.35);
+  gfx_drawstr(sprintf(#st, "LOW (%.1f dB)", meter_cal_db));
+) : meter_cal_db > 4 ? (
+  gfx_set(0.95, 0.70, 0.25);
+  gfx_drawstr(sprintf(#st, "HOT (+%.1f dB)", meter_cal_db));
+) : (
+  gfx_set(0.35, 0.90, 0.50);
+  gfx_drawstr(sprintf(#st, "OPTIMAL (%.1f dB)", meter_cal_db));
+);
+
+// 2) Auto-Trim Button (right side of calibration bar)
+ab_w = 112;
+ab_h = 28;
+ab_x = bar_x + bar_w - ab_w - 8;
+ab_y = bar_y + (bar_h - ab_h) / 2;
+
+cal_learning ? (
+  gfx_set(0.85, 0.55, 0.12);
+) : (
+  gfx_set(0.20, 0.48, 0.75);
+);
+gfx_rect(ab_x, ab_y, ab_w, ab_h);
+gfx_set(0.55, 0.75, 0.95, 0.8);
+gfx_rect(ab_x, ab_y, ab_w, ab_h, 0);
+
+gfx_setfont(6, "Arial", 12, 'b');
+gfx_set(1, 1, 1);
+gfx_x = ab_x;
+gfx_y = ab_y;
+cal_learning ? (
+  gfx_drawstr("LEARNING...", 1 | 4, ab_x + ab_w, ab_y + ab_h);
+) : (
+  gfx_drawstr("AUTO TRIM", 1 | 4, ab_x + ab_w, ab_y + ab_h);
+);
+
+clicked && mouse_x >= ab_x && mouse_x < ab_x + ab_w && mouse_y >= ab_y && mouse_y < ab_y + ab_h ? (
+  cal_learning  = 1;
+  cal_samples   = 0;
+  cal_sum_sq    = 0.0;
+  cal_valid_cnt = 0;
+  cal_status    = 1;
+);
+
+// ---- System buttons: click to select Type-A / Type-B / Type-C / dbx I / dbx II ----
+// Images: 2/3 = A off/on, 4/5 = B off/on, 6/7 = C off/on, 8/9 = dbx I off/on, 10/11 = dbx II off/on
+btn_cy   = 212;           // vertical centre of the button row
+btn_maxw = gfx_w * 0.19;  // max button width: larger images are scaled down
+btn_x0   = 0.10;          // horizontal centre of the first button (fraction of width)
+btn_dx   = 0.20;          // distance between button centres (fraction of width)
+
+cur_sys = slider1 | 0;
+
 bi = 0;
-loop(4,
+loop(5,
   img_use = cur_sys == bi ? 3 + bi*2 : 2 + bi*2;
   gfx_getimgdim(img_use, bw, bh);
   bw > 0 && bh > 0 ? (
@@ -510,3 +749,4 @@ lw > 0 ? (
   gfx_y = 12;
   gfx_blit(0, lsc, 0);
 );
+
