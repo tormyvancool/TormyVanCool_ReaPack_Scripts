@@ -856,7 +856,7 @@
         </reapack>
     </category>
     <category name="ProStudio (Tormy Van Cool)">
-        <reapack name="Poly Logic Encoder-Decoder" type="effect" desc="Complete encoder-decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
+        <reapack name="Poly Logic Encoder-Decoder" type="effect" desc="Poly Logic Encoder-Decoder: Complete encoder-decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
         <version name="1.0.1" author="Tormy Van Cool" time="2026-12-18T14:53:00Z">
             <changelog><![CDATA[First release]]></changelog>
 
