@@ -1,5 +1,5 @@
 -- DDP Marker Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.4)
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.5)
 -- Features:
 --   1. Built-in Undo/Redo Stack (CTRL+Z / CTRL+Y) + Automatic REAPER Timeline Undo Sync
 --   2. Real-Time Timeline Sync (Automatically reflects markers deleted, moved, or edited on REAPER's timeline)
@@ -13,6 +13,7 @@
 --  10. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
 --  11. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
 --  12. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
+--  13. Brand Text Block (Arial): "DDP" / "Master Generator" / "by Tormy Van Cool" drawn as live vector text
 
 -- Dependency Check: ReaImGui
 if not reaper.ImGui_CreateContext then
@@ -44,6 +45,73 @@ local logoImg = reaper.ImGui_CreateImage(assetsPath .. "TVC_logo_emb.png")
 
 if bgImg   then reaper.ImGui_Attach(ctx, bgImg)   end
 if logoImg then reaper.ImGui_Attach(ctx, logoImg) end
+
+-- Brand text fonts (Arial) - ReaImGui version-safe
+local function ptToPx(pt) return math.floor(pt * 96 / 72 + 0.5) end
+
+local ver = ({reaper.ImGui_GetVersion()})[3] or "0.0.0"
+local verMinor = tonumber(ver:match("^%d+%.(%d+)")) or 0
+local NEW_FONT_API = (verMinor >= 10)
+
+local BRAND_PX_DDP    = ptToPx(53.4)
+local BRAND_PX_MASTER = ptToPx(14)
+local BRAND_PX_BY     = ptToPx(7)
+
+local function createFont(size, flags)
+  local f
+  if NEW_FONT_API then
+    f = reaper.ImGui_CreateFont('Arial', flags)
+  else
+    f = reaper.ImGui_CreateFont('Arial', size, flags)
+  end
+  reaper.ImGui_Attach(ctx, f)
+  return f
+end
+
+local BOLD_ITALIC = reaper.ImGui_FontFlags_Bold() | reaper.ImGui_FontFlags_Italic()
+local fontDDP    = createFont(BRAND_PX_DDP,    BOLD_ITALIC)
+local fontMaster = createFont(BRAND_PX_MASTER, BOLD_ITALIC)
+local fontBy     = createFont(BRAND_PX_BY,     reaper.ImGui_FontFlags_None())
+
+local function pushFont(f, size)
+  if NEW_FONT_API then reaper.ImGui_PushFont(ctx, f, size)
+  else reaper.ImGui_PushFont(ctx, f) end
+end
+
+-- Colors are 0xRRGGBBAA
+local COL_DDP    = 0xFF4C0FFF  -- 255, 76, 15
+local COL_MASTER = 0x08A0FFFF  -- 8, 160, 255
+local COL_BY     = 0xFFFFFFFF  -- 255, 255, 255
+
+-- Brand block position: distance from the window's RIGHT edge to the block's left edge,
+-- and vertical offset from the window top (tune these two to nudge the whole block)
+local BRAND_RIGHT_OFFSET = 420
+local BRAND_TOP_OFFSET   = 30
+
+local function drawBrandText()
+  local dl = reaper.ImGui_GetWindowDrawList(ctx)
+  local winX, winY = reaper.ImGui_GetWindowPos(ctx)
+  local winW = reaper.ImGui_GetWindowSize(ctx)
+
+  local x0 = winX + winW - BRAND_RIGHT_OFFSET
+  local y0 = winY + BRAND_TOP_OFFSET
+
+  -- "DDP"
+  pushFont(fontDDP, BRAND_PX_DDP)
+  reaper.ImGui_DrawList_AddText(dl, x0, y0 + 20, COL_DDP, "DDP")
+  reaper.ImGui_PopFont(ctx)
+
+  -- "Master Generator" (indented, as in your layout)
+  local xSub = x0 + 50
+  pushFont(fontMaster, BRAND_PX_MASTER)
+  reaper.ImGui_DrawList_AddText(dl, xSub, y0 + 86, COL_MASTER, "Master Generator")
+  reaper.ImGui_PopFont(ctx)
+
+  -- "by Tormy Van Cool"
+  pushFont(fontBy, BRAND_PX_BY)
+  reaper.ImGui_DrawList_AddText(dl, xSub, y0 + 106, COL_BY, "by Tormy Van Cool")
+  reaper.ImGui_PopFont(ctx)
+end
 
 -- Complete Genre List
 local GENRE_LIST = {
@@ -939,6 +1007,9 @@ local function loop()
       local winW, winH = reaper.ImGui_GetWindowSize(ctx)
       reaper.ImGui_DrawList_AddImage(drawList, bgImg, winX, winY, winX + winW, winY + winH, 0, 0, 1, 1, 0xFFFFFFA0)
     end
+
+    -- Draw Brand Text Block (DDP / Master Generator / by Tormy Van Cool) on top of the background
+    drawBrandText()
 
     -- ALBUM SECTION (@)
     reaper.ImGui_SeparatorText(ctx, "Album Metadata (@ Marker — Also Shown in Table Below)")
