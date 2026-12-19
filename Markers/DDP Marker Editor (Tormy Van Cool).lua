@@ -1,16 +1,18 @@
 -- DDP Marker Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.3)
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.4)
 -- Features:
---   1. Dynamic PLAY / STOP Toggle Button + Seek Play Toggle (Smooth Rounded Button Corners)
---   2. Marker Click-to-Locate: With Seek Play OFF moves green Edit Cursor only; With Seek Play ON jumps playback immediately
---   3. Custom Background Image (Black_BG_Panel_2.png) & Right-Docked Logo (TVC_logo_emb.png)
---   4. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
---   5. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
---   6. Album (@) Marker Visible & Editable Both in Header AND as Dedicated Row in the Table
---   7. Full Album (@) and Per-Track (#) Red Book / CD-Text Fields in Exact Custom Order
---   8. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
---   9. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
---  10. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
+--   1. Built-in Undo/Redo Stack (CTRL+Z / CTRL+Y) + Automatic REAPER Timeline Undo Sync
+--   2. Real-Time Timeline Sync (Automatically reflects markers deleted, moved, or edited on REAPER's timeline)
+--   3. Dynamic PLAY / STOP Toggle Button + Seek Play Toggle (Smooth Rounded Button Corners)
+--   4. Marker Click-to-Locate: With Seek Play OFF moves green Edit Cursor only; With Seek Play ON jumps playback immediately
+--   5. Custom Background Image (Black_BG_Panel_2.png) & Right-Docked Logo (TVC_logo_emb.png)
+--   6. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
+--   7. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
+--   8. Album (@) Marker Visible & Editable Both in Header AND as Dedicated Row in the Table
+--   9. Full Album (@) and Per-Track (#) Red Book / CD-Text Fields in Exact Custom Order
+--  10. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
+--  11. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
+--  12. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
 
 -- Dependency Check: ReaImGui
 if not reaper.ImGui_CreateContext then
@@ -306,6 +308,83 @@ local autoSanitizeCDText = true
 local statusMessage = "Ready."
 local statusIsWarning = false
 
+-- Timeline Sync & Undo/Redo Stack State
+local lastProjectChangeCount = -1
+local lastDDPSnapshot = ""
+local isWritingMarkers = false
+local undoStack = {}
+local redoStack = {}
+local MAX_UNDO_HISTORY = 50
+
+-- Deep copy helper for Undo/Redo snapshots
+local function deepCopyTable(orig)
+  if type(orig) ~= "table" then return orig end
+  local copy = {}
+  for k, v in pairs(orig) do
+    copy[k] = deepCopyTable(v)
+  end
+  return copy
+end
+
+-- Save current GUI state onto Undo stack before mutating tracks/album
+local function pushUndoState(actionLabel)
+  table.insert(undoStack, {
+    label = actionLabel or "Edit",
+    albumData = deepCopyTable(albumData),
+    tracks = deepCopyTable(tracks),
+    selectedMarker = selectedMarker
+  })
+  if #undoStack > MAX_UNDO_HISTORY then
+    table.remove(undoStack, 1)
+  end
+  redoStack = {}
+end
+
+-- Restore previous state from Undo stack (CTRL+Z)
+local function performUndo()
+  if #undoStack == 0 then
+    -- Fallback to REAPER native Undo if local GUI stack is empty
+    reaper.Main_OnCommand(40029, 0) -- Edit: Undo
+    return
+  end
+
+  table.insert(redoStack, {
+    label = "Redo",
+    albumData = deepCopyTable(albumData),
+    tracks = deepCopyTable(tracks),
+    selectedMarker = selectedMarker
+  })
+
+  local snap = table.remove(undoStack)
+  albumData = snap.albumData
+  tracks = snap.tracks
+  selectedMarker = snap.selectedMarker
+  statusIsWarning = false
+  statusMessage = "Undid: " .. snap.label
+end
+
+-- Re-apply state from Redo stack (CTRL+Y / CTRL+SHIFT+Z)
+local function performRedo()
+  if #redoStack == 0 then
+    reaper.Main_OnCommand(40030, 0) -- Edit: Redo
+    return
+  end
+
+  table.insert(undoStack, {
+    label = "Edit",
+    albumData = deepCopyTable(albumData),
+    tracks = deepCopyTable(tracks),
+    selectedMarker = selectedMarker
+  })
+
+  local snap = table.remove(redoStack)
+  albumData = snap.albumData
+  tracks = snap.tracks
+  selectedMarker = snap.selectedMarker
+  statusIsWarning = false
+  statusMessage = "Redid action."
+end
+
 -- UTF-8 to Safe ASCII / CD-Text Sanitizer
 local UTF8_MAP = {
   ["À"]="A", ["Á"]="A", ["Â"]="A", ["Ã"]="A", ["Ä"]="A", ["Å"]="A", ["Æ"]="AE",
@@ -455,7 +534,8 @@ local function newTrackObject(pos, title)
     MESSAGE = "",
     IDENTIFICATION = "",
     GENRE = "",
-    LANGUAGE = albumData.LANGUAGE
+    LANGUAGE = albumData.LANGUAGE,
+    writtenToTimeline = false -- false until written to timeline
   }
 end
 
@@ -480,11 +560,31 @@ local function parseMarkerString(rawName)
   return data
 end
 
+-- Build a lightweight fingerprint of all DDP markers (@, #, !) currently on the timeline
+local function getTimelineDDPSnapshot()
+  local parts = {}
+  local _, numMarkers, _ = reaper.CountProjectMarkers(0)
+  for i = 0, numMarkers - 1 do
+    local retval, isrgn, pos, _, name, idxNum = reaper.EnumProjectMarkers(i)
+    if retval > 0 and not isrgn then
+      local prefix = name:sub(1, 1)
+      if prefix == "@" or prefix == "#" or prefix == "!" then
+        table.insert(parts, string.format("%d|%.5f|%s", idxNum, pos, name))
+      end
+    end
+  end
+  return table.concat(parts, ";")
+end
+
 -- Load existing DDP markers from project (if any)
-local function loadFromProject()
-  tracks = {}
-  albumData.pos = nil
+local function loadFromProject(isAutoSync)
+  if not isAutoSync and (#tracks > 0 or #undoStack > 0) then
+    pushUndoState("Reload from Project")
+  end
+
+  local prevSelected = selectedMarker
   local rawMarkers = {}
+  local hasAlbumMarkerOnTimeline = false
   local _, numMarkers, _ = reaper.CountProjectMarkers(0)
   
   for i = 0, numMarkers - 1 do
@@ -492,6 +592,7 @@ local function loadFromProject()
     if retval > 0 and not isrgn then
       local prefix = name:sub(1, 1)
       if prefix == "@" then
+        hasAlbumMarkerOnTimeline = true
         local parsed = parseMarkerString(name)
         for k, v in pairs(parsed) do albumData[k] = v end
         albumData.pos = snapToCDFrame(pos)
@@ -501,8 +602,13 @@ local function loadFromProject()
     end
   end
 
+  if not hasAlbumMarkerOnTimeline then
+    albumData.pos = nil
+  end
+
   table.sort(rawMarkers, function(a, b) return a.pos < b.pos end)
 
+  local timelineTracks = {}
   local pendingIndex0Pos = nil
   for _, m in ipairs(rawMarkers) do
     if m.prefix == "!" then
@@ -510,19 +616,66 @@ local function loadFromProject()
     elseif m.prefix == "#" then
       local parsed = parseMarkerString(m.name)
       parsed.pos = m.pos
+      parsed.writtenToTimeline = true
       if pendingIndex0Pos and pendingIndex0Pos < m.pos then
         parsed.pregap = math.floor((m.pos - pendingIndex0Pos) * 10 + 0.5) / 10
       else
-        parsed.pregap = (#tracks == 0) and MIN_FIRST_PREGAP or 0.0
+        parsed.pregap = (#timelineTracks == 0) and MIN_FIRST_PREGAP or 0.0
       end
       pendingIndex0Pos = nil
-      table.insert(tracks, parsed)
+      table.insert(timelineTracks, parsed)
     end
   end
 
-  selectedMarker = (#tracks > 0) and 1 or "ALBUM"
-  statusIsWarning = false
-  statusMessage = string.format("Loaded Album (@) + %d Tracks (#) from project.", #tracks)
+  if isAutoSync then
+    -- Preserve any newly added local draft tracks that haven't been written to timeline yet
+    local merged = {}
+    for _, t in ipairs(timelineTracks) do
+      table.insert(merged, t)
+    end
+    for _, t in ipairs(tracks) do
+      if not t.writtenToTimeline then
+        table.insert(merged, t)
+      end
+    end
+    table.sort(merged, function(a, b) return a.pos < b.pos end)
+    tracks = merged
+  else
+    tracks = timelineTracks
+  end
+
+  -- Keep selection valid after reload/deletion
+  if #tracks == 0 then
+    selectedMarker = "ALBUM"
+  elseif type(prevSelected) == "number" then
+    selectedMarker = math.min(prevSelected, #tracks)
+  elseif prevSelected == nil then
+    selectedMarker = 1
+  end
+
+  lastDDPSnapshot = getTimelineDDPSnapshot()
+  lastProjectChangeCount = reaper.GetProjectStateChangeCount(0)
+
+  if isAutoSync then
+    statusIsWarning = true
+    statusMessage = string.format("Timeline updated: Synced %d Track(s) from project.", #timelineTracks)
+  else
+    statusIsWarning = false
+    statusMessage = string.format("Loaded Album (@) + %d Tracks (#) from project.", #tracks)
+  end
+end
+
+-- Check if REAPER's timeline markers changed externally (e.g. user deleted/moved/undid a marker on the ruler)
+local function checkTimelineSync()
+  if isWritingMarkers then return end
+  local changeCount = reaper.GetProjectStateChangeCount(0)
+  if changeCount == lastProjectChangeCount then return end
+
+  lastProjectChangeCount = changeCount
+  local currentSnapshot = getTimelineDDPSnapshot()
+  if currentSnapshot ~= lastDDPSnapshot then
+    loadFromProject(true)
+  end
 end
 
 -- Build REAPER marker string from table
@@ -579,6 +732,7 @@ local function writeMarkersToTimeline()
     end
   end
 
+  isWritingMarkers = true
   reaper.Undo_BeginBlock()
 
   -- 1. Delete existing DDP markers (@, #, !) in reverse order
@@ -626,6 +780,7 @@ local function writeMarkersToTimeline()
 
     local trkStr = buildMarkerString("#", t, trackKeys)
     reaper.AddProjectMarker2(0, false, index1Pos, 0, trkStr, -1, 0)
+    t.writtenToTimeline = true
   end
 
   -- 3. Insert Album (@) marker at effective end position
@@ -641,6 +796,11 @@ local function writeMarkersToTimeline()
 
   reaper.Undo_EndBlock("Write DDP Markers", -1)
   reaper.UpdateTimeline()
+
+  -- Update snapshot right after writing so auto-sync knows this state came from us
+  lastDDPSnapshot = getTimelineDDPSnapshot()
+  lastProjectChangeCount = reaper.GetProjectStateChangeCount(0)
+  isWritingMarkers = false
 
   if #warnings > 0 then
     statusIsWarning = true
@@ -659,6 +819,9 @@ local function addTracksFromSelectedItems()
     statusMessage = "No media items selected!"
     return
   end
+
+  pushUndoState("Import from Selected Items")
+
   for i = 0, count - 1 do
     local item = reaper.GetSelectedMediaItem(0, i)
     local pos = snapToCDFrame(reaper.GetMediaItemInfo_Value(item, "D_POSITION"))
@@ -738,10 +901,13 @@ local function renderLanguageWidget(idSuffix, currentVal, inputWidth, label)
 end
 
 -- Initialize on startup
-loadFromProject()
+loadFromProject(false)
 
 -- Main GUI Loop
 local function loop()
+  -- Automatically detect if user deleted, moved, or edited DDP markers directly on REAPER's timeline
+  checkTimelineSync()
+
   -- Widescreen 1760x700 default size matching full 15-column spread
   reaper.ImGui_SetNextWindowSize(ctx, 1760, 700, reaper.ImGui_Cond_FirstUseEver())
   
@@ -751,6 +917,21 @@ local function loop()
   local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool', true)
 
   if visible then
+    -- Handle CTRL+Z (Undo) and CTRL+Y / CTRL+SHIFT+Z (Redo) when window is focused and not typing inside a text box
+    if reaper.ImGui_IsWindowFocused(ctx, reaper.ImGui_FocusedFlags_RootAndChildWindows()) and not reaper.ImGui_IsAnyItemActive(ctx) then
+      local ctrlDown = reaper.ImGui_IsKeyDown(ctx, reaper.ImGui_Mod_Ctrl())
+      local shiftDown = reaper.ImGui_IsKeyDown(ctx, reaper.ImGui_Mod_Shift())
+      if ctrlDown and reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Z(), false) then
+        if shiftDown then
+          performRedo()
+        else
+          performUndo()
+        end
+      elseif ctrlDown and reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Y(), false) then
+        performRedo()
+      end
+    end
+
     -- Draw Custom Background Panel behind all UI widgets
     if bgImg then
       local drawList = reaper.ImGui_GetWindowDrawList(ctx)
@@ -816,6 +997,7 @@ local function loop()
 
     -- ACTION BUTTONS
     if reaper.ImGui_Button(ctx, "+ Add Track at Edit Cursor") then
+      pushUndoState("Add Track")
       local cursorPos = snapToCDFrame(reaper.GetCursorPosition())
       if #tracks == 0 and cursorPos < MIN_FIRST_PREGAP then
         cursorPos = MIN_FIRST_PREGAP
@@ -839,6 +1021,7 @@ local function loop()
 
     reaper.ImGui_SameLine(ctx)
     if reaper.ImGui_Button(ctx, "Set @ End at Edit Cursor") then
+      pushUndoState("Set @ End Position")
       local cursorPos = snapToCDFrame(reaper.GetCursorPosition())
       local minPos = (#tracks > 0) and (tracks[#tracks].pos + MIN_TRACK_SECONDS) or MIN_TRACK_SECONDS
       if cursorPos < minPos then
@@ -854,6 +1037,7 @@ local function loop()
 
     reaper.ImGui_SameLine(ctx)
     if reaper.ImGui_Button(ctx, "Copy Album Metadata to All Tracks") then
+      pushUndoState("Copy Album Metadata")
       for _, t in ipairs(tracks) do
         if albumData.PERFORMER ~= "" then t.PERFORMER = albumData.PERFORMER end
         if albumData.SONGWRITER ~= "" then t.SONGWRITER = albumData.SONGWRITER end
@@ -870,7 +1054,15 @@ local function loop()
 
     reaper.ImGui_SameLine(ctx)
     if reaper.ImGui_Button(ctx, "Reload from Project") then
-      loadFromProject()
+      loadFromProject(false)
+    end
+
+    -- Undo Button (convenient also via CTRL+Z)
+    if #undoStack > 0 then
+      reaper.ImGui_SameLine(ctx)
+      if reaper.ImGui_Button(ctx, string.format("Undo (%d)", #undoStack)) then
+        performUndo()
+      end
     end
 
     reaper.ImGui_Spacing(ctx)
@@ -1117,6 +1309,8 @@ local function loop()
       reaper.ImGui_PopID(ctx)
 
       if trackToRemove then
+        local removedTitle = tracks[trackToRemove].TITLE
+        pushUndoState(string.format("Remove #%02d (%s)", trackToRemove, removedTitle))
         table.remove(tracks, trackToRemove)
         albumData.pos = nil
         if type(selectedMarker) == "number" then
@@ -1127,7 +1321,7 @@ local function loop()
           end
         end
         statusIsWarning = false
-        statusMessage = "Removed track."
+        statusMessage = string.format("Removed track (%s). Press CTRL+Z or Undo to restore.", removedTitle)
       end
 
       reaper.ImGui_EndTable(ctx)
