@@ -64,7 +64,7 @@
                 ]]></changelog>
 
                 <!-- Editor -->
-                <source type="Markers" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2a7910386c69b76d7b4b7695c19aa338f6f000a1/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
+                <source type="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2a7910386c69b76d7b4b7695c19aa338f6f000a1/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
