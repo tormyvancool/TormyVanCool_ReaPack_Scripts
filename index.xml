@@ -58,7 +58,7 @@
             </version>
         </reapack>
         <reapack name="DDP Marker Editor and Reader &amp; Converter" type="script" desc="DDP Editor to create the correct markers for DDP files adn Reader-Covnerter to test them, for REAPER.">
-            <version name="1.6" author="Tormy Van Cool" time="2026-12-19T21:16:00Z">
+            <version name="1.6" author="Tormy Van Cool" time="2026-12-19T21:22:00Z">
                 <changelog><![CDATA[
                 1.6 = Added the DDP Reader & Converter script, to verify the exported files of the DDP Package.
                 1.5 = Added main text toidentify the plugin.
