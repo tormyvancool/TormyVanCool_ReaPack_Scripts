@@ -70,8 +70,8 @@
                 ]]></changelog>
 
                 <!-- Logo and Graphics -->
-                <source main="maint" file="DDP Marker Editor Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
-                <source main="maint" file="DDP Marker Editor Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
+                <source main="main" file="DDP Marker Editor Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
+                <source main="main" file="DDP Marker Editor Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
 
                 <!-- Editor -->
                 <source main="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9820dffc6888db19695bae392067267f3702d0c3/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
