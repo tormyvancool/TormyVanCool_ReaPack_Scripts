@@ -58,8 +58,9 @@
             </version>
         </reapack>
         <reapack name="DDP Marker Editor" type="script" desc="Editor to create the correct markers for DDP files, for REAPER.">
-            <version name="1.0" author="Tormy Van Cool" time="2026-12-19T14:13:00Z">
+            <version name="1.1" author="Tormy Van Cool" time="2026-12-19T17:00:00Z">
                 <changelog><![CDATA[
+                1.1 = Added Logo and Graphics + Trademark Disclaimer
                 1.0 = First Release
                 ]]></changelog>
 
@@ -68,7 +69,7 @@
                 <source main="maint" file="DDP Marker Editor Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
 
                 <!-- Editor -->
-                <source main="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2a7910386c69b76d7b4b7695c19aa338f6f000a1/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
+                <source main="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/f6e3ee7ff6b6ee32d70cd6b26b7df795d7dee0a1/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
@@ -76,13 +77,14 @@
                 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
                 \widowctrl\hyphauto
                 {\pard \ql \f0 \sa60 \li0 \fi0 \b DDP Marker Editor (Tormy Van Cool)\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 DDP Marker Editor is a script for REAPER, inspired by the Conn ST-11 StroboTuner.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 DDP Marker Editor is a ReaImGui-based tool for REAPER to create, edit, and validate Red Book compliant CD-Text and DDP\'ae markers.\par}
                 {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Create markers for DDP files\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Edit markers for DDP files\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Delete markers for DDP files\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Export markers to DDP file\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Import markers from DDP file\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Create and edit Red Book compliant DDP\'ae markers (@, #, !)\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Import track markers directly from selected media items or edit cursor\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Full CD-Text metadata support (ISRC, UPC/EAN, Credits, Genre, Language)\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Automatic ASCII-safe filtering and live CD-Text byte counter\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Reload and update existing DDP\'ae markers from the project timeline\par}
+                {\pard \ql \f0 \sa60 \li0 \fi0 \i DDP\'ae is a registered trademark of Doug Carson & Associates, Inc.\i0\par}
                 }]]></description>
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
