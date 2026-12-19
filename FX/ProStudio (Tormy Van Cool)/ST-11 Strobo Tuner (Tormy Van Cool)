@@ -392,7 +392,7 @@ logo_ok = gfx_getimgdim(0, lw, lh);
 lw > 0 ? (
   lsc = min(1, 80/lw);
   gfx_set(1, 1, 1, 0.9);
-  gfx_x = 20;
-  gfx_y = 400;
+  gfx_x = 10;
+  gfx_y = 350;
   gfx_blit(0, lsc, 0);
 );
