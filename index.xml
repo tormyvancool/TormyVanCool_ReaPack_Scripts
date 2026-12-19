@@ -75,7 +75,7 @@
 
                 <!-- Editor -->
                 <source main="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9820dffc6888db19695bae392067267f3702d0c3/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
-                <source main="main" file="DDP Reader &amp; Converter (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/75b2d0d81feaaf16fcc22aae0f3c1519e8f6bf5f/Markers/DDP%20Reader%20&%20Converter%20(Tormy%20Van%20Cool).lua</source>
+                <source main="main" file="DDP Reader &amp; Converter (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/75b2d0d81feaaf16fcc22aae0f3c1519e8f6bf5f/Markers/DDP%20Reader%20&amp;%20Converter%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
