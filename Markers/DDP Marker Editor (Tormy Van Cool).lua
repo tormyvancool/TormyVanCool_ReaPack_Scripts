@@ -1,5 +1,5 @@
--- DDP_Marker_Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v8)
+-- DDP Marker Editor (Tormy Van Cool).lua
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1)
 -- Features:
 --   1. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
 --   2. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
