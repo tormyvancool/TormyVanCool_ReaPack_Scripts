@@ -1,13 +1,14 @@
 -- DDP Marker Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1)
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.1)
 -- Features:
---   1. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
---   2. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
---   3. Album (@) Marker Visible & Editable Both in Header AND as Dedicated Row in the Table
---   4. Full Album (@) and Per-Track (#) Red Book / CD-Text Fields in Exact Custom Order
---   5. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
---   6. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
---   7. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
+--   1. Custom Background Image (Black_BG_Panel_2.png) & Right-Docked Logo (TVC_logo_emb.png)
+--   2. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
+--   3. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
+--   4. Album (@) Marker Visible & Editable Both in Header AND as Dedicated Row in the Table
+--   5. Full Album (@) and Per-Track (#) Red Book / CD-Text Fields in Exact Custom Order
+--   6. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
+--   7. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
+--   8. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
 
 -- Dependency Check: ReaImGui
 if not reaper.ImGui_CreateContext then
@@ -29,6 +30,16 @@ if not reaper.ImGui_CreateContext then
 end
 
 local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool')
+
+-- Load Custom Assets from Dedicated Subfolder
+local scriptPath = ({reaper.get_action_context()})[2]:match("^(.*[/\\])") or ""
+local assetsPath = scriptPath .. "DDP Marker Editor Assets/"
+
+local bgImg   = reaper.ImGui_CreateImage(assetsPath .. "Black_BG_Panel_2.png")
+local logoImg = reaper.ImGui_CreateImage(assetsPath .. "TVC_logo_emb.png")
+
+if bgImg   then reaper.ImGui_Attach(ctx, bgImg)   end
+if logoImg then reaper.ImGui_Attach(ctx, logoImg) end
 
 -- Complete Genre List
 local GENRE_LIST = {
@@ -671,9 +682,19 @@ local function loop()
   local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool', true)
 
   if visible then
+    -- Draw Custom Background Panel behind all UI widgets
+    if bgImg then
+      local drawList = reaper.ImGui_GetWindowDrawList(ctx)
+      local winX, winY = reaper.ImGui_GetWindowPos(ctx)
+      local winW, winH = reaper.ImGui_GetWindowSize(ctx)
+      reaper.ImGui_DrawList_AddImage(drawList, bgImg, winX, winY, winX + winW, winY + winH, 0, 0, 1, 1, 0xFFFFFFA0)
+    end
+
     -- ALBUM SECTION (@)
     reaper.ImGui_SeparatorText(ctx, "Album Metadata (@ Marker — Also Shown in Table Below)")
-    
+
+    -- Left Group: Album Input Fields
+    reaper.ImGui_BeginGroup(ctx)
     local changed
     reaper.ImGui_PushItemWidth(ctx, 230)
 
@@ -703,6 +724,25 @@ local function loop()
     _, autoSanitizeCDText = reaper.ImGui_Checkbox(ctx, "CD-Text ASCII Safe Filter", autoSanitizeCDText)
 
     reaper.ImGui_PopItemWidth(ctx)
+    reaper.ImGui_EndGroup(ctx)
+
+    -- Right Top Corner: Custom Brand Logo anchored at a fixed 16px margin from the right window edge
+    if logoImg then
+      local origW, origH = reaper.ImGui_Image_GetSize(logoImg)
+      if origW > 0 and origH > 0 then
+        local rightMargin = 16
+        local targetH = 74
+        local targetW = origW * (targetH / origH)
+        reaper.ImGui_SameLine(ctx, 0, 16)
+        local availW = reaper.ImGui_GetContentRegionAvail(ctx)
+        if availW > (targetW + rightMargin) then
+          reaper.ImGui_Dummy(ctx, availW - targetW - rightMargin, 1)
+          reaper.ImGui_SameLine(ctx, 0, 0)
+        end
+        reaper.ImGui_Image(ctx, logoImg, targetW, targetH)
+      end
+    end
+
     reaper.ImGui_Spacing(ctx)
 
     -- ACTION BUTTONS
@@ -768,9 +808,9 @@ local function loop()
     -- COMPLETE MARKER TABLE (# Tracks + @ Album Marker Row)
     reaper.ImGui_SeparatorText(ctx, "All DDP Markers (# Tracks & @ Album End)")
 
-    -- Dynamic height leaving 48px at bottom for the WRITE button bar
+    -- Dynamic height leaving 54px at bottom for the WRITE button bar + trademark line
     local _, availH = reaper.ImGui_GetContentRegionAvail(ctx)
-    local tableHeight = math.max(180, availH - 48)
+    local tableHeight = math.max(180, availH - 54)
 
     local tableFlags = reaper.ImGui_TableFlags_Borders()
                      | reaper.ImGui_TableFlags_RowBg()
@@ -981,12 +1021,13 @@ local function loop()
 
     reaper.ImGui_Spacing(ctx)
 
-    -- WRITE BUTTON, CD-TEXT BYTE METER & STATUS BAR
-    if reaper.ImGui_Button(ctx, "WRITE MARKERS TO TIMELINE", 240, 32) then
+    -- WRITE BUTTON, CD-TEXT BYTE METER, STATUS BAR & TRADEMARK NOTICE
+    if reaper.ImGui_Button(ctx, "WRITE MARKERS TO TIMELINE", 240, 38) then
       writeMarkersToTimeline()
     end
 
     reaper.ImGui_SameLine(ctx)
+    reaper.ImGui_BeginGroup(ctx)
     local estBytes, rawChars = estimateCDTextBytes()
     local byteText = string.format("CD-Text Size: %d / %d bytes (%d chars)", estBytes, CD_TEXT_HARD_LIMIT, rawChars)
     if estBytes > CD_TEXT_HARD_LIMIT then
@@ -1006,6 +1047,10 @@ local function loop()
     else
       reaper.ImGui_TextDisabled(ctx, statusMessage)
     end
+
+    -- Second line directly underneath "CD-Text Size:" in the same disabled text color
+    reaper.ImGui_TextDisabled(ctx, "DDP® is a registered trademark of Doug Carson & Associates, Inc.")
+    reaper.ImGui_EndGroup(ctx)
 
     reaper.ImGui_End(ctx)
   end
