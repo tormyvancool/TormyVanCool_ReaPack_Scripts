@@ -1,5 +1,5 @@
 -- DDP Marker Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.5)
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.6.1)
 -- Features:
 --   1. Built-in Undo/Redo Stack (CTRL+Z / CTRL+Y) + Automatic REAPER Timeline Undo Sync
 --   2. Real-Time Timeline Sync (Automatically reflects markers deleted, moved, or edited on REAPER's timeline)
@@ -14,6 +14,12 @@
 --  11. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
 --  12. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
 --  13. Brand Text Block (Arial): "DDP" / "Master Generator" / "by Tormy Van Cool" drawn as live vector text
+--  14. Album (@) marker can be removed (X button) / re-added, and follows deletions made on REAPER's timeline
+--  15. Marker numbers follow the ruler order: Index 0 (!) of track 1 = 1, songs (#) = 2.., Album (@) = last (the app shows the same numbers)
+--  18. Track 1's Index 0 (!) marker (always marker 1, at 0:00) is listed in the table as its own row
+--  19. UPC/EAN exists only on the Album (@), in its header field (one UPC/EAN per disc, as in Red Book / CD-Text); tracks carry the ISRC
+--  16. Track 1 always gets its Index 0 / pre-gap (!) marker at 0:00; (!) markers for tracks 2+ are optional (checkbox, OFF by default)
+--  17. Deleting a track or the @ album in the window also removes its marker(s) from the REAPER timeline immediately
 
 -- Dependency Check: ReaImGui
 if not reaper.ImGui_CreateContext then
@@ -34,7 +40,7 @@ if not reaper.ImGui_CreateContext then
   return
 end
 
-local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool')
+local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool - v1.6.1')
 
 -- Load Custom Assets from Dedicated Subfolder
 local scriptPath = ({reaper.get_action_context()})[2]:match("^(.*[/\\])") or ""
@@ -98,18 +104,18 @@ local function drawBrandText()
 
   -- "DDP"
   pushFont(fontDDP, BRAND_PX_DDP)
-  reaper.ImGui_DrawList_AddText(dl, x0, y0 + 20, COL_DDP, "DDP")
+  reaper.ImGui_DrawList_AddText(dl, x0+100, y0 + 20, COL_DDP, "DDP")
   reaper.ImGui_PopFont(ctx)
 
   -- "Master Generator" (indented, as in your layout)
   local xSub = x0 + 50
   pushFont(fontMaster, BRAND_PX_MASTER)
-  reaper.ImGui_DrawList_AddText(dl, xSub, y0 + 86, COL_MASTER, "Master Generator")
+  reaper.ImGui_DrawList_AddText(dl, xSub+100, y0 + 86, COL_MASTER, "Master Generator")
   reaper.ImGui_PopFont(ctx)
 
   -- "by Tormy Van Cool"
   pushFont(fontBy, BRAND_PX_BY)
-  reaper.ImGui_DrawList_AddText(dl, xSub, y0 + 106, COL_BY, "by Tormy Van Cool")
+  reaper.ImGui_DrawList_AddText(dl, xSub+100, y0 + 106, COL_BY, "by Tormy Van Cool")
   reaper.ImGui_PopFont(ctx)
 end
 
@@ -366,13 +372,16 @@ local albumData = {
   IDENTIFICATION = "",
   EAN = "",
   GENRE = "",
-  LANGUAGE = "English"
+  LANGUAGE = "English",
+  enabled = true,  -- false = no @ marker will be written (and the table row is hidden)
+  written = false  -- true = an @ marker currently exists on the timeline
 }
 
 local tracks = {}
 local selectedMarker = nil -- track index (1..N) or "ALBUM"
 local seekPlayEnabled = false
 local autoSanitizeCDText = true
+local writePregapMarkers = false -- false = no '!' before tracks 2+ (track 1 always gets its '!' at 0:00)
 local statusMessage = "Ready."
 local statusIsWarning = false
 
@@ -383,6 +392,19 @@ local isWritingMarkers = false
 local undoStack = {}
 local redoStack = {}
 local MAX_UNDO_HISTORY = 50
+local reconcileWrittenFlags -- defined below (needs the timeline helpers)
+
+-- REAPER marker number of track i: track 1's Index 0 (!) is marker 1, so the first song is 2, and so on
+-- (each optional (!) before tracks 2+ also takes a number)
+local function trackMarkerNumber(i)
+  local n = 1 + i
+  if writePregapMarkers then
+    for j = 2, i do
+      if tracks[j] and tracks[j].pregap and tracks[j].pregap > 0 then n = n + 1 end
+    end
+  end
+  return n
+end
 
 -- Deep copy helper for Undo/Redo snapshots
 local function deepCopyTable(orig)
@@ -429,6 +451,7 @@ local function performUndo()
   selectedMarker = snap.selectedMarker
   statusIsWarning = false
   statusMessage = "Undid: " .. snap.label
+  reconcileWrittenFlags()
 end
 
 -- Re-apply state from Redo stack (CTRL+Y / CTRL+SHIFT+Z)
@@ -451,6 +474,7 @@ local function performRedo()
   selectedMarker = snap.selectedMarker
   statusIsWarning = false
   statusMessage = "Redid action."
+  reconcileWrittenFlags()
 end
 
 -- UTF-8 to Safe ASCII / CD-Text Sanitizer
@@ -484,10 +508,12 @@ local function estimateCDTextBytes()
   local textBytes = 0
 
   local cdTextFields = { "TITLE", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER", "MESSAGE", "IDENTIFICATION", "GENRE" }
-  for _, k in ipairs(cdTextFields) do
-    local v = albumData[k]
-    if v and v ~= "" then
-      textBytes = textBytes + #v + 1
+  if albumData.enabled then
+    for _, k in ipairs(cdTextFields) do
+      local v = albumData[k]
+      if v and v ~= "" then
+        textBytes = textBytes + #v + 1
+      end
     end
   end
 
@@ -530,8 +556,10 @@ end
 
 -- Get position (in seconds) of currently selected marker
 local function getSelectedMarkerPos()
-  if selectedMarker == "ALBUM" then
+  if selectedMarker == "ALBUM" and albumData.enabled then
     return getEffectiveAlbumPos()
+  elseif selectedMarker == "INDEX0" then
+    return 0.0
   elseif type(selectedMarker) == "number" and tracks[selectedMarker] then
     return tracks[selectedMarker].pos
   elseif #tracks > 0 then
@@ -582,7 +610,14 @@ local function togglePlayStopFromSelectedMarker()
   reaper.SetEditCurPos(pos, true, true)
   reaper.OnPlayButton()
 
-  local labelText = (selectedMarker == "ALBUM") and "@ ALBUM" or string.format("#%02d", selectedMarker)
+  local labelText
+  if selectedMarker == "ALBUM" then
+    labelText = "@ ALBUM"
+  elseif selectedMarker == "INDEX0" then
+    labelText = "! INDEX 0"
+  else
+    labelText = string.format("#%02d", trackMarkerNumber(selectedMarker))
+  end
   statusIsWarning = false
   statusMessage = string.format("Playing from %s [%s]", labelText, formatCDTime(pos))
 end
@@ -631,7 +666,7 @@ end
 -- Build a lightweight fingerprint of all DDP markers (@, #, !) currently on the timeline
 local function getTimelineDDPSnapshot()
   local parts = {}
-  local _, numMarkers, _ = reaper.CountProjectMarkers(0)
+  local numMarkers = reaper.CountProjectMarkers(0) -- total markers + regions (enumeration count)
   for i = 0, numMarkers - 1 do
     local retval, isrgn, pos, _, name, idxNum = reaper.EnumProjectMarkers(i)
     if retval > 0 and not isrgn then
@@ -644,6 +679,101 @@ local function getTimelineDDPSnapshot()
   return table.concat(parts, ";")
 end
 
+-- ===== Direct timeline helpers (used when deleting from the window) =====
+-- All DDP markers (@, #, !) currently on the timeline, sorted by position
+local function collectTimelineDDPMarkers()
+  local list = {}
+  local total = reaper.CountProjectMarkers(0)
+  for i = 0, total - 1 do
+    local retval, isrgn, pos, rgnend, name, num, color = reaper.EnumProjectMarkers3(0, i)
+    if retval > 0 and not isrgn then
+      local prefix = name:sub(1, 1)
+      if prefix == "@" or prefix == "#" or prefix == "!" then
+        table.insert(list, { enumIdx = i, prefix = prefix, pos = pos, rgnend = rgnend, name = name, num = num, color = color })
+      end
+    end
+  end
+  local order = { ["!"] = 1, ["#"] = 2, ["@"] = 3 }
+  table.sort(list, function(a, b)
+    if math.abs(a.pos - b.pos) > 0.0001 then return a.pos < b.pos end
+    return order[a.prefix] < order[b.prefix]
+  end)
+  return list
+end
+
+-- Re-apply the numbering scheme on the timeline: all DDP markers numbered 1, 2, 3... in ruler order
+-- (track 1's Index 0 "!" at 0:00 = 1, songs follow, the @ album at the end is last)
+local function renumberTimelineDDPMarkers()
+  local list = collectTimelineDDPMarkers()
+  for n, m in ipairs(list) do
+    if n ~= m.num then
+      reaper.SetProjectMarkerByIndex(0, m.enumIdx, false, m.pos, m.rgnend, n, m.name, m.color)
+    end
+  end
+end
+
+local function deleteTimelineMarkersByEnumIndex(indices, undoLabel)
+  isWritingMarkers = true
+  reaper.Undo_BeginBlock()
+  table.sort(indices, function(a, b) return a > b end)
+  for _, idx in ipairs(indices) do
+    reaper.DeleteProjectMarkerByIndex(0, idx)
+  end
+  renumberTimelineDDPMarkers()
+  reaper.Undo_EndBlock(undoLabel, -1)
+  reaper.UpdateTimeline()
+  lastDDPSnapshot = getTimelineDDPSnapshot()
+  lastProjectChangeCount = reaper.GetProjectStateChangeCount(0)
+  isWritingMarkers = false
+end
+
+-- Remove a track's # marker (and the ! marker right before it) from the timeline now
+local function removeTrackMarkersFromTimeline(t)
+  local list = collectTimelineDDPMarkers()
+  local toDelete = {}
+  for j, m in ipairs(list) do
+    if m.prefix == "#" and math.abs(m.pos - t.pos) < 0.002 then
+      table.insert(toDelete, m.enumIdx)
+      local prev = list[j - 1]
+      if prev and prev.prefix == "!" then table.insert(toDelete, prev.enumIdx) end
+      break
+    end
+  end
+  if #toDelete == 0 then return false end
+  deleteTimelineMarkersByEnumIndex(toDelete, "Remove DDP track marker")
+  return true
+end
+
+-- Remove the @ album marker from the timeline now
+local function removeAlbumMarkerFromTimeline()
+  local toDelete = {}
+  for _, m in ipairs(collectTimelineDDPMarkers()) do
+    if m.prefix == "@" then table.insert(toDelete, m.enumIdx) end
+  end
+  if #toDelete == 0 then return false end
+  deleteTimelineMarkersByEnumIndex(toDelete, "Remove DDP album marker")
+  return true
+end
+
+-- After an in-window Undo/Redo: flag items as "on timeline" only if their marker really exists there
+reconcileWrittenFlags = function()
+  local list = collectTimelineDDPMarkers()
+  local hasAlbum = false
+  for _, m in ipairs(list) do
+    if m.prefix == "@" then hasAlbum = true end
+  end
+  albumData.written = hasAlbum
+  for _, t in ipairs(tracks) do
+    if t.writtenToTimeline then
+      local found = false
+      for _, m in ipairs(list) do
+        if m.prefix == "#" and math.abs(m.pos - t.pos) < 0.002 then found = true break end
+      end
+      t.writtenToTimeline = found
+    end
+  end
+end
+
 -- Load existing DDP markers from project (if any)
 local function loadFromProject(isAutoSync)
   if not isAutoSync and (#tracks > 0 or #undoStack > 0) then
@@ -653,7 +783,7 @@ local function loadFromProject(isAutoSync)
   local prevSelected = selectedMarker
   local rawMarkers = {}
   local hasAlbumMarkerOnTimeline = false
-  local _, numMarkers, _ = reaper.CountProjectMarkers(0)
+  local numMarkers = reaper.CountProjectMarkers(0) -- total markers + regions (enumeration count)
   
   for i = 0, numMarkers - 1 do
     local retval, isrgn, pos, _, name, _ = reaper.EnumProjectMarkers(i)
@@ -670,11 +800,34 @@ local function loadFromProject(isAutoSync)
     end
   end
 
-  if not hasAlbumMarkerOnTimeline then
+  if hasAlbumMarkerOnTimeline then
+    albumData.enabled = true
+    albumData.written = true
+  else
     albumData.pos = nil
+    if isAutoSync then
+      -- The @ marker was on the timeline and has been deleted/undone there -> drop it from the window too
+      if albumData.written then
+        albumData.enabled = false
+        albumData.written = false
+      end
+    else
+      -- Manual reload: a project with no DDP markers at all starts with a fresh @ row; otherwise follow the timeline
+      albumData.enabled = (#rawMarkers == 0)
+      albumData.written = false
+    end
   end
 
   table.sort(rawMarkers, function(a, b) return a.pos < b.pos end)
+
+  -- On (re)load follow the project: pre-gap (!) markers present -> keep writing them, otherwise stay off
+  if not isAutoSync then
+    local bangCount = 0
+    for _, m in ipairs(rawMarkers) do
+      if m.prefix == "!" then bangCount = bangCount + 1 end
+    end
+    writePregapMarkers = (bangCount > 1) -- the first '!' is track 1's mandatory one
+  end
 
   local timelineTracks = {}
   local pendingIndex0Pos = nil
@@ -714,7 +867,7 @@ local function loadFromProject(isAutoSync)
 
   -- Keep selection valid after reload/deletion
   if #tracks == 0 then
-    selectedMarker = "ALBUM"
+    selectedMarker = albumData.enabled and "ALBUM" or nil
   elseif type(prevSelected) == "number" then
     selectedMarker = math.min(prevSelected, #tracks)
   elseif prevSelected == nil then
@@ -781,14 +934,12 @@ local function writeMarkersToTimeline()
   -- Sort tracks chronologically
   table.sort(tracks, function(a, b) return a.pos < b.pos end)
 
-  -- Enforce Track 1 Red Book rules
-  if tracks[1].pregap < MIN_FIRST_PREGAP then
-    tracks[1].pregap = MIN_FIRST_PREGAP
-  end
+  -- Enforce Track 1 Red Book rules: its pre-gap (!) marker always sits at 0:00 and Index 1 starts at >= 2 s
   tracks[1].pos = snapToCDFrame(tracks[1].pos)
   if tracks[1].pos < MIN_FIRST_PREGAP then
     tracks[1].pos = MIN_FIRST_PREGAP
   end
+  tracks[1].pregap = tracks[1].pos
 
   -- Check minimum 4-second track length between consecutive tracks
   for i = 2, #tracks do
@@ -804,42 +955,46 @@ local function writeMarkersToTimeline()
   reaper.Undo_BeginBlock()
 
   -- 1. Delete existing DDP markers (@, #, !) in reverse order
-  local _, numMarkers, _ = reaper.CountProjectMarkers(0)
+  -- (deleted by enumeration index so other, non-DDP markers that share a number are never touched)
+  local numMarkers = reaper.CountProjectMarkers(0)
   for i = numMarkers - 1, 0, -1 do
-    local retval, isrgn, _, _, name, markrgnindexnumber = reaper.EnumProjectMarkers(i)
+    local retval, isrgn, _, _, name, _ = reaper.EnumProjectMarkers(i)
     if retval > 0 and not isrgn then
       local prefix = name:sub(1, 1)
       if prefix == "@" or prefix == "#" or prefix == "!" then
-        reaper.DeleteProjectMarker(0, markrgnindexnumber, false)
+        reaper.DeleteProjectMarkerByIndex(0, i)
       end
     end
   end
 
   -- 2. Insert Tracks (#) and Pre-gap (!) markers
   local trackKeys = {
-    "ISRC", "EAN", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER",
+    "ISRC", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER",
     "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE"
   }
   local warnings = {}
+  -- Explicit marker numbers in ruler order: Index 0 (!) of track 1 = 1, then the songs (#) (plus the optional
+  -- (!) of tracks 2+), and the Album (@) as the very last marker
+  local markerNum = 0
+  local function nextNum()
+    markerNum = markerNum + 1
+    return markerNum
+  end
 
   for idx, t in ipairs(tracks) do
     local index1Pos = snapToCDFrame(t.pos)
 
     if idx == 1 then
-      local pregapPos = snapToCDFrame(math.max(0.0, index1Pos - t.pregap))
-      if (index1Pos - pregapPos) < MIN_FIRST_PREGAP then
-        pregapPos = 0.0
-        index1Pos = math.max(index1Pos, MIN_FIRST_PREGAP)
-      end
-      reaper.AddProjectMarker2(0, false, pregapPos, 0, "!", -1, 0)
-    else
+      -- Track 1: mandatory Index 0 / pre-gap (!) marker at the very beginning of the project
+      reaper.AddProjectMarker2(0, false, 0.0, 0, "!", nextNum(), 0)
+    elseif writePregapMarkers then
       if t.pregap and t.pregap > 0 then
         local pregapPos = snapToCDFrame(index1Pos - t.pregap)
         if pregapPos >= index1Pos then
           pregapPos = index1Pos - (1.0 / 75.0)
         end
         if pregapPos > tracks[idx - 1].pos then
-          reaper.AddProjectMarker2(0, false, pregapPos, 0, "!", -1, 0)
+          reaper.AddProjectMarker2(0, false, pregapPos, 0, "!", nextNum(), 0)
         else
           table.insert(warnings, string.format("Trk %02d pre-gap clamped (overlapped Trk %02d)", idx, idx - 1))
         end
@@ -847,11 +1002,12 @@ local function writeMarkersToTimeline()
     end
 
     local trkStr = buildMarkerString("#", t, trackKeys)
-    reaper.AddProjectMarker2(0, false, index1Pos, 0, trkStr, -1, 0)
+    reaper.AddProjectMarker2(0, false, index1Pos, 0, trkStr, nextNum(), 0)
     t.writtenToTimeline = true
   end
 
   -- 3. Insert Album (@) marker at effective end position
+  if albumData.enabled then
   local albumPos = getEffectiveAlbumPos()
   albumData.pos = albumPos
   
@@ -860,7 +1016,12 @@ local function writeMarkersToTimeline()
     "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE"
   }
   local albumStr = buildMarkerString("@", albumData, albumKeys)
-  reaper.AddProjectMarker2(0, false, albumPos, 0, albumStr, -1, 0)
+  reaper.AddProjectMarker2(0, false, albumPos, 0, albumStr, nextNum(), 0)
+  albumData.written = true
+  else
+    albumData.pos = nil
+    albumData.written = false
+  end
 
   reaper.Undo_EndBlock("Write DDP Markers", -1)
   reaper.UpdateTimeline()
@@ -875,7 +1036,8 @@ local function writeMarkersToTimeline()
     statusMessage = "Written with note: " .. table.concat(warnings, "; ")
   else
     statusIsWarning = false
-    statusMessage = string.format("Success: Wrote Red Book compliant Album (@) + %d Tracks (#)!", #tracks)
+    statusMessage = string.format("Success: Wrote Red Book compliant %s%d Tracks (#)!",
+      albumData.enabled and "Album (@) + " or "", #tracks)
   end
 end
 
@@ -976,13 +1138,18 @@ local function loop()
   -- Automatically detect if user deleted, moved, or edited DDP markers directly on REAPER's timeline
   checkTimelineSync()
 
-  -- Widescreen 1760x700 default size matching full 15-column spread
+  -- The @ row may be gone (removed here or on the timeline): never keep it selected
+  if selectedMarker == "ALBUM" and not albumData.enabled then
+    selectedMarker = (#tracks > 0) and 1 or nil
+  end
+
+  -- Widescreen 1760x700 default size matching full 14-column spread
   reaper.ImGui_SetNextWindowSize(ctx, 1760, 700, reaper.ImGui_Cond_FirstUseEver())
   
   -- Apply slightly rounded corners to all buttons & frames
   reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameRounding(), 5.0)
 
-  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool', true)
+  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool - v1.6.1', true)
 
   if visible then
     -- Handle CTRL+Z (Undo) and CTRL+Y / CTRL+SHIFT+Z (Redo) when window is focused and not typing inside a text box
@@ -1043,6 +1210,8 @@ local function loop()
     albumData.LANGUAGE = renderLanguageWidget("AlbumHeader", albumData.LANGUAGE, 204, "Language  ")
     reaper.ImGui_SameLine(ctx)
     _, autoSanitizeCDText = reaper.ImGui_Checkbox(ctx, "CD-Text ASCII Safe Filter", autoSanitizeCDText)
+    reaper.ImGui_SameLine(ctx)
+    _, writePregapMarkers = reaper.ImGui_Checkbox(ctx, "Pre-gap (!) for tracks 2+", writePregapMarkers)
 
     reaper.ImGui_PopItemWidth(ctx)
     reaper.ImGui_EndGroup(ctx)
@@ -1093,6 +1262,7 @@ local function loop()
     reaper.ImGui_SameLine(ctx)
     if reaper.ImGui_Button(ctx, "Set @ End at Edit Cursor") then
       pushUndoState("Set @ End Position")
+      albumData.enabled = true
       local cursorPos = snapToCDFrame(reaper.GetCursorPosition())
       local minPos = (#tracks > 0) and (tracks[#tracks].pos + MIN_TRACK_SECONDS) or MIN_TRACK_SECONDS
       if cursorPos < minPos then
@@ -1114,13 +1284,12 @@ local function loop()
         if albumData.SONGWRITER ~= "" then t.SONGWRITER = albumData.SONGWRITER end
         if albumData.COMPOSER ~= "" then t.COMPOSER = albumData.COMPOSER end
         if albumData.ARRANGER ~= "" then t.ARRANGER = albumData.ARRANGER end
-        if albumData.EAN ~= "" then t.EAN = albumData.EAN end
         if albumData.IDENTIFICATION ~= "" then t.IDENTIFICATION = albumData.IDENTIFICATION end
         if albumData.GENRE ~= "" then t.GENRE = albumData.GENRE end
         if albumData.LANGUAGE ~= "" then t.LANGUAGE = albumData.LANGUAGE end
       end
       statusIsWarning = false
-      statusMessage = "Copied Album credits, EAN, ID, Genre & Language to all tracks."
+      statusMessage = "Copied Album credits, ID, Genre & Language to all tracks."
     end
 
     reaper.ImGui_SameLine(ctx)
@@ -1139,7 +1308,7 @@ local function loop()
     reaper.ImGui_Spacing(ctx)
 
     -- COMPLETE MARKER TABLE (# Tracks + @ Album Marker Row)
-    reaper.ImGui_SeparatorText(ctx, "All DDP Markers (# Tracks & @ Album End — Click Any Marker to Locate)")
+    reaper.ImGui_SeparatorText(ctx, "All DDP Markers (! Index 0, # Tracks & @ Album End — Click Any Marker to Locate)")
 
     -- Dynamic height leaving 54px at bottom for the PLAY/STOP + Seek Play + WRITE button bar + trademark line
     local _, availH = reaper.ImGui_GetContentRegionAvail(ctx)
@@ -1152,7 +1321,7 @@ local function loop()
                      | reaper.ImGui_TableFlags_Resizable()
                      | reaper.ImGui_TableFlags_SizingStretchProp()
 
-    if reaper.ImGui_BeginTable(ctx, "TracksTable", 15, tableFlags, 0, tableHeight) then
+    if reaper.ImGui_BeginTable(ctx, "TracksTable", 14, tableFlags, 0, tableHeight) then
       reaper.ImGui_TableSetupScrollFreeze(ctx, 3, 1)
 
       -- Fixed utility columns + proportional stretch columns so the full window width is always filled cleanly
@@ -1160,7 +1329,6 @@ local function loop()
       reaper.ImGui_TableSetupColumn(ctx, "Start (CD)",     reaper.ImGui_TableColumnFlags_WidthFixed(),   74)
       reaper.ImGui_TableSetupColumn(ctx, "Pre-gap",        reaper.ImGui_TableColumnFlags_WidthFixed(),   58)
       reaper.ImGui_TableSetupColumn(ctx, "ISRC",           reaper.ImGui_TableColumnFlags_WidthStretch(), 0.90)
-      reaper.ImGui_TableSetupColumn(ctx, "UPC/EAN",        reaper.ImGui_TableColumnFlags_WidthStretch(), 0.90)
       reaper.ImGui_TableSetupColumn(ctx, "Title",          reaper.ImGui_TableColumnFlags_WidthStretch(), 1.35)
       reaper.ImGui_TableSetupColumn(ctx, "Performer",      reaper.ImGui_TableColumnFlags_WidthStretch(), 1.15)
       reaper.ImGui_TableSetupColumn(ctx, "Songwriter",     reaper.ImGui_TableColumnFlags_WidthStretch(), 1.05)
@@ -1175,6 +1343,45 @@ local function loop()
 
       local trackToRemove = nil
 
+      -- INDEX 0 ROW (!): track 1's mandatory pre-gap marker - always marker 1, always at 0:00
+      do
+        local isIdx0Selected = (selectedMarker == "INDEX0")
+        reaper.ImGui_TableNextRow(ctx)
+        reaper.ImGui_TableSetBgColor(ctx, reaper.ImGui_TableBgTarget_RowBg0(), isIdx0Selected and 0x4D3A26FF or 0x3A2E22FF)
+        reaper.ImGui_PushID(ctx, "INDEX0_ROW")
+
+        -- 0: Marker (!) - clickable to select & locate to the very beginning
+        reaper.ImGui_TableSetColumnIndex(ctx, 0)
+        reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), 0xFF9A4DFF)
+        local idx0Label = isIdx0Selected and "> !01" or "!01"
+        if reaper.ImGui_Selectable(ctx, idx0Label .. "##sel_i0_m", isIdx0Selected) then
+          selectMarkerAndLocate("INDEX0", 0.0, "! INDEX 0")
+        end
+
+        -- 1: Start (CD) - always 00:00:00
+        reaper.ImGui_TableSetColumnIndex(ctx, 1)
+        if reaper.ImGui_Selectable(ctx, formatCDTime(0.0) .. "##sel_i0_t", isIdx0Selected) then
+          selectMarkerAndLocate("INDEX0", 0.0, "! INDEX 0")
+        end
+        reaper.ImGui_PopStyleColor(ctx)
+
+        -- 2..3: not applicable
+        reaper.ImGui_TableSetColumnIndex(ctx, 2)
+        reaper.ImGui_TextDisabled(ctx, "—")
+        reaper.ImGui_TableSetColumnIndex(ctx, 3)
+        reaper.ImGui_TextDisabled(ctx, "—")
+
+        -- 4: Description
+        reaper.ImGui_TableSetColumnIndex(ctx, 4)
+        reaper.ImGui_TextDisabled(ctx, "INDEX 0 (pre-gap of Track 01)")
+
+        -- 13: Locked (written automatically with the first track)
+        reaper.ImGui_TableSetColumnIndex(ctx, 13)
+        reaper.ImGui_TextDisabled(ctx, "•")
+
+        reaper.ImGui_PopID(ctx)
+      end
+
       -- TRACK ROWS (#01 .. #N)
       for i, t in ipairs(tracks) do
         local isSelected = (selectedMarker == i)
@@ -1186,23 +1393,27 @@ local function loop()
 
         -- 0: Marker (#) — Clickable to select marker & locate
         reaper.ImGui_TableSetColumnIndex(ctx, 0)
-        local markerLabel = isSelected and string.format("> #%02d", i) or string.format("#%02d", i)
+        local markerLabel = isSelected and string.format("> #%02d", trackMarkerNumber(i)) or string.format("#%02d", trackMarkerNumber(i))
         if reaper.ImGui_Selectable(ctx, markerLabel .. "##sel_m", isSelected) then
-          selectMarkerAndLocate(i, t.pos, string.format("#%02d", i))
+          selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i)))
         end
 
         -- 1: Start (CD) — Also clickable to locate
         reaper.ImGui_TableSetColumnIndex(ctx, 1)
         if reaper.ImGui_Selectable(ctx, formatCDTime(t.pos) .. "##sel_t", isSelected) then
-          selectMarkerAndLocate(i, t.pos, string.format("#%02d", i))
+          selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i)))
         end
 
         -- 2: Pre-gap (!)
         reaper.ImGui_TableSetColumnIndex(ctx, 2)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
+        local pgLocked = (i == 1) or not writePregapMarkers
+        if i == 1 then t.pregap = t.pos end -- Track 1: its (!) sits at 0:00, so the pre-gap equals its start time
+        if pgLocked then reaper.ImGui_BeginDisabled(ctx) end
         local pgChanged, newPregap = reaper.ImGui_InputDouble(ctx, "##pregap", t.pregap, 0, 0, "%.1f")
+        if pgLocked then reaper.ImGui_EndDisabled(ctx) end
         if reaper.ImGui_IsItemClicked(ctx) then
-          selectMarkerAndLocate(i, t.pos, string.format("#%02d", i))
+          selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i)))
         end
         if pgChanged then
           if i == 1 then
@@ -1219,66 +1430,60 @@ local function loop()
         reaper.ImGui_TableSetColumnIndex(ctx, 3)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.ISRC = reaper.ImGui_InputText(ctx, "##isrc", t.ISRC)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 4: UPC/EAN
+        -- 4: Track Title
         reaper.ImGui_TableSetColumnIndex(ctx, 4)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
-        _, t.EAN = reaper.ImGui_InputText(ctx, "##ean", t.EAN)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        _, t.TITLE = reaper.ImGui_InputText(ctx, "##title", t.TITLE)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 5: Track Title
+        -- 5: Performer
         reaper.ImGui_TableSetColumnIndex(ctx, 5)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
-        _, t.TITLE = reaper.ImGui_InputText(ctx, "##title", t.TITLE)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        _, t.PERFORMER = reaper.ImGui_InputText(ctx, "##perf", t.PERFORMER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 6: Performer
+        -- 6: Songwriter
         reaper.ImGui_TableSetColumnIndex(ctx, 6)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
-        _, t.PERFORMER = reaper.ImGui_InputText(ctx, "##perf", t.PERFORMER)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        _, t.SONGWRITER = reaper.ImGui_InputText(ctx, "##songw", t.SONGWRITER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 7: Songwriter
+        -- 7: Composer
         reaper.ImGui_TableSetColumnIndex(ctx, 7)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
-        _, t.SONGWRITER = reaper.ImGui_InputText(ctx, "##songw", t.SONGWRITER)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        _, t.COMPOSER = reaper.ImGui_InputText(ctx, "##comp", t.COMPOSER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 8: Composer
+        -- 8: Arranger
         reaper.ImGui_TableSetColumnIndex(ctx, 8)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
-        _, t.COMPOSER = reaper.ImGui_InputText(ctx, "##comp", t.COMPOSER)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        _, t.ARRANGER = reaper.ImGui_InputText(ctx, "##arr", t.ARRANGER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 9: Arranger
+        -- 9: Message
         reaper.ImGui_TableSetColumnIndex(ctx, 9)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
-        _, t.ARRANGER = reaper.ImGui_InputText(ctx, "##arr", t.ARRANGER)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        _, t.MESSAGE = reaper.ImGui_InputText(ctx, "##msg", t.MESSAGE)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 10: Message
+        -- 10: Identification
         reaper.ImGui_TableSetColumnIndex(ctx, 10)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
-        _, t.MESSAGE = reaper.ImGui_InputText(ctx, "##msg", t.MESSAGE)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
-
-        -- 11: Identification
-        reaper.ImGui_TableSetColumnIndex(ctx, 11)
-        reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.IDENTIFICATION = reaper.ImGui_InputText(ctx, "##ident", t.IDENTIFICATION)
-        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", trackMarkerNumber(i))) end
 
-        -- 12: Genre (dynamic fill inside column)
-        reaper.ImGui_TableSetColumnIndex(ctx, 12)
+        -- 11: Genre (dynamic fill inside column)
+        reaper.ImGui_TableSetColumnIndex(ctx, 11)
         t.GENRE = renderGenreWidget("Trk_" .. i, t.GENRE, -1, "")
 
-        -- 13: Language (dynamic fill inside column)
-        reaper.ImGui_TableSetColumnIndex(ctx, 13)
+        -- 12: Language (dynamic fill inside column)
+        reaper.ImGui_TableSetColumnIndex(ctx, 12)
         t.LANGUAGE = renderLanguageWidget("Trk_" .. i, t.LANGUAGE, -1, "")
 
-        -- 14: Delete button
-        reaper.ImGui_TableSetColumnIndex(ctx, 14)
+        -- 13: Delete button
+        reaper.ImGui_TableSetColumnIndex(ctx, 13)
         if reaper.ImGui_Button(ctx, "X") then
           trackToRemove = i
         end
@@ -1286,7 +1491,8 @@ local function loop()
         reaper.ImGui_PopID(ctx)
       end
 
-      -- DEDICATED ALBUM MARKER ROW (@) AT THE BOTTOM OF THE LIST
+      -- DEDICATED ALBUM MARKER ROW (@) AT THE BOTTOM OF THE LIST (hidden when the @ marker is removed)
+      if albumData.enabled then
       local isAlbumSelected = (selectedMarker == "ALBUM")
       reaper.ImGui_TableNextRow(ctx)
       reaper.ImGui_TableSetBgColor(ctx, reaper.ImGui_TableBgTarget_RowBg0(), isAlbumSelected and 0x2E4A5EFF or 0x263849FF)
@@ -1317,71 +1523,97 @@ local function loop()
       reaper.ImGui_TableSetColumnIndex(ctx, 3)
       reaper.ImGui_TextDisabled(ctx, "—")
 
-      -- 4: UPC/EAN
+      -- 4: Album Title
       reaper.ImGui_TableSetColumnIndex(ctx, 4)
-      reaper.ImGui_SetNextItemWidth(ctx, -1)
-      _, albumData.EAN = reaper.ImGui_InputText(ctx, "##alb_ean", albumData.EAN)
-      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
-
-      -- 5: Album Title
-      reaper.ImGui_TableSetColumnIndex(ctx, 5)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.TITLE = reaper.ImGui_InputText(ctx, "##alb_title", albumData.TITLE)
       if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
-      -- 6: Performer
-      reaper.ImGui_TableSetColumnIndex(ctx, 6)
+      -- 5: Performer
+      reaper.ImGui_TableSetColumnIndex(ctx, 5)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.PERFORMER = reaper.ImGui_InputText(ctx, "##alb_perf", albumData.PERFORMER)
       if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
-      -- 7: Songwriter
-      reaper.ImGui_TableSetColumnIndex(ctx, 7)
+      -- 6: Songwriter
+      reaper.ImGui_TableSetColumnIndex(ctx, 6)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.SONGWRITER = reaper.ImGui_InputText(ctx, "##alb_songw", albumData.SONGWRITER)
       if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
-      -- 8: Composer
-      reaper.ImGui_TableSetColumnIndex(ctx, 8)
+      -- 7: Composer
+      reaper.ImGui_TableSetColumnIndex(ctx, 7)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.COMPOSER = reaper.ImGui_InputText(ctx, "##alb_comp", albumData.COMPOSER)
       if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
-      -- 9: Arranger
-      reaper.ImGui_TableSetColumnIndex(ctx, 9)
+      -- 8: Arranger
+      reaper.ImGui_TableSetColumnIndex(ctx, 8)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.ARRANGER = reaper.ImGui_InputText(ctx, "##alb_arr", albumData.ARRANGER)
       if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
-      -- 10: Message
-      reaper.ImGui_TableSetColumnIndex(ctx, 10)
+      -- 9: Message
+      reaper.ImGui_TableSetColumnIndex(ctx, 9)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.MESSAGE = reaper.ImGui_InputText(ctx, "##alb_msg", albumData.MESSAGE)
       if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
-      -- 11: Identification
-      reaper.ImGui_TableSetColumnIndex(ctx, 11)
+      -- 10: Identification
+      reaper.ImGui_TableSetColumnIndex(ctx, 10)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.IDENTIFICATION = reaper.ImGui_InputText(ctx, "##alb_ident", albumData.IDENTIFICATION)
       if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
-      -- 12: Genre (dynamic fill inside column)
-      reaper.ImGui_TableSetColumnIndex(ctx, 12)
+      -- 11: Genre (dynamic fill inside column)
+      reaper.ImGui_TableSetColumnIndex(ctx, 11)
       albumData.GENRE = renderGenreWidget("AlbumRow", albumData.GENRE, -1, "")
 
-      -- 13: Language (dynamic fill inside column)
-      reaper.ImGui_TableSetColumnIndex(ctx, 13)
+      -- 12: Language (dynamic fill inside column)
+      reaper.ImGui_TableSetColumnIndex(ctx, 12)
       albumData.LANGUAGE = renderLanguageWidget("AlbumRow", albumData.LANGUAGE, -1, "")
 
-      -- 14: Del (Locked for @)
-      reaper.ImGui_TableSetColumnIndex(ctx, 14)
-      reaper.ImGui_TextDisabled(ctx, "•")
+      -- 13: Delete the @ marker (applied on the timeline with WRITE; CTRL+Z restores)
+      reaper.ImGui_TableSetColumnIndex(ctx, 13)
+      if reaper.ImGui_Button(ctx, "X") then
+        pushUndoState("Remove @ ALBUM marker")
+        local albumRemovedOnTimeline = albumData.written and removeAlbumMarkerFromTimeline()
+        albumData.enabled = false
+        albumData.written = false
+        albumData.pos = nil
+        if selectedMarker == "ALBUM" then
+          selectedMarker = (#tracks > 0) and #tracks or nil
+        end
+        statusIsWarning = false
+        statusMessage = "Album (@) marker removed" .. (albumRemovedOnTimeline and " from the timeline" or "") .. ". CTRL+Z restores it in the window (then WRITE to put it back)."
+      end
 
       reaper.ImGui_PopID(ctx)
+      else
+        -- Placeholder row while no @ marker exists: lets the user add it back
+        reaper.ImGui_TableNextRow(ctx)
+        reaper.ImGui_PushID(ctx, "ALBUM_ROW_OFF")
+        reaper.ImGui_TableSetColumnIndex(ctx, 0)
+        reaper.ImGui_TextDisabled(ctx, "@ ALBUM")
+        reaper.ImGui_TableSetColumnIndex(ctx, 1)
+        reaper.ImGui_TextDisabled(ctx, "none")
+        reaper.ImGui_TableSetColumnIndex(ctx, 4)
+        if reaper.ImGui_Button(ctx, "+ Add @ ALBUM marker") then
+          pushUndoState("Add @ ALBUM marker")
+          albumData.enabled = true
+          albumData.pos = nil
+          selectedMarker = "ALBUM"
+          statusIsWarning = false
+          statusMessage = "Album (@) marker added. Press WRITE to put it on the timeline."
+        end
+        reaper.ImGui_PopID(ctx)
+      end
 
       if trackToRemove then
-        local removedTitle = tracks[trackToRemove].TITLE
+        local removedTrack = tracks[trackToRemove]
+        local removedTitle = removedTrack.TITLE
         pushUndoState(string.format("Remove #%02d (%s)", trackToRemove, removedTitle))
+        local removedOnTimeline = removedTrack.writtenToTimeline and removeTrackMarkersFromTimeline(removedTrack)
         table.remove(tracks, trackToRemove)
         albumData.pos = nil
         if type(selectedMarker) == "number" then
@@ -1392,7 +1624,8 @@ local function loop()
           end
         end
         statusIsWarning = false
-        statusMessage = string.format("Removed track (%s). Press CTRL+Z or Undo to restore.", removedTitle)
+        statusMessage = string.format("Removed track (%s)%s. CTRL+Z restores it in the window (then WRITE to put it back).",
+          removedTitle, removedOnTimeline and " and its marker(s) from the timeline" or "")
       end
 
       reaper.ImGui_EndTable(ctx)
