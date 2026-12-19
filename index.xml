@@ -57,6 +57,33 @@
                 <source main="main" file="TormyVanCool_Import_Tempo_Markers.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/4a5db3a05aa5b39412d34751d1f64397aa7f8154/Markers/TormyVanCool_Import_Tempo_Markers.lua</source>
             </version>
         </reapack>
+        <reapack name="DDP Marker Editor" type="effect" desc="Editor to create the correct markers for DDP files, for REAPER.">
+            <version name="1.0" author="Tormy Van Cool" time="2026-12-19T13:54:00Z">
+                <changelog><![CDATA[
+                1.0 = First Release
+                ]]></changelog>
+
+                <!-- Editor -->
+                <source type="Markers" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2a7910386c69b76d7b4b7695c19aa338f6f000a1/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
+
+            </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b DDP Marker Editor (Tormy Van Cool)\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 DDP Marker Editor is a script for REAPER, inspired by the Conn ST-11 StroboTuner.\par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Create markers for DDP files\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Edit markers for DDP files\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Delete markers for DDP files\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Export markers to DDP file\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Import markers from DDP file\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
+            </metadata>
+        </reapack>
     </category>
     <category name="Regions">
         <reapack name="TormyVanCool_Podcasts_Songs.lua" type="script" desc="PODCASTS: PODCASTS SONGS. It adds region with songs metadata, for Podcasts and Pre-Recorded Broadcasts">
@@ -919,33 +946,6 @@
                 {\pard \ql \f0 \sa60 \li0 \fi0 Independent project.\par}
                 {\pard \ql \f0 \sa60 \li0 \fi0 Not affiliated with, endorsed by, or certified by C.G. Conn.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Conn is a trademark of its owner.\par}
-                }]]></description>
-                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
-                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
-            </metadata>
-        </reapack>
-        <reapack name="DDP Marker Editor" type="effect" desc="Editor to create the correct markers for DDP files, for REAPER.">
-            <version name="1.0" author="Tormy Van Cool" time="2026-12-19T13:54:00Z">
-                <changelog><![CDATA[
-                1.0 = First Release
-                ]]></changelog>
-
-                <!-- Editor -->
-                <source type="Markers" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2a7910386c69b76d7b4b7695c19aa338f6f000a1/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
-
-            </version>
-            <metadata>
-                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
-                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-                \widowctrl\hyphauto
-                {\pard \ql \f0 \sa60 \li0 \fi0 \b DDP Marker Editor (Tormy Van Cool)\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 DDP Marker Editor is a script for REAPER, inspired by the Conn ST-11 StroboTuner.\par}
-                {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Create markers for DDP files\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Edit markers for DDP files\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Delete markers for DDP files\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Export markers to DDP file\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Import markers from DDP file\par}
                 }]]></description>
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
