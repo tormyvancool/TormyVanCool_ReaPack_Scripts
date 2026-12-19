@@ -4,6 +4,8 @@ version:1.0
 tags:tuner analysis strobe ST11
 options:no_meter
 
+filename:0,TormyVanCool/ST-11/TVC_logo_emb.png
+filename:1,TormyVanCool/ST-11/Black_BG_Panel_2.png
 slider1:2<0,3,1{OFF,CAL,NORMAL,+2}>Function
 slider2:9<0,11,1{C,C#,D,D#,E,F,F#,G,G#,A,A#,B}>Selector (note at C index)
 slider3:5<0,10,0.01>Gain
@@ -158,6 +160,7 @@ func > 0.5 ? (
 slider7 > 0.5 ? ( spl0 = 0; spl1 = 0; );
 
 @gfx 600 440
+
 s = min(gfx_w/600, gfx_h/440); s < 0.3 ? s = 0.3;
 ox = (gfx_w - 600*s)/2; oy = (gfx_h - 440*s)/2;
 mem[900] = s; mem[901] = ox; mem[902] = oy;
@@ -220,18 +223,26 @@ mouse_wheel != 0 ? (
 lastdown = down;
 
 // ------------------------------- cabinet ----------------------------------
-gfx_set(0.03,0.03,0.035,1); gfx_rect(0,0,gfx_w,gfx_h);
-gfx_set(0.075,0.075,0.08,1); fr(0,0,600,440);
-gfx_set(0.14,0.14,0.145,1);  fr(0,0,600,3); fr(0,0,3,440);
-gfx_set(0.02,0.02,0.02,1);   fr(0,437,600,3); fr(597,0,3,440);
-gfx_set(0.12,0.12,0.125,1);  fr(8,8,584,424);
-gfx_set(0.18,0.18,0.185,1);  fr(8,8,584,1); fr(8,8,1,424);
-gfx_set(0.05,0.05,0.05,1);   fr(8,431,584,1); fr(591,8,1,424);
+// gfx_set(0.03,0.03,0.035,1); gfx_rect(0,0,gfx_w,gfx_h);
+// gfx_set(0.075,0.075,0.08,1); fr(0,0,600,440);
+// gfx_set(0.14,0.14,0.145,1);  fr(0,0,600,3); fr(0,0,3,440);
+// gfx_set(0.02,0.02,0.02,1);   fr(0,437,600,3); fr(597,0,3,440);
+// gfx_set(0.12,0.12,0.125,1);  fr(8,8,584,424);
+// gfx_set(0.18,0.18,0.185,1);  fr(8,8,584,1); fr(8,8,1,424);
+// gfx_set(0.05,0.05,0.05,1);   fr(8,431,584,1); fr(591,8,1,424);
+
+// ---- Panel: Draw BlackPanel.png stretched to window size
+gfx_getimgdim(1, img_w, img_h);
+img_w > 0 && img_h > 0 ? (
+  gfx_set(1, 1, 1, 1);
+  gfx_blit(1, 1, 0, 0, 0, img_w, img_h, 0, 0, gfx_w, gfx_h);
+);
 
 // nameplate
-gfx_set(0.93,0.9,0.78,1); txtl(404,12,"CONN",3);
-gfx_set(0.8,0.78,0.7,1);  txtl(404,44,"STROBOTUNER",2);
+gfx_set(0.93,0.9,0.78,1); txtl(404,12,"TVC",3);
+gfx_set(0.8,0.78,0.7,1);  txtl(404,44,"STROBO-TUNER",2);
 gfx_set(0.65,0.63,0.58,1); txtl(404,64,"MODEL ST-11",1);
+
 // pilot light
 gfx_set(0.02,0.02,0.02,1); ci(576,30,9,1);
 slider1 > 0.5 ? ( gfx_set(1,0.18,0.1,1); ci(576,30,6,1); gfx_set(1,0.6,0.5,1); ci(574,28,2,1); )
@@ -275,8 +286,10 @@ loop(8,
   );
   k += 1;
 );
+
 // glass highlight
 gfx_set(1,1,1,0.035); fr(24,20,360,70);
+
 // band numbers: NORMAL to the left of centre, +2 guide to the right
 k = 0;
 loop(8,
@@ -319,6 +332,7 @@ loop(4,
   i += 1;
 );
 knob(SCX,SCY,58,rho*$pi/180);
+
 // note labels printed on the knob (rotate with it)
 gfx_set(0.05,0.05,0.05,1); ci(SCX,SCY,24,1);
 i = 0;
@@ -354,6 +368,7 @@ loop(11,
 gfx_set(0.85,0.85,0.8,1);
 txtc(CCX-47,CCY+30,"-",2); txtc(CCX+47,CCY+30,"+",2);
 txtc(CCX,CCY-67,"0",4);
+
 // knob + its pointer (pointer is re-zeroable)
 knob(CCX,CCY,38,0.0001);
 pa = max(-150,min(150,(slider4-slider5)*2.7))*$pi/180;
@@ -361,6 +376,7 @@ gfx_set(1,0.45,0.1,1);
 ln(CCX,CCY,CCX+sin(pa)*50,CCY-cos(pa)*50);
 ln(CCX+1,CCY,CCX+1+sin(pa)*50,CCY-cos(pa)*50);
 ci(CCX,CCY,3,1);
+
 // pointer adjustment lug
 gfx_set(0.3,0.3,0.3,1); fr(424,410,52,16);
 gfx_set(0.7,0.7,0.66,1); ln(424,410,476,410); ln(424,410,424,426);
@@ -370,3 +386,13 @@ gfx_set(0.95,0.95,0.9,1); txtc(450,413,"POINTER 0",4);
 gfx_set(0.02,0.02,0.02,1); ci(560,246,12,1);
 gfx_set(0.55,0.55,0.53,1); ci(560,246,10,0); ci(560,246,6,0);
 gfx_set(0.85,0.85,0.8,1);  txtc(560,262,"MIC",4);
+
+// ---- Logo: top-right corner, scaled to max 80 px wide ----
+logo_ok = gfx_getimgdim(0, lw, lh);
+lw > 0 ? (
+  lsc = min(1, 80/lw);
+  gfx_set(1, 1, 1, 0.9);
+  gfx_x = 20;
+  gfx_y = 400;
+  gfx_blit(0, lsc, 0);
+);
