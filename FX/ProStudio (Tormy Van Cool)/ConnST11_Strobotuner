@@ -1,0 +1,372 @@
+desc:Conn Strobotuner ST-11 (emulation - independent project) - Tormy Van Cool
+author:TOrmy Van Cool
+version:1.0
+tags:tuner analysis strobe ST11
+options:no_meter
+
+slider1:2<0,3,1{OFF,CAL,NORMAL,+2}>Function
+slider2:9<0,11,1{C,C#,D,D#,E,F,F#,G,G#,A,A#,B}>Selector (note at C index)
+slider3:5<0,10,0.01>Gain
+slider4:0<-50,50,0.1>Cents knob
+slider5:0<-50,50,0.1>Cents pointer zero
+slider6:0<-50,50,0.1>Unit drift (cents) - vintage calibration error
+slider7:0<0,1,1{Pass through,Mute}>Output
+
+in_pin:Input L
+in_pin:Input R
+out_pin:Output L
+out_pin:Output R
+
+// ---------------------------------------------------------------------------
+// Emulation of the Conn Strobotuner ST-11 (1970s, solid state, motor-driven
+// disc seen through a window), following the owner's manual:
+//  * 8 numbered bands. Band n holds the 12 semitones of octave n
+//    (C4..B4 in band 4, middle C = C4). Disc lines: sharp = clockwise,
+//    flat = counter-clockwise, in tune = motionless.
+//  * FUNCTION: OFF / CAL / NORMAL / +2 (+2 shows band n+2 in band n).
+//  * SELECTOR knob: all 12 notes, index lines C, Bb, Eb, F for transposing.
+//  * CAL: internal reference, a band of lines must stop in band 2.
+//  * CENTS knob (+-50) with pointer that can be re-zeroed after calibrating.
+//  * GAIN: turn up until the disc lights steadily.
+// Disc = 8 concentric rings; each ring is drawn only in a semicircular slot.
+// ---------------------------------------------------------------------------
+
+@init
+// memory map
+// 0..31 I filter states  32..63 Q filter states  64..71 ref phases
+// 72..79 angle of I/Q    80..87 amplitude        88..95 brightness
+// 96..103 I out          104..111 Q out
+// 900..902 gui scale / offsets
+twopi = 2*$pi;
+lpa = 1 - exp(-twopi*12/srate);
+calph = 0; tick = 0;
+drag = 0; lastdown = 0;
+g_cx = 204; g_cy = 200;
+
+function px(x) ( mem[901] + x*mem[900]; );
+function py(y) ( mem[902] + y*mem[900]; );
+function fr(x,y,w,h) (
+  gfx_rect(mem[901]+x*mem[900], mem[902]+y*mem[900], w*mem[900], h*mem[900]);
+);
+function ln(x1,y1,x2,y2) (
+  gfx_line(mem[901]+x1*mem[900], mem[902]+y1*mem[900], mem[901]+x2*mem[900], mem[902]+y2*mem[900], 1);
+);
+function ln0(x1,y1,x2,y2) (
+  gfx_line(mem[901]+x1*mem[900], mem[902]+y1*mem[900], mem[901]+x2*mem[900], mem[902]+y2*mem[900], 0);
+);
+function ci(x,y,r,fill) (
+  gfx_circle(mem[901]+x*mem[900], mem[902]+y*mem[900], r*mem[900], fill, 1);
+);
+function tri(x1,y1,x2,y2,x3,y3) (
+  gfx_triangle(mem[901]+x1*mem[900], mem[902]+y1*mem[900],
+               mem[901]+x2*mem[900], mem[902]+y2*mem[900],
+               mem[901]+x3*mem[900], mem[902]+y3*mem[900]);
+);
+function txtc(x,y,str,f) local(tw,th) (
+  gfx_setfont(f);
+  gfx_measurestr(str,tw,th);
+  gfx_x = mem[901]+x*mem[900]-tw/2; gfx_y = mem[902]+y*mem[900];
+  gfx_drawstr(str);
+);
+function txtl(x,y,str,f) (
+  gfx_setfont(f);
+  gfx_x = mem[901]+x*mem[900]; gfx_y = mem[902]+y*mem[900];
+  gfx_drawstr(str);
+);
+function nname(i) (
+  i<0.5?"C":i<1.5?"C#":i<2.5?"D":i<3.5?"D#":i<4.5?"E":i<5.5?"F":
+  i<6.5?"F#":i<7.5?"G":i<8.5?"G#":i<9.5?"A":i<10.5?"A#":"B";
+);
+// filled annular sector, window centre (204,200), angles in radians (screen, clockwise)
+function sector(r0,r1,a0,a1) local(n,da,a,b,i) (
+  n = ceil((a1-a0)/0.15); n < 1 ? n = 1;
+  da = (a1-a0)/n; a = a0;
+  loop(n,
+    b = a + da;
+    tri(204+r0*cos(a),200+r0*sin(a), 204+r1*cos(a),200+r1*sin(a), 204+r1*cos(b),200+r1*sin(b));
+    tri(204+r0*cos(a),200+r0*sin(a), 204+r1*cos(b),200+r1*sin(b), 204+r0*cos(b),200+r0*sin(b));
+    a = b;
+  );
+);
+// a round knob: skirt, rim, face, pointer at angle rot (radians clockwise from top)
+function knob(cx,cy,r,rot) (
+  gfx_set(0.02,0.02,0.02,1); ci(cx+1.5,cy+2.5,r+2,1);
+  gfx_set(0.62,0.62,0.6,1);  ci(cx,cy,r,1);
+  gfx_set(0.85,0.85,0.82,1); ci(cx-0.5,cy-0.5,r-1,0);
+  gfx_set(0.13,0.13,0.135,1); ci(cx,cy,r-3,1);
+  gfx_set(0.2,0.2,0.205,1);  ci(cx,cy,r-6,1);
+  gfx_set(0.95,0.95,0.92,1);
+  ln(cx+sin(rot)*(r*0.35),cy-cos(rot)*(r*0.35),cx+sin(rot)*(r-4),cy-cos(rot)*(r-4));
+  ln(cx+1+sin(rot)*(r*0.35),cy-cos(rot)*(r*0.35),cx+1+sin(rot)*(r-4),cy-cos(rot)*(r-4));
+);
+function angdiff(a,b) local(d) (
+  d = a - b;
+  d > 180 ? d -= 360;
+  d < -180 ? d += 360;
+  d;
+);
+
+@block
+func = slider1;                      // 0 OFF 1 CAL 2 NORMAL 3 +2
+sel = func == 1 ? 9 : slider2;       // CAL uses its own fixed (A) count
+refc = slider4 + slider6;            // cents knob + hidden unit drift
+f1 = 440 * 2^((sel-9)/12 - 3 + refc/1200);   // frequency of the note in band 1
+func == 3 ? f1 *= 4;                 // +2: band n shows octave n+2
+fac = 8 * 10^((slider3-5)*0.5);      // gain control -> light amplifier gain
+func == 1 ? fac = 8;
+
+@sample
+func > 0.5 ? (
+  x = func == 1 ? 0.25*sin(calph) : (spl0+spl1)*0.5;
+  calph += twopi*110/srate; calph >= twopi ? calph -= twopi;
+  r = 0; fr_ = f1;
+  loop(8,
+    fr_ < 0.45*srate ? (
+      ph = mem[64+r] + twopi*fr_/srate; ph >= twopi ? ph -= twopi;
+      mem[64+r] = ph;
+      vi = x*cos(ph);
+      vq = -x*sin(ph);
+      k = 0;
+      loop(4,
+        ix = r*4+k;
+        mem[ix] += (vi - mem[ix])*lpa;       vi = mem[ix];
+        mem[32+ix] += (vq - mem[32+ix])*lpa; vq = mem[32+ix];
+        k += 1;
+      );
+      mem[96+r] = vi; mem[104+r] = vq;
+    ) : (
+      mem[96+r] = 0; mem[104+r] = 0;
+    );
+    r += 1; fr_ *= 2;
+  );
+  tick += 1;
+  tick >= 32 ? (
+    tick = 0;
+    r = 0;
+    loop(8,
+      mem[72+r] = atan2(mem[104+r], mem[96+r]);
+      amp = sqrt(mem[96+r]*mem[96+r] + mem[104+r]*mem[104+r]);
+      mem[80+r] = amp;
+      bt = min(1, amp*fac);
+      mem[88+r] += (bt - mem[88+r])*0.3;
+      r += 1;
+    );
+  );
+) : (
+  r = 0; loop(8, mem[88+r] = 0; r += 1;);
+);
+slider7 > 0.5 ? ( spl0 = 0; spl1 = 0; );
+
+@gfx 600 440
+s = min(gfx_w/600, gfx_h/440); s < 0.3 ? s = 0.3;
+ox = (gfx_w - 600*s)/2; oy = (gfx_h - 440*s)/2;
+mem[900] = s; mem[901] = ox; mem[902] = oy;
+gfx_setfont(1,"Arial",max(8,floor(11*s)),'b');
+gfx_setfont(2,"Arial",max(8,floor(15*s)),'b');
+gfx_setfont(3,"Arial",max(8,floor(26*s)),'b');
+gfx_setfont(4,"Arial",max(8,floor(10*s)),'b');
+
+// ------------------------------- mouse ------------------------------------
+mxl = (mouse_x - ox)/s; myl = (mouse_y - oy)/s;
+down = mouse_cap & 1;
+click = down && !lastdown;
+FCX = 495; FCY = 152;    // function knob
+SCX = 170; SCY = 336;    // selector knob
+GCX = 320; GCY = 345;    // gain knob
+CCX = 450; CCY = 345;    // cents knob
+dF = sqrt((mxl-FCX)*(mxl-FCX)+(myl-FCY)*(myl-FCY));
+dS = sqrt((mxl-SCX)*(mxl-SCX)+(myl-SCY)*(myl-SCY));
+dG = sqrt((mxl-GCX)*(mxl-GCX)+(myl-GCY)*(myl-GCY));
+dC = sqrt((mxl-CCX)*(mxl-CCX)+(myl-CCY)*(myl-CCY));
+click ? (
+  drag = 0;
+  dF < 62 ? drag = 1;
+  dS < 64 ? ( drag = 2; th0 = atan2(mxl-SCX, SCY-myl)*180/$pi; p0 = slider2; );
+  dG < 40 ? ( drag = 3; my0 = myl; v0 = slider3; );
+  dC < 46 ? ( drag = 4; my0 = myl; v0 = slider4; );
+  (mxl >= 424 && mxl <= 476 && myl >= 410 && myl <= 426) ? (
+    slider5 = slider4; slider_automate(slider5);
+  );
+);
+!down ? drag = 0;
+drag == 1 ? (
+  th = atan2(mxl-FCX, FCY-myl)*180/$pi;
+  // positions: OFF -120, CAL -40, NORMAL +40, +2 +120
+  nf = th < -80 ? 0 : th < 0 ? 1 : th < 80 ? 2 : 3;
+  dF > 12 && slider1 != nf ? ( slider1 = nf; slider_automate(slider1); );
+);
+drag == 2 ? (
+  th = atan2(mxl-SCX, SCY-myl)*180/$pi;
+  np = floor(p0 - angdiff(th,th0)/30 + 0.5);
+  np = np - floor(np/12)*12;
+  slider2 != np ? ( slider2 = np; slider_automate(slider2); );
+);
+drag == 3 ? (
+  nv = max(0, min(10, v0 + (my0-myl)*0.04));
+  slider3 = nv; slider_automate(slider3);
+);
+drag == 4 ? (
+  nv = max(-50, min(50, v0 + (my0-myl)*(mouse_cap&8 ? 0.02 : 0.2)));
+  slider4 = floor(nv*10+0.5)/10; slider_automate(slider4);
+);
+mouse_wheel != 0 ? (
+  wd = mouse_wheel > 0 ? 1 : -1;
+  dF < 62 ? ( slider1 = max(0, min(3, slider1 + wd)); slider_automate(slider1); )
+  : dS < 64 ? ( np = slider2 + wd; np = np - floor(np/12)*12; slider2 = np; slider_automate(slider2); )
+  : dG < 40 ? ( slider3 = max(0, min(10, slider3 + wd*0.25)); slider_automate(slider3); )
+  : dC < 46 ? ( slider4 = max(-50, min(50, slider4 + wd*0.5)); slider_automate(slider4); );
+  mouse_wheel = 0;
+);
+lastdown = down;
+
+// ------------------------------- cabinet ----------------------------------
+gfx_set(0.03,0.03,0.035,1); gfx_rect(0,0,gfx_w,gfx_h);
+gfx_set(0.075,0.075,0.08,1); fr(0,0,600,440);
+gfx_set(0.14,0.14,0.145,1);  fr(0,0,600,3); fr(0,0,3,440);
+gfx_set(0.02,0.02,0.02,1);   fr(0,437,600,3); fr(597,0,3,440);
+gfx_set(0.12,0.12,0.125,1);  fr(8,8,584,424);
+gfx_set(0.18,0.18,0.185,1);  fr(8,8,584,1); fr(8,8,1,424);
+gfx_set(0.05,0.05,0.05,1);   fr(8,431,584,1); fr(591,8,1,424);
+
+// nameplate
+gfx_set(0.93,0.9,0.78,1); txtl(404,12,"CONN",3);
+gfx_set(0.8,0.78,0.7,1);  txtl(404,44,"STROBOTUNER",2);
+gfx_set(0.65,0.63,0.58,1); txtl(404,64,"MODEL ST-11",1);
+// pilot light
+gfx_set(0.02,0.02,0.02,1); ci(576,30,9,1);
+slider1 > 0.5 ? ( gfx_set(1,0.18,0.1,1); ci(576,30,6,1); gfx_set(1,0.6,0.5,1); ci(574,28,2,1); )
+              : ( gfx_set(0.28,0.05,0.04,1); ci(576,30,6,1); );
+gfx_set(0.7,0.7,0.65,1); txtc(576,42,"PILOT",4);
+
+// ----------------------------- indicator window ---------------------------
+gfx_set(0.55,0.55,0.53,1); fr(18,14,372,226);
+gfx_set(0.8,0.8,0.78,1);   fr(18,14,372,1); fr(18,14,1,226);
+gfx_set(0.25,0.25,0.25,1); fr(18,239,372,1); fr(389,14,1,226);
+gfx_set(0.01,0.01,0.012,1); fr(24,20,360,214);
+
+running = slider1 > 0.5;
+k = 0;
+loop(8,
+  rc = 34 + k*15.5; r0 = rc - 6; r1 = rc + 6;
+  Nl = 4 * 2^k; pitch = twopi/Nl;
+  b = mem[88+k];
+  idle = running ? 0.11 : 0;
+  lvl = idle + (1-idle)*b;
+  // idle glow of the whole slot
+  running ? ( gfx_set(0.11,0.05,0.012,1); sector(r0,r1,$pi,twopi); );
+  // lines (only once there is something to show)
+  b > 0.04 ? (
+    p = mem[72+k]/twopi;
+    j = -1;
+    loop(Nl/2 + 3,
+      a0 = $pi + (j+p)*pitch;
+      a1 = a0 + pitch*0.5;
+      lo = max(a0,$pi); hi = min(a1,twopi);
+      hi > lo ? (
+        gfx_set(1.0*lvl, 0.5*lvl, 0.12*lvl, 1);
+        k < 6 ? sector(r0,r1,lo,hi) : (
+          ac = (lo+hi)*0.5;
+          ln0(204+r0*cos(ac),200+r0*sin(ac),204+r1*cos(ac),200+r1*sin(ac));
+          k == 6 ? ln0(204+r0*cos(ac)+1,200+r0*sin(ac),204+r1*cos(ac)+1,200+r1*sin(ac));
+        );
+      );
+      j += 1;
+    );
+  );
+  k += 1;
+);
+// glass highlight
+gfx_set(1,1,1,0.035); fr(24,20,360,70);
+// band numbers: NORMAL to the left of centre, +2 guide to the right
+k = 0;
+loop(8,
+  rc = 34 + k*15.5;
+  slider1 < 2.5 ? gfx_set(0.95,0.85,0.65,1) : gfx_set(0.45,0.4,0.3,1);
+  txtc(204-rc, 205, sprintf(#nb,"%d",k+1), 1);
+  slider1 > 2.5 ? gfx_set(0.6,0.85,1,1) : gfx_set(0.3,0.4,0.5,1);
+  txtc(204+rc, 205, sprintf(#nb,"%d",k+3), 1);
+  k += 1;
+);
+gfx_set(0.95,0.85,0.65,1); txtc(120,220,"NORMAL",4);
+gfx_set(0.6,0.85,1,1);     txtc(288,220,"+2",4);
+gfx_set(0.35,0.35,0.35,1); ln(204-155,200,204+155,200);
+
+// ------------------------------ function knob -----------------------------
+gfx_set(0.85,0.85,0.8,1); txtc(FCX,212,"FUNCTION",2);
+fpos = slider1 == 0 ? -120 : slider1 == 1 ? -40 : slider1 == 2 ? 40 : 120;
+i = 0;
+loop(4,
+  a = (i==0?-120:i==1?-40:i==2?40:120)*$pi/180;
+  slider1 == i ? gfx_set(1,0.8,0.4,1) : gfx_set(0.85,0.85,0.8,1);
+  ln(FCX+sin(a)*44,FCY-cos(a)*44,FCX+sin(a)*50,FCY-cos(a)*50);
+  txtc(FCX+sin(a)*64, FCY-cos(a)*64-6, i==0?"OFF":i==1?"CAL":i==2?"NORMAL":"+2", 1);
+  i += 1;
+);
+knob(FCX,FCY,36,fpos*$pi/180);
+
+// ------------------------------ selector knob -----------------------------
+gfx_set(0.9,0.9,0.85,1); txtc(62,248,"SELECTOR",2);
+rho = -slider2*30;
+// fixed index lines (C, Bb, Eb, F)
+i = 0;
+loop(4,
+  si = i==0?0:i==1?10:i==2?3:5;
+  a = (-30*si)*$pi/180;
+  gfx_set(0.95,0.8,0.4,1);
+  ln(SCX+sin(a)*66,SCY-cos(a)*66,SCX+sin(a)*76,SCY-cos(a)*76);
+  ln(SCX+1+sin(a)*66,SCY-cos(a)*66,SCX+1+sin(a)*76,SCY-cos(a)*76);
+  txtc(SCX+sin(a)*88, SCY-cos(a)*88-5, i==0?"C":i==1?"Bb":i==2?"Eb":"F", 1);
+  i += 1;
+);
+knob(SCX,SCY,58,rho*$pi/180);
+// note labels printed on the knob (rotate with it)
+gfx_set(0.05,0.05,0.05,1); ci(SCX,SCY,24,1);
+i = 0;
+loop(12,
+  a = (i*30 + rho)*$pi/180;
+  abs(angdiff(i*30+rho,0)) < 1 ? gfx_set(1,0.85,0.45,1) : gfx_set(0.93,0.93,0.9,1);
+  txtc(SCX+sin(a)*41, SCY-cos(a)*41-5, nname(i), 1);
+  i += 1;
+);
+gfx_set(0.95,0.8,0.4,1); ci(SCX,SCY-52,2,1);
+
+// ------------------------------- gain knob --------------------------------
+gfx_set(0.9,0.9,0.85,1); txtc(GCX,390,"GAIN",2);
+i = 0;
+loop(11,
+  a = (-135 + i*27)*$pi/180;
+  gfx_set(0.85,0.85,0.8,1);
+  ln(GCX+sin(a)*40,GCY-cos(a)*40,GCX+sin(a)*45,GCY-cos(a)*45);
+  txtc(GCX+sin(a)*55, GCY-cos(a)*55-5, sprintf(#gn,"%d",i), 4);
+  i += 1;
+);
+knob(GCX,GCY,33,(-135 + slider3*27)*$pi/180);
+
+// ------------------------------- cents knob -------------------------------
+gfx_set(0.9,0.9,0.85,1); txtc(CCX,390,"CENTS",2);
+i = -5;
+loop(11,
+  a = (i*27)*$pi/180;
+  gfx_set(0.85,0.85,0.8,1);
+  ln(CCX+sin(a)*43,CCY-cos(a)*43,CCX+sin(a)*(i==0?52:48),CCY-cos(a)*(i==0?52:48));
+  i += 1;
+);
+gfx_set(0.85,0.85,0.8,1);
+txtc(CCX-47,CCY+30,"-",2); txtc(CCX+47,CCY+30,"+",2);
+txtc(CCX,CCY-67,"0",4);
+// knob + its pointer (pointer is re-zeroable)
+knob(CCX,CCY,38,0.0001);
+pa = max(-150,min(150,(slider4-slider5)*2.7))*$pi/180;
+gfx_set(1,0.45,0.1,1);
+ln(CCX,CCY,CCX+sin(pa)*50,CCY-cos(pa)*50);
+ln(CCX+1,CCY,CCX+1+sin(pa)*50,CCY-cos(pa)*50);
+ci(CCX,CCY,3,1);
+// pointer adjustment lug
+gfx_set(0.3,0.3,0.3,1); fr(424,410,52,16);
+gfx_set(0.7,0.7,0.66,1); ln(424,410,476,410); ln(424,410,424,426);
+gfx_set(0.95,0.95,0.9,1); txtc(450,413,"POINTER 0",4);
+
+// ------------------------------- microphone jack --------------------------
+gfx_set(0.02,0.02,0.02,1); ci(560,246,12,1);
+gfx_set(0.55,0.55,0.53,1); ci(560,246,10,0); ci(560,246,6,0);
+gfx_set(0.85,0.85,0.8,1);  txtc(560,262,"MIC",4);
