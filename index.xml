@@ -82,16 +82,17 @@
                 <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
                 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
                 \widowctrl\hyphauto
-                {\pard \ql \f0 \sa60 \li0 \fi0 \b DDP Marker Editor (Tormy Van Cool)\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 DDP Marker Editor is a ReaImGui-based tool for REAPER to create, edit, and validate Red Book compliant CD-Text and DDP\'ae markers.\par}
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b DDP Reader & Converter (Tormy Van Cool)\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 DDP Reader & Converter is a ReaImGui-based tool for REAPER to inspect, verify, and convert Red Book compliant DDP\'ae masters.\par}
                 {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Create and edit Red Book compliant DDP\'ae markers (@, #, !)\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Import track markers directly from selected media items or edit cursor\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Full CD-Text metadata support (ISRC, UPC/EAN, Credits, Genre, Language)\par}
-                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Automatic ASCII-safe filtering and live CD-Text byte counter\par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Reload and update existing DDP\'ae markers from the project timeline\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Automatic DDP\'ae folder and audio stream detection from REAPER render settings\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Verify MD5 checksums against CHECKSUM.MD5\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Generate and print styled Red Book PQ Sheets (HTML) with CD-Text metadata\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Convert DDP\'ae audio streams to a single WAV + CUE sheet\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Extract separate WAV tracks (with or without pre-gap pauses)\par}
                 {\pard \ql \f0 \sa60 \li0 \fi0 \i DDP\'ae is a registered trademark of Doug Carson & Associates, Inc.\i0\par}
                 }]]></description>
+
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
