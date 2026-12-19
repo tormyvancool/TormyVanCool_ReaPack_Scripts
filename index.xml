@@ -891,8 +891,9 @@
             </metadata>
         </reapack>
         <reapack name="ST-11 Strobo Tuner" type="effect" desc="Guitar Tuner inspired by the Conn ST-11 StroboTuner, for REAPER.">
-            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-19T11:02:00Z">
+            <version name="1.0.1" author="Tormy Van Cool" time="2026-12-19T11:10:00Z">
                 <changelog><![CDATA[
+                1.0.1 = Adjusted the position of the Logo
                 1.0.0 = First Release
                 ]]></changelog>
 
@@ -908,14 +909,16 @@
                 <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
                 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
                 \widowctrl\hyphauto
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b ST-11 STROBO TUNER (Tormy Van Cool)\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Conn ST-11 StroboTuner\b0\par}
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b ST-11 STROBO TUNER (Tormy Van Cool)\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \i inspired by Conn ST-11 StroboTuner\i0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 ST-11 Strobo Tuner is a JSFX plugin for REAPER, inspired by the Conn ST-11 StroboTuner.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b Features:\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 - Accurate pitch detection\line\line - Visual feedback for tuning\line - Support for multiple instruments\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Independent project.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Not affiliated with, endorsed by, or certified by C.G.Conn\line.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Conn is a trademark of it's owner.\par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Accurate pitch detection\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Visual feedback for tuning\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Support for multiple instruments\par}
+                {\pard \ql \f0 \sa60 \li0 \fi0 Independent project.\par}
+                {\pard \ql \f0 \sa60 \li0 \fi0 Not affiliated with, endorsed by, or certified by C.G. Conn.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Conn is a trademark of its owner.\par}
                 }]]></description>
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
