@@ -1,0 +1,1018 @@
+-- DDP_Marker_Editor (Tormy Van Cool).lua
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v8)
+-- Features:
+--   1. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
+--   2. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
+--   3. Album (@) Marker Visible & Editable Both in Header AND as Dedicated Row in the Table
+--   4. Full Album (@) and Per-Track (#) Red Book / CD-Text Fields in Exact Custom Order
+--   5. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
+--   6. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
+--   7. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
+
+-- Dependency Check: ReaImGui
+if not reaper.ImGui_CreateContext then
+  local res = reaper.ShowMessageBox(
+    "This script requires 'ReaImGui' (ReaScript binding for Dear ImGui).\n\nWould you like to open ReaPack to install it now?",
+    "Missing Dependency: ReaImGui",
+    4 -- Yes / No
+  )
+  if res == 6 and reaper.ReaPack_BrowsePackages then
+    reaper.ReaPack_BrowsePackages("ReaImGui")
+  elseif res == 6 then
+    reaper.ShowMessageBox(
+      "ReaPack was not found.\nPlease install ReaPack from reapack.com, then install 'ReaImGui'.",
+      "ReaPack Not Found",
+      0
+    )
+  end
+  return
+end
+
+local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool')
+
+-- Complete Genre List
+local GENRE_LIST = {
+  -- Official Red Book / Sony CD-Text Specification Codes
+  "Not Used",
+  "Not Defined",
+  "Adult Contemporary",
+  "Alternative Rock",
+  "Childrens Music",
+  "Classical",
+  "Contemporary Christian",
+  "Country",
+  "Dance",
+  "Easy Listening",
+  "Erotic",
+  "Folk",
+  "Gospel",
+  "Hip Hop",
+  "Jazz",
+  "Latin",
+  "Musical",
+  "New Age",
+  "Opera",
+  "Operetta",
+  "Pop Music",
+  "RAP",
+  "Reggae",
+  "Rock Music",
+  "Rhythm & Blues",
+  "Sound Effects",
+  "Sound Track",
+  "Spoken Word",
+  "World Music",
+
+  -- Extended Classical, Opera & Acoustic
+  "Baroque",
+  "Chamber Music",
+  "Choral",
+  "Contemporary Classical",
+  "Early Music",
+  "Impressionist",
+  "Minimalism",
+  "Modern Classical",
+  "Orchestral",
+  "Renaissance",
+  "Romantic",
+  "Sacred Music",
+  "Solo Instrumental",
+  "Symphonic",
+
+  -- Extended Rock, Metal & Punk
+  "Acoustic Rock",
+  "Alternative",
+  "Art Rock",
+  "Black Metal",
+  "Blues Rock",
+  "Classic Rock",
+  "Death Metal",
+  "Doom Metal",
+  "Emo",
+  "Experimental Rock",
+  "Folk Rock",
+  "Garage Rock",
+  "Glam Rock",
+  "Gothic Metal",
+  "Gothic Rock",
+  "Grunge",
+  "Hard Rock",
+  "Hardcore Punk",
+  "Heavy Metal",
+  "Indie Pop",
+  "Indie Rock",
+  "Industrial",
+  "Industrial Metal",
+  "Math Rock",
+  "Metalcore",
+  "New Wave",
+  "Noise Rock",
+  "Post-Hardcore",
+  "Post-Metal",
+  "Post-Punk",
+  "Post-Rock",
+  "Power Metal",
+  "Progressive Metal",
+  "Progressive Rock",
+  "Psychedelic Rock",
+  "Punk Rock",
+  "Shoegaze",
+  "Ska",
+  "Ska Punk",
+  "Sludge Metal",
+  "Soft Rock",
+  "Southern Rock",
+  "Stoner Rock",
+  "Symphonic Metal",
+  "Thrash Metal",
+
+  -- Extended Electronic & Club
+  "Acid House",
+  "Ambient",
+  "Bass Music",
+  "Breakbeat",
+  "Chillout",
+  "Chiptune",
+  "Dark Ambient",
+  "Deep House",
+  "Downtempo",
+  "Drone",
+  "Drum and Bass",
+  "Dub",
+  "Dubstep",
+  "Electro",
+  "Electronic",
+  "Electronica",
+  "Eurodance",
+  "Experimental Electronic",
+  "Future Bass",
+  "Garage / UK Garage",
+  "Glitch",
+  "Hardstyle",
+  "House",
+  "IDM",
+  "Jungle",
+  "Lo-Fi",
+  "Minimal Techno",
+  "Progressive House",
+  "Psytrance",
+  "Synthpop",
+  "Synthwave",
+  "Tech House",
+  "Techno",
+  "Trance",
+  "Trip Hop",
+
+  -- Extended Jazz, Blues, Soul & Funk
+  "Acid Jazz",
+  "Avant-Garde Jazz",
+  "Bebop",
+  "Big Band",
+  "Blues",
+  "Bossa Nova",
+  "Chicago Blues",
+  "Contemporary Jazz",
+  "Cool Jazz",
+  "Delta Blues",
+  "Disco",
+  "Electric Blues",
+  "Free Jazz",
+  "Funk",
+  "Fusion",
+  "Hard Bop",
+  "Latin Jazz",
+  "Modal Jazz",
+  "Motown",
+  "Neo-Soul",
+  "Smooth Jazz",
+  "Soul",
+  "Swing",
+  "Vocal Jazz",
+
+  -- Extended Hip Hop, R&B & Urban
+  "Boom Bap",
+  "Conscious Hip Hop",
+  "Contemporary R&B",
+  "Drill",
+  "G-Funk",
+  "Gangsta Rap",
+  "Grime",
+  "Instrumental Hip Hop",
+  "Old School Hip Hop",
+  "Trap",
+
+  -- Extended Pop, Folk, Country & World
+  "Acoustic",
+  "Afrobeat",
+  "Americana",
+  "Bluegrass",
+  "Celtic",
+  "Chanson",
+  "City Pop",
+  "Contemporary Folk",
+  "Dance-Pop",
+  "Dream Pop",
+  "Electropop",
+  "Flamenco",
+  "Indie Folk",
+  "Italian Pop",
+  "K-Pop",
+  "J-Pop",
+  "Outlaw Country",
+  "Reggaeton",
+  "Salsa",
+  "Samba",
+  "Singer-Songwriter",
+  "Tango",
+  "Traditional Folk",
+
+  -- Stage, Screen, Spoken & Utility
+  "Audiobook",
+  "Comedy",
+  "Documentary",
+  "Educational",
+  "Field Recordings",
+  "Film Score",
+  "Holiday / Christmas",
+  "Meditation",
+  "Podcast",
+  "Radio Drama",
+  "Test Tone / Calibration",
+  "Video Game Music"
+}
+
+-- Official Sony CD-Text Languages
+local CD_TEXT_LANGUAGES = {
+  "English",
+  "Italian",
+  "French",
+  "German",
+  "Spanish",
+  "Portuguese",
+  "Dutch",
+  "Swedish",
+  "Norwegian",
+  "Danish",
+  "Finnish",
+  "Russian",
+  "Polish",
+  "Czech",
+  "Hungarian",
+  "Greek",
+  "Turkish",
+  "Japanese",
+  "Korean",
+  "Chinese"
+}
+
+-- Red Book & CD-Text Constants
+local MIN_TRACK_SECONDS   = 4.0      -- Minimum 4 seconds per track (300 frames)
+local MIN_FIRST_PREGAP    = 2.0      -- Track 1 mandatory minimum 2s pre-gap (150 frames)
+local CD_TEXT_SAFE_LIMIT  = 2500     -- Warning threshold in bytes
+local CD_TEXT_HARD_LIMIT  = 3000     -- Safe Red Book subchannel R-W CD-Text ceiling (~3 KB)
+
+-- Data Model (Album @)
+local albumData = {
+  pos = nil, -- nil = auto-calculate from project end / last track + 4s
+  TITLE = "Untitled Album",
+  PERFORMER = "",
+  SONGWRITER = "",
+  COMPOSER = "",
+  ARRANGER = "",
+  MESSAGE = "",
+  IDENTIFICATION = "",
+  EAN = "",
+  GENRE = "",
+  LANGUAGE = "English"
+}
+
+local tracks = {}
+local autoSanitizeCDText = true
+local statusMessage = "Ready."
+local statusIsWarning = false
+
+-- UTF-8 to Safe ASCII / CD-Text Sanitizer
+local UTF8_MAP = {
+  ["À"]="A", ["Á"]="A", ["Â"]="A", ["Ã"]="A", ["Ä"]="A", ["Å"]="A", ["Æ"]="AE",
+  ["Ç"]="C", ["È"]="E", ["É"]="E", ["Ê"]="E", ["Ë"]="E",
+  ["Ì"]="I", ["Í"]="I", ["Î"]="I", ["Ï"]="I", ["Ñ"]="N",
+  ["Ò"]="O", ["Ó"]="O", ["Ô"]="O", ["Õ"]="O", ["Ö"]="O", ["Ø"]="O", ["Œ"]="OE",
+  ["Ù"]="U", ["Ú"]="U", ["Û"]="U", ["Ü"]="U", ["Ý"]="Y", ["ß"]="ss",
+  ["à"]="a", ["á"]="a", ["â"]="a", ["ã"]="a", ["ä"]="a", ["å"]="a", ["æ"]="ae",
+  ["ç"]="c", ["è"]="e", ["é"]="e", ["ê"]="e", ["ë"]="e",
+  ["ì"]="i", ["í"]="i", ["î"]="i", ["ï"]="i", ["ñ"]="n",
+  ["ò"]="o", ["ó"]="o", ["ô"]="o", ["õ"]="o", ["ö"]="o", ["ø"]="o", ["œ"]="oe",
+  ["ù"]="u", ["ú"]="u", ["û"]="u", ["ü"]="u", ["ý"]="y", ["ÿ"]="y",
+  ["’"]="'", ["‘"]="'", ["“"]='"', ["”"]='"', ["–"]="-", ["—"]="-", ["…"]="...",
+  ["|"]="-", ["="]="-"
+}
+
+local function sanitizeCDText(str)
+  if not str or str == "" then return "" end
+  local out = str
+  for utfChar, asciiChar in pairs(UTF8_MAP) do
+    out = out:gsub(utfChar, asciiChar)
+  end
+  out = out:gsub("[^\032-\126]", "")
+  return out
+end
+
+-- Estimate total CD-Text payload size in bytes (including Red Book 18-byte packet overhead)
+local function estimateCDTextBytes()
+  local textBytes = 0
+
+  local cdTextFields = { "TITLE", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER", "MESSAGE", "IDENTIFICATION", "GENRE" }
+  for _, k in ipairs(cdTextFields) do
+    local v = albumData[k]
+    if v and v ~= "" then
+      textBytes = textBytes + #v + 1
+    end
+  end
+
+  for _, t in ipairs(tracks) do
+    for _, k in ipairs(cdTextFields) do
+      local v = t[k]
+      if v and v ~= "" then
+        textBytes = textBytes + #v + 1
+      end
+    end
+  end
+
+  local packs = math.ceil(textBytes / 12) + 4
+  return packs * 18, textBytes
+end
+
+-- Helper: Snap seconds to exact Red Book CD frame (1/75s)
+local function snapToCDFrame(seconds)
+  local frames = math.floor(seconds * 75 + 0.5)
+  return frames / 75.0
+end
+
+-- Helper: Convert seconds to Red Book MM:SS:FF (75 fps)
+local function formatCDTime(seconds)
+  local totalFrames = math.floor(seconds * 75 + 0.5)
+  local frames = totalFrames % 75
+  local totalSeconds = math.floor(totalFrames / 75)
+  local secs = totalSeconds % 60
+  local mins = math.floor(totalSeconds / 60)
+  return string.format("%02d:%02d:%02d", mins, secs, frames)
+end
+
+-- Calculate effective Album (@) marker position
+local function getEffectiveAlbumPos()
+  local minAlbumPos = (#tracks > 0) and (tracks[#tracks].pos + MIN_TRACK_SECONDS) or MIN_TRACK_SECONDS
+  local projectLen = snapToCDFrame(reaper.GetProjectLength(0))
+  local basePos = albumData.pos or math.max(minAlbumPos, projectLen)
+  return snapToCDFrame(math.max(minAlbumPos, basePos))
+end
+
+-- Helper: Create a blank track object with defaults from Album
+local function newTrackObject(pos, title)
+  return {
+    pos = pos,
+    pregap = 2.0,
+    ISRC = "",
+    EAN = "",
+    TITLE = title or ("Track " .. (#tracks + 1)),
+    PERFORMER = albumData.PERFORMER,
+    SONGWRITER = albumData.SONGWRITER,
+    COMPOSER = albumData.COMPOSER,
+    ARRANGER = albumData.ARRANGER,
+    MESSAGE = "",
+    IDENTIFICATION = "",
+    GENRE = "",
+    LANGUAGE = albumData.LANGUAGE
+  }
+end
+
+-- Helper: Parse existing marker string
+local function parseMarkerString(rawName)
+  local content = rawName:sub(2)
+  local data = {
+    ISRC = "", EAN = "", TITLE = "", PERFORMER = "",
+    SONGWRITER = "", COMPOSER = "", ARRANGER = "",
+    MESSAGE = "", IDENTIFICATION = "", GENRE = "", LANGUAGE = ""
+  }
+  local firstPipe = content:find("|")
+  if not firstPipe then
+    data.TITLE = content
+    return data
+  end
+  data.TITLE = content:sub(1, firstPipe - 1)
+  for pair in content:sub(firstPipe + 1):gmatch("([^|]+)") do
+    local key, val = pair:match("^([^=]+)=(.*)$")
+    if key and val then data[key:upper()] = val end
+  end
+  return data
+end
+
+-- Load existing DDP markers from project (if any)
+local function loadFromProject()
+  tracks = {}
+  albumData.pos = nil
+  local rawMarkers = {}
+  local _, numMarkers, _ = reaper.CountProjectMarkers(0)
+  
+  for i = 0, numMarkers - 1 do
+    local retval, isrgn, pos, _, name, _ = reaper.EnumProjectMarkers(i)
+    if retval > 0 and not isrgn then
+      local prefix = name:sub(1, 1)
+      if prefix == "@" then
+        local parsed = parseMarkerString(name)
+        for k, v in pairs(parsed) do albumData[k] = v end
+        albumData.pos = snapToCDFrame(pos)
+      elseif prefix == "#" or prefix == "!" then
+        table.insert(rawMarkers, { prefix = prefix, pos = pos, name = name })
+      end
+    end
+  end
+
+  table.sort(rawMarkers, function(a, b) return a.pos < b.pos end)
+
+  local pendingIndex0Pos = nil
+  for _, m in ipairs(rawMarkers) do
+    if m.prefix == "!" then
+      pendingIndex0Pos = m.pos
+    elseif m.prefix == "#" then
+      local parsed = parseMarkerString(m.name)
+      parsed.pos = m.pos
+      if pendingIndex0Pos and pendingIndex0Pos < m.pos then
+        parsed.pregap = math.floor((m.pos - pendingIndex0Pos) * 10 + 0.5) / 10
+      else
+        parsed.pregap = (#tracks == 0) and MIN_FIRST_PREGAP or 0.0
+      end
+      pendingIndex0Pos = nil
+      table.insert(tracks, parsed)
+    end
+  end
+
+  statusIsWarning = false
+  statusMessage = string.format("Loaded Album (@) + %d Tracks (#) from project.", #tracks)
+end
+
+-- Build REAPER marker string from table
+local function buildMarkerString(prefix, data, keysOrder)
+  local titleVal = data.TITLE ~= "" and data.TITLE or "Untitled"
+  if autoSanitizeCDText then titleVal = sanitizeCDText(titleVal) end
+
+  local parts = { prefix .. titleVal }
+  for _, key in ipairs(keysOrder) do
+    local val = data[key]
+    if val and val ~= "" then
+      if autoSanitizeCDText then val = sanitizeCDText(val) end
+      table.insert(parts, key .. "=" .. val)
+    end
+  end
+  return table.concat(parts, "|")
+end
+
+-- Validate & Write DDP Markers with Red Book Rule Enforcement
+local function writeMarkersToTimeline()
+  if #tracks == 0 then
+    statusIsWarning = true
+    statusMessage = "Error: Add at least 1 track before writing markers!"
+    return
+  end
+
+  -- Check CD-Text Byte Ceiling
+  local estPackBytes, _ = estimateCDTextBytes()
+  if estPackBytes > CD_TEXT_HARD_LIMIT then
+    statusIsWarning = true
+    statusMessage = string.format("CD-Text Overflow (%d / %d bytes)! Shorten titles/credits.", estPackBytes, CD_TEXT_HARD_LIMIT)
+    return
+  end
+
+  -- Sort tracks chronologically
+  table.sort(tracks, function(a, b) return a.pos < b.pos end)
+
+  -- Enforce Track 1 Red Book rules
+  if tracks[1].pregap < MIN_FIRST_PREGAP then
+    tracks[1].pregap = MIN_FIRST_PREGAP
+  end
+  tracks[1].pos = snapToCDFrame(tracks[1].pos)
+  if tracks[1].pos < MIN_FIRST_PREGAP then
+    tracks[1].pos = MIN_FIRST_PREGAP
+  end
+
+  -- Check minimum 4-second track length between consecutive tracks
+  for i = 2, #tracks do
+    tracks[i].pos = snapToCDFrame(tracks[i].pos)
+    if (tracks[i].pos - tracks[i - 1].pos) < MIN_TRACK_SECONDS then
+      statusIsWarning = true
+      statusMessage = string.format("Red Book Error: Track %02d is shorter than 4.0 seconds!", i - 1)
+      return
+    end
+  end
+
+  reaper.Undo_BeginBlock()
+
+  -- 1. Delete existing DDP markers (@, #, !) in reverse order
+  local _, numMarkers, _ = reaper.CountProjectMarkers(0)
+  for i = numMarkers - 1, 0, -1 do
+    local retval, isrgn, _, _, name, markrgnindexnumber = reaper.EnumProjectMarkers(i)
+    if retval > 0 and not isrgn then
+      local prefix = name:sub(1, 1)
+      if prefix == "@" or prefix == "#" or prefix == "!" then
+        reaper.DeleteProjectMarker(0, markrgnindexnumber, false)
+      end
+    end
+  end
+
+  -- 2. Insert Tracks (#) and Pre-gap (!) markers
+  local trackKeys = {
+    "ISRC", "EAN", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER",
+    "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE"
+  }
+  local warnings = {}
+
+  for idx, t in ipairs(tracks) do
+    local index1Pos = snapToCDFrame(t.pos)
+
+    if idx == 1 then
+      local pregapPos = snapToCDFrame(math.max(0.0, index1Pos - t.pregap))
+      if (index1Pos - pregapPos) < MIN_FIRST_PREGAP then
+        pregapPos = 0.0
+        index1Pos = math.max(index1Pos, MIN_FIRST_PREGAP)
+      end
+      reaper.AddProjectMarker2(0, false, pregapPos, 0, "!", -1, 0)
+    else
+      if t.pregap and t.pregap > 0 then
+        local pregapPos = snapToCDFrame(index1Pos - t.pregap)
+        if pregapPos >= index1Pos then
+          pregapPos = index1Pos - (1.0 / 75.0)
+        end
+        if pregapPos > tracks[idx - 1].pos then
+          reaper.AddProjectMarker2(0, false, pregapPos, 0, "!", -1, 0)
+        else
+          table.insert(warnings, string.format("Trk %02d pre-gap clamped (overlapped Trk %02d)", idx, idx - 1))
+        end
+      end
+    end
+
+    local trkStr = buildMarkerString("#", t, trackKeys)
+    reaper.AddProjectMarker2(0, false, index1Pos, 0, trkStr, -1, 0)
+  end
+
+  -- 3. Insert Album (@) marker at effective end position
+  local albumPos = getEffectiveAlbumPos()
+  albumData.pos = albumPos
+  
+  local albumKeys = {
+    "EAN", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER",
+    "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE"
+  }
+  local albumStr = buildMarkerString("@", albumData, albumKeys)
+  reaper.AddProjectMarker2(0, false, albumPos, 0, albumStr, -1, 0)
+
+  reaper.Undo_EndBlock("Write DDP Markers", -1)
+  reaper.UpdateTimeline()
+
+  if #warnings > 0 then
+    statusIsWarning = true
+    statusMessage = "Written with note: " .. table.concat(warnings, "; ")
+  else
+    statusIsWarning = false
+    statusMessage = string.format("Success: Wrote Red Book compliant Album (@) + %d Tracks (#)!", #tracks)
+  end
+end
+
+-- Auto-populate tracks from selected media items
+local function addTracksFromSelectedItems()
+  local count = reaper.CountSelectedMediaItems(0)
+  if count == 0 then
+    statusIsWarning = true
+    statusMessage = "No media items selected!"
+    return
+  end
+  for i = 0, count - 1 do
+    local item = reaper.GetSelectedMediaItem(0, i)
+    local pos = snapToCDFrame(reaper.GetMediaItemInfo_Value(item, "D_POSITION"))
+    local isFirstTrack = (#tracks == 0 and i == 0)
+    if isFirstTrack and pos < MIN_FIRST_PREGAP then
+      pos = MIN_FIRST_PREGAP
+    end
+
+    local take = reaper.GetActiveTake(item)
+    local itemName = take and reaper.GetTakeName(take) or ("Track " .. (#tracks + 1))
+    itemName = itemName:gsub("%.[^%.]+$", "")
+
+    table.insert(tracks, newTrackObject(pos, itemName))
+  end
+  table.sort(tracks, function(a, b) return a.pos < b.pos end)
+  albumData.pos = nil
+  statusIsWarning = false
+  statusMessage = string.format("Added %d tracks from selected items.", count)
+end
+
+-- Helper: Render Reusable Genre Combo + Input (supports dynamic cell width when inputWidth < 0)
+local function renderGenreWidget(idSuffix, currentVal, inputWidth, label)
+  local availW = reaper.ImGui_GetContentRegionAvail(ctx)
+  local arrowW = 24
+  local boxW = (inputWidth < 0) and math.max(40, availW - arrowW - 2) or inputWidth
+
+  reaper.ImGui_SetNextItemWidth(ctx, boxW)
+  local changed, newVal = reaper.ImGui_InputText(ctx, "##GenreIn_" .. idSuffix, currentVal)
+  if changed then currentVal = newVal end
+
+  reaper.ImGui_SameLine(ctx, 0, 2)
+  if reaper.ImGui_BeginCombo(ctx, label .. "##GenreCombo_" .. idSuffix, "", reaper.ImGui_ComboFlags_NoPreview()) then
+    for idx, g in ipairs(GENRE_LIST) do
+      if idx == 1 then
+        reaper.ImGui_SeparatorText(ctx, "Official Red Book CD-Text Codes")
+      elseif idx == 30 then
+        reaper.ImGui_SeparatorText(ctx, "Extended Subgenres (Custom Text)")
+      end
+      local isSelected = (currentVal == g)
+      if reaper.ImGui_Selectable(ctx, g, isSelected) then
+        currentVal = g
+      end
+      if isSelected then
+        reaper.ImGui_SetItemDefaultFocus(ctx)
+      end
+    end
+    reaper.ImGui_EndCombo(ctx)
+  end
+  return currentVal
+end
+
+-- Helper: Render Reusable Language Combo + Input (supports dynamic cell width when inputWidth < 0)
+local function renderLanguageWidget(idSuffix, currentVal, inputWidth, label)
+  local availW = reaper.ImGui_GetContentRegionAvail(ctx)
+  local arrowW = 24
+  local boxW = (inputWidth < 0) and math.max(40, availW - arrowW - 2) or inputWidth
+
+  reaper.ImGui_SetNextItemWidth(ctx, boxW)
+  local changed, newVal = reaper.ImGui_InputText(ctx, "##LangIn_" .. idSuffix, currentVal)
+  if changed then currentVal = newVal end
+
+  reaper.ImGui_SameLine(ctx, 0, 2)
+  if reaper.ImGui_BeginCombo(ctx, label .. "##LangCombo_" .. idSuffix, "", reaper.ImGui_ComboFlags_NoPreview()) then
+    for _, lang in ipairs(CD_TEXT_LANGUAGES) do
+      local isSelected = (currentVal == lang)
+      if reaper.ImGui_Selectable(ctx, lang, isSelected) then
+        currentVal = lang
+      end
+      if isSelected then
+        reaper.ImGui_SetItemDefaultFocus(ctx)
+      end
+    end
+    reaper.ImGui_EndCombo(ctx)
+  end
+  return currentVal
+end
+
+-- Initialize on startup
+loadFromProject()
+
+-- Main GUI Loop
+local function loop()
+  -- Widescreen 1760x700 default size matching full 15-column spread
+  reaper.ImGui_SetNextWindowSize(ctx, 1760, 700, reaper.ImGui_Cond_FirstUseEver())
+  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool', true)
+
+  if visible then
+    -- ALBUM SECTION (@)
+    reaper.ImGui_SeparatorText(ctx, "Album Metadata (@ Marker — Also Shown in Table Below)")
+    
+    local changed
+    reaper.ImGui_PushItemWidth(ctx, 230)
+
+    -- Row 1: Album Title, Performer, Songwriter, Composer
+    changed, albumData.TITLE = reaper.ImGui_InputText(ctx, "Album Title", albumData.TITLE)
+    reaper.ImGui_SameLine(ctx)
+    changed, albumData.PERFORMER = reaper.ImGui_InputText(ctx, "Performer ", albumData.PERFORMER)
+    reaper.ImGui_SameLine(ctx)
+    changed, albumData.SONGWRITER = reaper.ImGui_InputText(ctx, "Songwriter", albumData.SONGWRITER)
+    reaper.ImGui_SameLine(ctx)
+    changed, albumData.COMPOSER = reaper.ImGui_InputText(ctx, "Composer", albumData.COMPOSER)
+
+    -- Row 2: Arranger, UPC/EAN, Identification, Message
+    changed, albumData.ARRANGER = reaper.ImGui_InputText(ctx, "Arranger   ", albumData.ARRANGER)
+    reaper.ImGui_SameLine(ctx)
+    changed, albumData.EAN = reaper.ImGui_InputText(ctx, "UPC / EAN ", albumData.EAN)
+    reaper.ImGui_SameLine(ctx)
+    changed, albumData.IDENTIFICATION = reaper.ImGui_InputText(ctx, "Ident. ID ", albumData.IDENTIFICATION)
+    reaper.ImGui_SameLine(ctx)
+    changed, albumData.MESSAGE = reaper.ImGui_InputText(ctx, "Message ", albumData.MESSAGE)
+
+    -- Row 3: Genre, Language, Sanitize Checkbox
+    albumData.GENRE = renderGenreWidget("AlbumHeader", albumData.GENRE, 204, "Genre      ")
+    reaper.ImGui_SameLine(ctx)
+    albumData.LANGUAGE = renderLanguageWidget("AlbumHeader", albumData.LANGUAGE, 204, "Language  ")
+    reaper.ImGui_SameLine(ctx)
+    _, autoSanitizeCDText = reaper.ImGui_Checkbox(ctx, "CD-Text ASCII Safe Filter", autoSanitizeCDText)
+
+    reaper.ImGui_PopItemWidth(ctx)
+    reaper.ImGui_Spacing(ctx)
+
+    -- ACTION BUTTONS
+    if reaper.ImGui_Button(ctx, "+ Add Track at Edit Cursor") then
+      local cursorPos = snapToCDFrame(reaper.GetCursorPosition())
+      if #tracks == 0 and cursorPos < MIN_FIRST_PREGAP then
+        cursorPos = MIN_FIRST_PREGAP
+        statusIsWarning = true
+        statusMessage = "Track 01 start enforced at 00:02:00 (Red Book min 2s pre-gap)."
+      else
+        statusIsWarning = false
+        statusMessage = "Added track at " .. formatCDTime(cursorPos)
+      end
+
+      table.insert(tracks, newTrackObject(cursorPos))
+      table.sort(tracks, function(a, b) return a.pos < b.pos end)
+      albumData.pos = nil
+    end
+
+    reaper.ImGui_SameLine(ctx)
+    if reaper.ImGui_Button(ctx, "+ Import from Selected Items") then
+      addTracksFromSelectedItems()
+    end
+
+    reaper.ImGui_SameLine(ctx)
+    if reaper.ImGui_Button(ctx, "Set @ End at Edit Cursor") then
+      local cursorPos = snapToCDFrame(reaper.GetCursorPosition())
+      local minPos = (#tracks > 0) and (tracks[#tracks].pos + MIN_TRACK_SECONDS) or MIN_TRACK_SECONDS
+      if cursorPos < minPos then
+        albumData.pos = minPos
+        statusIsWarning = true
+        statusMessage = "Album (@) end clamped to " .. formatCDTime(minPos) .. " (min 4s after last track)."
+      else
+        albumData.pos = cursorPos
+        statusIsWarning = false
+        statusMessage = "Album (@) end marker set to " .. formatCDTime(cursorPos)
+      end
+    end
+
+    reaper.ImGui_SameLine(ctx)
+    if reaper.ImGui_Button(ctx, "Copy Album Metadata to All Tracks") then
+      for _, t in ipairs(tracks) do
+        if albumData.PERFORMER ~= "" then t.PERFORMER = albumData.PERFORMER end
+        if albumData.SONGWRITER ~= "" then t.SONGWRITER = albumData.SONGWRITER end
+        if albumData.COMPOSER ~= "" then t.COMPOSER = albumData.COMPOSER end
+        if albumData.ARRANGER ~= "" then t.ARRANGER = albumData.ARRANGER end
+        if albumData.EAN ~= "" then t.EAN = albumData.EAN end
+        if albumData.IDENTIFICATION ~= "" then t.IDENTIFICATION = albumData.IDENTIFICATION end
+        if albumData.GENRE ~= "" then t.GENRE = albumData.GENRE end
+        if albumData.LANGUAGE ~= "" then t.LANGUAGE = albumData.LANGUAGE end
+      end
+      statusIsWarning = false
+      statusMessage = "Copied Album credits, EAN, ID, Genre & Language to all tracks."
+    end
+
+    reaper.ImGui_SameLine(ctx)
+    if reaper.ImGui_Button(ctx, "Reload from Project") then
+      loadFromProject()
+    end
+
+    reaper.ImGui_Spacing(ctx)
+
+    -- COMPLETE MARKER TABLE (# Tracks + @ Album Marker Row)
+    reaper.ImGui_SeparatorText(ctx, "All DDP Markers (# Tracks & @ Album End)")
+
+    -- Dynamic height leaving 48px at bottom for the WRITE button bar
+    local _, availH = reaper.ImGui_GetContentRegionAvail(ctx)
+    local tableHeight = math.max(180, availH - 48)
+
+    local tableFlags = reaper.ImGui_TableFlags_Borders()
+                     | reaper.ImGui_TableFlags_RowBg()
+                     | reaper.ImGui_TableFlags_ScrollY()
+                     | reaper.ImGui_TableFlags_ScrollX()
+                     | reaper.ImGui_TableFlags_Resizable()
+                     | reaper.ImGui_TableFlags_SizingStretchProp()
+
+    if reaper.ImGui_BeginTable(ctx, "TracksTable", 15, tableFlags, 0, tableHeight) then
+      reaper.ImGui_TableSetupScrollFreeze(ctx, 3, 1)
+
+      -- Fixed utility columns + proportional stretch columns so the full window width is always filled cleanly
+      reaper.ImGui_TableSetupColumn(ctx, "Marker",         reaper.ImGui_TableColumnFlags_WidthFixed(),   64)
+      reaper.ImGui_TableSetupColumn(ctx, "Start (CD)",     reaper.ImGui_TableColumnFlags_WidthFixed(),   74)
+      reaper.ImGui_TableSetupColumn(ctx, "Pre-gap",        reaper.ImGui_TableColumnFlags_WidthFixed(),   58)
+      reaper.ImGui_TableSetupColumn(ctx, "ISRC",           reaper.ImGui_TableColumnFlags_WidthStretch(), 0.90)
+      reaper.ImGui_TableSetupColumn(ctx, "UPC/EAN",        reaper.ImGui_TableColumnFlags_WidthStretch(), 0.90)
+      reaper.ImGui_TableSetupColumn(ctx, "Title",          reaper.ImGui_TableColumnFlags_WidthStretch(), 1.35)
+      reaper.ImGui_TableSetupColumn(ctx, "Performer",      reaper.ImGui_TableColumnFlags_WidthStretch(), 1.15)
+      reaper.ImGui_TableSetupColumn(ctx, "Songwriter",     reaper.ImGui_TableColumnFlags_WidthStretch(), 1.05)
+      reaper.ImGui_TableSetupColumn(ctx, "Composer",       reaper.ImGui_TableColumnFlags_WidthStretch(), 1.05)
+      reaper.ImGui_TableSetupColumn(ctx, "Arranger",       reaper.ImGui_TableColumnFlags_WidthStretch(), 1.05)
+      reaper.ImGui_TableSetupColumn(ctx, "Message",        reaper.ImGui_TableColumnFlags_WidthStretch(), 1.15)
+      reaper.ImGui_TableSetupColumn(ctx, "Identification", reaper.ImGui_TableColumnFlags_WidthStretch(), 0.95)
+      reaper.ImGui_TableSetupColumn(ctx, "Genre",          reaper.ImGui_TableColumnFlags_WidthStretch(), 1.15)
+      reaper.ImGui_TableSetupColumn(ctx, "Language",       reaper.ImGui_TableColumnFlags_WidthStretch(), 0.90)
+      reaper.ImGui_TableSetupColumn(ctx, "Del",            reaper.ImGui_TableColumnFlags_WidthFixed(),   30)
+      reaper.ImGui_TableHeadersRow(ctx)
+
+      local trackToRemove = nil
+
+      -- TRACK ROWS (#01 .. #N)
+      for i, t in ipairs(tracks) do
+        reaper.ImGui_TableNextRow(ctx)
+        reaper.ImGui_PushID(ctx, i)
+
+        -- 0: Marker (#)
+        reaper.ImGui_TableSetColumnIndex(ctx, 0)
+        reaper.ImGui_Text(ctx, string.format("#%02d", i))
+
+        -- 1: Start (CD)
+        reaper.ImGui_TableSetColumnIndex(ctx, 1)
+        reaper.ImGui_Text(ctx, formatCDTime(t.pos))
+
+        -- 2: Pre-gap (!)
+        reaper.ImGui_TableSetColumnIndex(ctx, 2)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        local pgChanged, newPregap = reaper.ImGui_InputDouble(ctx, "##pregap", t.pregap, 0, 0, "%.1f")
+        if pgChanged then
+          if i == 1 then
+            t.pregap = math.max(MIN_FIRST_PREGAP, newPregap)
+            if t.pos < t.pregap then
+              t.pos = snapToCDFrame(t.pregap)
+            end
+          else
+            t.pregap = math.max(0.0, newPregap)
+          end
+        end
+
+        -- 3: ISRC
+        reaper.ImGui_TableSetColumnIndex(ctx, 3)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.ISRC = reaper.ImGui_InputText(ctx, "##isrc", t.ISRC)
+
+        -- 4: UPC/EAN
+        reaper.ImGui_TableSetColumnIndex(ctx, 4)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.EAN = reaper.ImGui_InputText(ctx, "##ean", t.EAN)
+
+        -- 5: Track Title
+        reaper.ImGui_TableSetColumnIndex(ctx, 5)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.TITLE = reaper.ImGui_InputText(ctx, "##title", t.TITLE)
+
+        -- 6: Performer
+        reaper.ImGui_TableSetColumnIndex(ctx, 6)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.PERFORMER = reaper.ImGui_InputText(ctx, "##perf", t.PERFORMER)
+
+        -- 7: Songwriter
+        reaper.ImGui_TableSetColumnIndex(ctx, 7)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.SONGWRITER = reaper.ImGui_InputText(ctx, "##songw", t.SONGWRITER)
+
+        -- 8: Composer
+        reaper.ImGui_TableSetColumnIndex(ctx, 8)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.COMPOSER = reaper.ImGui_InputText(ctx, "##comp", t.COMPOSER)
+
+        -- 9: Arranger
+        reaper.ImGui_TableSetColumnIndex(ctx, 9)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.ARRANGER = reaper.ImGui_InputText(ctx, "##arr", t.ARRANGER)
+
+        -- 10: Message
+        reaper.ImGui_TableSetColumnIndex(ctx, 10)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.MESSAGE = reaper.ImGui_InputText(ctx, "##msg", t.MESSAGE)
+
+        -- 11: Identification
+        reaper.ImGui_TableSetColumnIndex(ctx, 11)
+        reaper.ImGui_SetNextItemWidth(ctx, -1)
+        _, t.IDENTIFICATION = reaper.ImGui_InputText(ctx, "##ident", t.IDENTIFICATION)
+
+        -- 12: Genre (dynamic fill inside column)
+        reaper.ImGui_TableSetColumnIndex(ctx, 12)
+        t.GENRE = renderGenreWidget("Trk_" .. i, t.GENRE, -1, "")
+
+        -- 13: Language (dynamic fill inside column)
+        reaper.ImGui_TableSetColumnIndex(ctx, 13)
+        t.LANGUAGE = renderLanguageWidget("Trk_" .. i, t.LANGUAGE, -1, "")
+
+        -- 14: Delete button
+        reaper.ImGui_TableSetColumnIndex(ctx, 14)
+        if reaper.ImGui_Button(ctx, "X") then
+          trackToRemove = i
+        end
+
+        reaper.ImGui_PopID(ctx)
+      end
+
+      -- DEDICATED ALBUM MARKER ROW (@) AT THE BOTTOM OF THE LIST
+      reaper.ImGui_TableNextRow(ctx)
+      reaper.ImGui_TableSetBgColor(ctx, reaper.ImGui_TableBgTarget_RowBg0(), 0x263849FF)
+      reaper.ImGui_PushID(ctx, "ALBUM_ROW")
+
+      local effectiveAlbumPos = getEffectiveAlbumPos()
+
+      -- 0: Marker (@)
+      reaper.ImGui_TableSetColumnIndex(ctx, 0)
+      reaper.ImGui_TextColored(ctx, 0x66CCFFFF, "@ ALBUM")
+
+      -- 1: End Position (CD)
+      reaper.ImGui_TableSetColumnIndex(ctx, 1)
+      reaper.ImGui_TextColored(ctx, 0x66CCFFFF, formatCDTime(effectiveAlbumPos))
+
+      -- 2: Pre-gap (N/A for @)
+      reaper.ImGui_TableSetColumnIndex(ctx, 2)
+      reaper.ImGui_TextDisabled(ctx, "—")
+
+      -- 3: ISRC (N/A for @)
+      reaper.ImGui_TableSetColumnIndex(ctx, 3)
+      reaper.ImGui_TextDisabled(ctx, "—")
+
+      -- 4: UPC/EAN
+      reaper.ImGui_TableSetColumnIndex(ctx, 4)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.EAN = reaper.ImGui_InputText(ctx, "##alb_ean", albumData.EAN)
+
+      -- 5: Album Title
+      reaper.ImGui_TableSetColumnIndex(ctx, 5)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.TITLE = reaper.ImGui_InputText(ctx, "##alb_title", albumData.TITLE)
+
+      -- 6: Performer
+      reaper.ImGui_TableSetColumnIndex(ctx, 6)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.PERFORMER = reaper.ImGui_InputText(ctx, "##alb_perf", albumData.PERFORMER)
+
+      -- 7: Songwriter
+      reaper.ImGui_TableSetColumnIndex(ctx, 7)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.SONGWRITER = reaper.ImGui_InputText(ctx, "##alb_songw", albumData.SONGWRITER)
+
+      -- 8: Composer
+      reaper.ImGui_TableSetColumnIndex(ctx, 8)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.COMPOSER = reaper.ImGui_InputText(ctx, "##alb_comp", albumData.COMPOSER)
+
+      -- 9: Arranger
+      reaper.ImGui_TableSetColumnIndex(ctx, 9)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.ARRANGER = reaper.ImGui_InputText(ctx, "##alb_arr", albumData.ARRANGER)
+
+      -- 10: Message
+      reaper.ImGui_TableSetColumnIndex(ctx, 10)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.MESSAGE = reaper.ImGui_InputText(ctx, "##alb_msg", albumData.MESSAGE)
+
+      -- 11: Identification
+      reaper.ImGui_TableSetColumnIndex(ctx, 11)
+      reaper.ImGui_SetNextItemWidth(ctx, -1)
+      _, albumData.IDENTIFICATION = reaper.ImGui_InputText(ctx, "##alb_ident", albumData.IDENTIFICATION)
+
+      -- 12: Genre (dynamic fill inside column)
+      reaper.ImGui_TableSetColumnIndex(ctx, 12)
+      albumData.GENRE = renderGenreWidget("AlbumRow", albumData.GENRE, -1, "")
+
+      -- 13: Language (dynamic fill inside column)
+      reaper.ImGui_TableSetColumnIndex(ctx, 13)
+      albumData.LANGUAGE = renderLanguageWidget("AlbumRow", albumData.LANGUAGE, -1, "")
+
+      -- 14: Del (Locked for @)
+      reaper.ImGui_TableSetColumnIndex(ctx, 14)
+      reaper.ImGui_TextDisabled(ctx, "•")
+
+      reaper.ImGui_PopID(ctx)
+
+      if trackToRemove then
+        table.remove(tracks, trackToRemove)
+        albumData.pos = nil
+        statusIsWarning = false
+        statusMessage = "Removed track."
+      end
+
+      reaper.ImGui_EndTable(ctx)
+    end
+
+    reaper.ImGui_Spacing(ctx)
+
+    -- WRITE BUTTON, CD-TEXT BYTE METER & STATUS BAR
+    if reaper.ImGui_Button(ctx, "WRITE MARKERS TO TIMELINE", 240, 32) then
+      writeMarkersToTimeline()
+    end
+
+    reaper.ImGui_SameLine(ctx)
+    local estBytes, rawChars = estimateCDTextBytes()
+    local byteText = string.format("CD-Text Size: %d / %d bytes (%d chars)", estBytes, CD_TEXT_HARD_LIMIT, rawChars)
+    if estBytes > CD_TEXT_HARD_LIMIT then
+      reaper.ImGui_TextColored(ctx, 0xFF4444FF, byteText .. " [OVER LIMIT]")
+    elseif estBytes > CD_TEXT_SAFE_LIMIT then
+      reaper.ImGui_TextColored(ctx, 0xFFAA00FF, byteText .. " [NEAR LIMIT]")
+    else
+      reaper.ImGui_TextColored(ctx, 0x66CC66FF, byteText)
+    end
+
+    reaper.ImGui_SameLine(ctx)
+    reaper.ImGui_Text(ctx, "|")
+    reaper.ImGui_SameLine(ctx)
+
+    if statusIsWarning then
+      reaper.ImGui_TextColored(ctx, 0xFFAA00FF, statusMessage)
+    else
+      reaper.ImGui_TextDisabled(ctx, statusMessage)
+    end
+
+    reaper.ImGui_End(ctx)
+  end
+
+  if open then
+    reaper.defer(loop)
+  end
+end
+
+reaper.defer(loop)
