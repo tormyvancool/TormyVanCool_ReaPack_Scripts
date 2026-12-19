@@ -57,7 +57,7 @@
                 <source main="main" file="TormyVanCool_Import_Tempo_Markers.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/4a5db3a05aa5b39412d34751d1f64397aa7f8154/Markers/TormyVanCool_Import_Tempo_Markers.lua</source>
             </version>
         </reapack>
-        <reapack name="DDP Marker Editor" type="effect" desc="Editor to create the correct markers for DDP files, for REAPER.">
+        <reapack name="DDP Marker Editor" type="script" desc="Editor to create the correct markers for DDP files, for REAPER.">
             <version name="1.0" author="Tormy Van Cool" time="2026-12-19T13:54:00Z">
                 <changelog><![CDATA[
                 1.0 = First Release
