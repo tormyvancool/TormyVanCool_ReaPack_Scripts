@@ -63,6 +63,10 @@
                 1.0 = First Release
                 ]]></changelog>
 
+                <!-- Logo and Graphics -->
+                <source main="maint" file="DDP Marker Editor Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
+                <source main="maint" file="DDP Marker Editor Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
+
                 <!-- Editor -->
                 <source main="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2a7910386c69b76d7b4b7695c19aa338f6f000a1/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
 
