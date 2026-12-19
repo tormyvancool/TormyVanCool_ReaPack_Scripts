@@ -890,5 +890,36 @@
                 <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link>
             </metadata>
         </reapack>
+        <reapack name="ST-11 Strobo Tuner" type="effect" desc="Guitar Tuner inspired by the Conn ST-11 StroboTuner, for REAPER.">
+            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-19T11:02:00Z">
+                <changelog><![CDATA[
+                1.0.0 = First Release
+                ]]></changelog>
+
+                <!-- Logos and graphical files -->
+                <source type="data" file="TormyVanCool/ST-11/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
+                <source type="data" file="TormyVanCool/ST-11/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/5ea417253c2db04841a53b8471559b0f764a4644/Data/Black_BG_Panel_2.png</source>
+                
+                <!-- Tuner -->
+                <source type="effect" file="ST-11 Strobo Tuner (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/1744effea3619f097a6f3abaab7f77ed2570ba84/FX/ProStudio%20(Tormy%20Van%20Cool)/ST-11_Strobotuner%20(Tormy%20Van%20Cool)</source>
+
+            </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b ST-11 STROBO TUNER (Tormy Van Cool)\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Conn ST-11 StroboTuner\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 ST-11 Strobo Tuner is a JSFX plugin for REAPER, inspired by the Conn ST-11 StroboTuner.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Features:\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 - Accurate pitch detection\line\line - Visual feedback for tuning\line - Support for multiple instruments\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Independent project.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Not affiliated with, endorsed by, or certified by C.G.Conn\line.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Conn is a trademark of it's owner.\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link>
+            </metadata>
+        </reapack>
     </category>
 </index>
