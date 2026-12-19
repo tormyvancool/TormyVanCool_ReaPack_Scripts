@@ -925,7 +925,7 @@
             </metadata>
         </reapack>
         <reapack name="DDP Marker Editor" type="effect" desc="Editor to create the correct markers for DDP files, for REAPER.">
-            <version name="1.0" author="Tormy Van Cool" time="2026-12-19T13:43:00Z">
+            <version name="1.0" author="Tormy Van Cool" time="2026-12-19T13:54:00Z">
                 <changelog><![CDATA[
                 1.0 = First Release
                 ]]></changelog>
