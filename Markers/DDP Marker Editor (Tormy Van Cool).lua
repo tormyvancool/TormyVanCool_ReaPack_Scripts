@@ -1,14 +1,16 @@
 -- DDP Marker Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.1)
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.3)
 -- Features:
---   1. Custom Background Image (Black_BG_Panel_2.png) & Right-Docked Logo (TVC_logo_emb.png)
---   2. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
---   3. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
---   4. Album (@) Marker Visible & Editable Both in Header AND as Dedicated Row in the Table
---   5. Full Album (@) and Per-Track (#) Red Book / CD-Text Fields in Exact Custom Order
---   6. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
---   7. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
---   8. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
+--   1. Dynamic PLAY / STOP Toggle Button + Seek Play Toggle (Smooth Rounded Button Corners)
+--   2. Marker Click-to-Locate: With Seek Play OFF moves green Edit Cursor only; With Seek Play ON jumps playback immediately
+--   3. Custom Background Image (Black_BG_Panel_2.png) & Right-Docked Logo (TVC_logo_emb.png)
+--   4. Full-Width Widescreen Layout (1760x700) with Dynamic Table Height & Stretchable Columns
+--   5. Runtime ReaImGui Dependency Check (with automatic ReaPack prompt)
+--   6. Album (@) Marker Visible & Editable Both in Header AND as Dedicated Row in the Table
+--   7. Full Album (@) and Per-Track (#) Red Book / CD-Text Fields in Exact Custom Order
+--   8. Full Red Book + Extended Genre Library (Dropdown + Custom Text)
+--   9. Strict Red Book Timing & Pre-gap Enforcement (75 fps CD Frames)
+--  10. CD-Text Character Sanitizer (ASCII Safe) & Live Byte Counter (3000-byte QC limit)
 
 -- Dependency Check: ReaImGui
 if not reaper.ImGui_CreateContext then
@@ -298,6 +300,8 @@ local albumData = {
 }
 
 local tracks = {}
+local selectedMarker = nil -- track index (1..N) or "ALBUM"
+local seekPlayEnabled = false
 local autoSanitizeCDText = true
 local statusMessage = "Ready."
 local statusIsWarning = false
@@ -375,6 +379,65 @@ local function getEffectiveAlbumPos()
   local projectLen = snapToCDFrame(reaper.GetProjectLength(0))
   local basePos = albumData.pos or math.max(minAlbumPos, projectLen)
   return snapToCDFrame(math.max(minAlbumPos, basePos))
+end
+
+-- Get position (in seconds) of currently selected marker
+local function getSelectedMarkerPos()
+  if selectedMarker == "ALBUM" then
+    return getEffectiveAlbumPos()
+  elseif type(selectedMarker) == "number" and tracks[selectedMarker] then
+    return tracks[selectedMarker].pos
+  elseif #tracks > 0 then
+    return tracks[1].pos
+  end
+  return nil
+end
+
+-- Select a marker and move Edit Cursor; if Seek Play is ON, also jump active playback immediately
+local function selectMarkerAndLocate(markerKey, pos, labelText)
+  selectedMarker = markerKey
+  local isPlaying = (reaper.GetPlayState() & 1) ~= 0
+  local doSeek = seekPlayEnabled and isPlaying
+
+  reaper.SetEditCurPos(pos, true, doSeek)
+  reaper.UpdateTimeline()
+  statusIsWarning = false
+
+  if doSeek then
+    statusMessage = string.format("Seeked playback to %s [%s]", labelText, formatCDTime(pos))
+  else
+    statusMessage = string.format("Located Edit Cursor to %s [%s]", labelText, formatCDTime(pos))
+  end
+end
+
+-- Toggle PLAY / STOP from the selected marker position
+local function togglePlayStopFromSelectedMarker()
+  local isPlaying = (reaper.GetPlayState() & 1) ~= 0
+
+  if isPlaying then
+    reaper.OnStopButton()
+    statusIsWarning = false
+    statusMessage = "Playback stopped."
+    return
+  end
+
+  local pos = getSelectedMarkerPos()
+  if not pos then
+    statusIsWarning = true
+    statusMessage = "No marker selected to play from!"
+    return
+  end
+
+  if selectedMarker == nil and #tracks > 0 then
+    selectedMarker = 1
+  end
+
+  reaper.SetEditCurPos(pos, true, true)
+  reaper.OnPlayButton()
+
+  local labelText = (selectedMarker == "ALBUM") and "@ ALBUM" or string.format("#%02d", selectedMarker)
+  statusIsWarning = false
+  statusMessage = string.format("Playing from %s [%s]", labelText, formatCDTime(pos))
 end
 
 -- Helper: Create a blank track object with defaults from Album
@@ -457,6 +520,7 @@ local function loadFromProject()
     end
   end
 
+  selectedMarker = (#tracks > 0) and 1 or "ALBUM"
   statusIsWarning = false
   statusMessage = string.format("Loaded Album (@) + %d Tracks (#) from project.", #tracks)
 end
@@ -611,6 +675,7 @@ local function addTracksFromSelectedItems()
   end
   table.sort(tracks, function(a, b) return a.pos < b.pos end)
   albumData.pos = nil
+  if not selectedMarker and #tracks > 0 then selectedMarker = 1 end
   statusIsWarning = false
   statusMessage = string.format("Added %d tracks from selected items.", count)
 end
@@ -679,6 +744,10 @@ loadFromProject()
 local function loop()
   -- Widescreen 1760x700 default size matching full 15-column spread
   reaper.ImGui_SetNextWindowSize(ctx, 1760, 700, reaper.ImGui_Cond_FirstUseEver())
+  
+  -- Apply slightly rounded corners to all buttons & frames
+  reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameRounding(), 5.0)
+
   local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool', true)
 
   if visible then
@@ -760,6 +829,7 @@ local function loop()
       table.insert(tracks, newTrackObject(cursorPos))
       table.sort(tracks, function(a, b) return a.pos < b.pos end)
       albumData.pos = nil
+      if not selectedMarker then selectedMarker = 1 end
     end
 
     reaper.ImGui_SameLine(ctx)
@@ -806,9 +876,9 @@ local function loop()
     reaper.ImGui_Spacing(ctx)
 
     -- COMPLETE MARKER TABLE (# Tracks + @ Album Marker Row)
-    reaper.ImGui_SeparatorText(ctx, "All DDP Markers (# Tracks & @ Album End)")
+    reaper.ImGui_SeparatorText(ctx, "All DDP Markers (# Tracks & @ Album End — Click Any Marker to Locate)")
 
-    -- Dynamic height leaving 54px at bottom for the WRITE button bar + trademark line
+    -- Dynamic height leaving 54px at bottom for the PLAY/STOP + Seek Play + WRITE button bar + trademark line
     local _, availH = reaper.ImGui_GetContentRegionAvail(ctx)
     local tableHeight = math.max(180, availH - 54)
 
@@ -823,7 +893,7 @@ local function loop()
       reaper.ImGui_TableSetupScrollFreeze(ctx, 3, 1)
 
       -- Fixed utility columns + proportional stretch columns so the full window width is always filled cleanly
-      reaper.ImGui_TableSetupColumn(ctx, "Marker",         reaper.ImGui_TableColumnFlags_WidthFixed(),   64)
+      reaper.ImGui_TableSetupColumn(ctx, "Marker",         reaper.ImGui_TableColumnFlags_WidthFixed(),   68)
       reaper.ImGui_TableSetupColumn(ctx, "Start (CD)",     reaper.ImGui_TableColumnFlags_WidthFixed(),   74)
       reaper.ImGui_TableSetupColumn(ctx, "Pre-gap",        reaper.ImGui_TableColumnFlags_WidthFixed(),   58)
       reaper.ImGui_TableSetupColumn(ctx, "ISRC",           reaper.ImGui_TableColumnFlags_WidthStretch(), 0.90)
@@ -844,21 +914,33 @@ local function loop()
 
       -- TRACK ROWS (#01 .. #N)
       for i, t in ipairs(tracks) do
+        local isSelected = (selectedMarker == i)
         reaper.ImGui_TableNextRow(ctx)
+        if isSelected then
+          reaper.ImGui_TableSetBgColor(ctx, reaper.ImGui_TableBgTarget_RowBg0(), 0x2E4A36FF)
+        end
         reaper.ImGui_PushID(ctx, i)
 
-        -- 0: Marker (#)
+        -- 0: Marker (#) — Clickable to select marker & locate
         reaper.ImGui_TableSetColumnIndex(ctx, 0)
-        reaper.ImGui_Text(ctx, string.format("#%02d", i))
+        local markerLabel = isSelected and string.format("> #%02d", i) or string.format("#%02d", i)
+        if reaper.ImGui_Selectable(ctx, markerLabel .. "##sel_m", isSelected) then
+          selectMarkerAndLocate(i, t.pos, string.format("#%02d", i))
+        end
 
-        -- 1: Start (CD)
+        -- 1: Start (CD) — Also clickable to locate
         reaper.ImGui_TableSetColumnIndex(ctx, 1)
-        reaper.ImGui_Text(ctx, formatCDTime(t.pos))
+        if reaper.ImGui_Selectable(ctx, formatCDTime(t.pos) .. "##sel_t", isSelected) then
+          selectMarkerAndLocate(i, t.pos, string.format("#%02d", i))
+        end
 
         -- 2: Pre-gap (!)
         reaper.ImGui_TableSetColumnIndex(ctx, 2)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         local pgChanged, newPregap = reaper.ImGui_InputDouble(ctx, "##pregap", t.pregap, 0, 0, "%.1f")
+        if reaper.ImGui_IsItemClicked(ctx) then
+          selectMarkerAndLocate(i, t.pos, string.format("#%02d", i))
+        end
         if pgChanged then
           if i == 1 then
             t.pregap = math.max(MIN_FIRST_PREGAP, newPregap)
@@ -874,46 +956,55 @@ local function loop()
         reaper.ImGui_TableSetColumnIndex(ctx, 3)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.ISRC = reaper.ImGui_InputText(ctx, "##isrc", t.ISRC)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 4: UPC/EAN
         reaper.ImGui_TableSetColumnIndex(ctx, 4)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.EAN = reaper.ImGui_InputText(ctx, "##ean", t.EAN)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 5: Track Title
         reaper.ImGui_TableSetColumnIndex(ctx, 5)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.TITLE = reaper.ImGui_InputText(ctx, "##title", t.TITLE)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 6: Performer
         reaper.ImGui_TableSetColumnIndex(ctx, 6)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.PERFORMER = reaper.ImGui_InputText(ctx, "##perf", t.PERFORMER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 7: Songwriter
         reaper.ImGui_TableSetColumnIndex(ctx, 7)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.SONGWRITER = reaper.ImGui_InputText(ctx, "##songw", t.SONGWRITER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 8: Composer
         reaper.ImGui_TableSetColumnIndex(ctx, 8)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.COMPOSER = reaper.ImGui_InputText(ctx, "##comp", t.COMPOSER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 9: Arranger
         reaper.ImGui_TableSetColumnIndex(ctx, 9)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.ARRANGER = reaper.ImGui_InputText(ctx, "##arr", t.ARRANGER)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 10: Message
         reaper.ImGui_TableSetColumnIndex(ctx, 10)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.MESSAGE = reaper.ImGui_InputText(ctx, "##msg", t.MESSAGE)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 11: Identification
         reaper.ImGui_TableSetColumnIndex(ctx, 11)
         reaper.ImGui_SetNextItemWidth(ctx, -1)
         _, t.IDENTIFICATION = reaper.ImGui_InputText(ctx, "##ident", t.IDENTIFICATION)
+        if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate(i, t.pos, string.format("#%02d", i)) end
 
         -- 12: Genre (dynamic fill inside column)
         reaper.ImGui_TableSetColumnIndex(ctx, 12)
@@ -933,19 +1024,27 @@ local function loop()
       end
 
       -- DEDICATED ALBUM MARKER ROW (@) AT THE BOTTOM OF THE LIST
+      local isAlbumSelected = (selectedMarker == "ALBUM")
       reaper.ImGui_TableNextRow(ctx)
-      reaper.ImGui_TableSetBgColor(ctx, reaper.ImGui_TableBgTarget_RowBg0(), 0x263849FF)
+      reaper.ImGui_TableSetBgColor(ctx, reaper.ImGui_TableBgTarget_RowBg0(), isAlbumSelected and 0x2E4A5EFF or 0x263849FF)
       reaper.ImGui_PushID(ctx, "ALBUM_ROW")
 
       local effectiveAlbumPos = getEffectiveAlbumPos()
 
-      -- 0: Marker (@)
+      -- 0: Marker (@) — Clickable to select @ ALBUM & locate
       reaper.ImGui_TableSetColumnIndex(ctx, 0)
-      reaper.ImGui_TextColored(ctx, 0x66CCFFFF, "@ ALBUM")
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), 0x66CCFFFF)
+      local albLabel = isAlbumSelected and "> @ ALBUM" or "@ ALBUM"
+      if reaper.ImGui_Selectable(ctx, albLabel .. "##sel_alb_m", isAlbumSelected) then
+        selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM")
+      end
 
-      -- 1: End Position (CD)
+      -- 1: End Position (CD) — Clickable to locate
       reaper.ImGui_TableSetColumnIndex(ctx, 1)
-      reaper.ImGui_TextColored(ctx, 0x66CCFFFF, formatCDTime(effectiveAlbumPos))
+      if reaper.ImGui_Selectable(ctx, formatCDTime(effectiveAlbumPos) .. "##sel_alb_t", isAlbumSelected) then
+        selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM")
+      end
+      reaper.ImGui_PopStyleColor(ctx)
 
       -- 2: Pre-gap (N/A for @)
       reaper.ImGui_TableSetColumnIndex(ctx, 2)
@@ -959,41 +1058,49 @@ local function loop()
       reaper.ImGui_TableSetColumnIndex(ctx, 4)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.EAN = reaper.ImGui_InputText(ctx, "##alb_ean", albumData.EAN)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 5: Album Title
       reaper.ImGui_TableSetColumnIndex(ctx, 5)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.TITLE = reaper.ImGui_InputText(ctx, "##alb_title", albumData.TITLE)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 6: Performer
       reaper.ImGui_TableSetColumnIndex(ctx, 6)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.PERFORMER = reaper.ImGui_InputText(ctx, "##alb_perf", albumData.PERFORMER)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 7: Songwriter
       reaper.ImGui_TableSetColumnIndex(ctx, 7)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.SONGWRITER = reaper.ImGui_InputText(ctx, "##alb_songw", albumData.SONGWRITER)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 8: Composer
       reaper.ImGui_TableSetColumnIndex(ctx, 8)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.COMPOSER = reaper.ImGui_InputText(ctx, "##alb_comp", albumData.COMPOSER)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 9: Arranger
       reaper.ImGui_TableSetColumnIndex(ctx, 9)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.ARRANGER = reaper.ImGui_InputText(ctx, "##alb_arr", albumData.ARRANGER)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 10: Message
       reaper.ImGui_TableSetColumnIndex(ctx, 10)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.MESSAGE = reaper.ImGui_InputText(ctx, "##alb_msg", albumData.MESSAGE)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 11: Identification
       reaper.ImGui_TableSetColumnIndex(ctx, 11)
       reaper.ImGui_SetNextItemWidth(ctx, -1)
       _, albumData.IDENTIFICATION = reaper.ImGui_InputText(ctx, "##alb_ident", albumData.IDENTIFICATION)
+      if reaper.ImGui_IsItemClicked(ctx) then selectMarkerAndLocate("ALBUM", effectiveAlbumPos, "@ ALBUM") end
 
       -- 12: Genre (dynamic fill inside column)
       reaper.ImGui_TableSetColumnIndex(ctx, 12)
@@ -1012,6 +1119,13 @@ local function loop()
       if trackToRemove then
         table.remove(tracks, trackToRemove)
         albumData.pos = nil
+        if type(selectedMarker) == "number" then
+          if #tracks == 0 then
+            selectedMarker = "ALBUM"
+          elseif selectedMarker > #tracks then
+            selectedMarker = #tracks
+          end
+        end
         statusIsWarning = false
         statusMessage = "Removed track."
       end
@@ -1021,7 +1135,46 @@ local function loop()
 
     reaper.ImGui_Spacing(ctx)
 
-    -- WRITE BUTTON, CD-TEXT BYTE METER, STATUS BAR & TRADEMARK NOTICE
+    -- PLAY/STOP TOGGLE BUTTON, SEEK PLAY TOGGLE BUTTON, WRITE BUTTON & STATUS BAR
+    local isPlaying = (reaper.GetPlayState() & 1) ~= 0
+    if isPlaying then
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(), 0x7A2B2BFF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), 0x993838FF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(), 0x612222FF)
+    else
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(), 0x265C38FF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), 0x327A4BFF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(), 0x1E4A2DFF)
+    end
+    local transportLabel = isPlaying and "STOP" or "PLAY"
+    if reaper.ImGui_Button(ctx, transportLabel, 76, 38) then
+      togglePlayStopFromSelectedMarker()
+    end
+    reaper.ImGui_PopStyleColor(ctx, 3)
+
+    -- Seek Play Toggle Button right next to PLAY/STOP
+    reaper.ImGui_SameLine(ctx)
+    if seekPlayEnabled then
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(), 0x2B587AFF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), 0x38729EFF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(), 0x224661FF)
+    else
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(), 0x3A3A3AFF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), 0x4D4D4DFF)
+      reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(), 0x2E2E2EFF)
+    end
+    local seekLabel = seekPlayEnabled and "Seek Play: ON" or "Seek Play: OFF"
+    if reaper.ImGui_Button(ctx, seekLabel, 114, 38) then
+      seekPlayEnabled = not seekPlayEnabled
+      statusIsWarning = false
+      statusMessage = seekPlayEnabled
+        and "Seek Play ON: Clicking a marker while playing jumps playback immediately."
+        or  "Seek Play OFF: Clicking a marker moves Edit Cursor without interrupting playback."
+    end
+    reaper.ImGui_PopStyleColor(ctx, 3)
+
+    -- Write Markers Button
+    reaper.ImGui_SameLine(ctx)
     if reaper.ImGui_Button(ctx, "WRITE MARKERS TO TIMELINE", 240, 38) then
       writeMarkersToTimeline()
     end
@@ -1054,6 +1207,8 @@ local function loop()
 
     reaper.ImGui_End(ctx)
   end
+
+  reaper.ImGui_PopStyleVar(ctx)
 
   if open then
     reaper.defer(loop)
