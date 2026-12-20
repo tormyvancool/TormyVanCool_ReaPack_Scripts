@@ -58,7 +58,7 @@
                 <source main="main" file="TormyVanCool_Import_Tempo_Markers.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/4a5db3a05aa5b39412d34751d1f64397aa7f8154/Markers/TormyVanCool_Import_Tempo_Markers.lua</source>
             </version>
         </reapack>
-        <reapack name="DDP Suite" type="script" desc="DDP Editor to create the correct markers for DDP files adn Reader-Covnerter to test them, for REAPER.">
+        <reapack name="DDP Suite" type="script" desc="DDP Suite: DDP Editor to create the correct markers for DDP files and Reader-Covnerter to test them, for REAPER.">
             <version name="1.7" author="Tormy Van Cool" time="2026-12-20T15:02:00Z">
                 <changelog><![CDATA[
                 1.7 = Added Cue to Marker Converter script, to convert CUE files into REAPER markers.
