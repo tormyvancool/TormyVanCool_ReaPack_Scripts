@@ -30,7 +30,7 @@ if not reaper.ImGui_CreateContext then
   return
 end
 
-local ctx = reaper.ImGui_CreateContext('DDP Reader & Converter by Tormy Van Cool v3')
+local ctx = reaper.ImGui_CreateContext('DDP Reader & Converter by Tormy Van Cool - v1.6.1')
 
 -- Safe Visual Asset Loader
 local function loadImageSafe(filePath)
@@ -1279,7 +1279,7 @@ local function loop()
   reaper.ImGui_SetNextWindowSize(ctx, 1100, 660, reaper.ImGui_Cond_FirstUseEver())
   reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameRounding(), 5.0)
 
-  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Reader & Converter by Tormy Van Cool', true)
+  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Reader & Converter by Tormy Van Cool - v1.6.1', true)
 
   if visible then
     if bgImg then
@@ -1339,7 +1339,7 @@ local function loop()
     reaper.ImGui_EndGroup(ctx)
 
     -- Group 2: Brand Title Block ("DDP" Bold Italic 30pt rgb(255,76,15), "Reader & Converter" Bold Italic 10pt rgb(8,160,255), "by Tormy Van Cool" Regular 7pt rgb(255,255,255))
-    reaper.ImGui_SameLine(ctx, 0, 22)
+    reaper.ImGui_SameLine(ctx, 0, 72)
     reaper.ImGui_BeginGroup(ctx)
     local pushed1 = pushFontSafe(fontDDP, 40)
     reaper.ImGui_TextColored(ctx, 0xFF4C0FFF, "DDP")
