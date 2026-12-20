@@ -1,5 +1,5 @@
 -- DDP Marker Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.6.1)
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.7)
 -- Features:
 --   1. Built-in Undo/Redo Stack (CTRL+Z / CTRL+Y) + Automatic REAPER Timeline Undo Sync
 --   2. Real-Time Timeline Sync (Automatically reflects markers deleted, moved, or edited on REAPER's timeline)
@@ -40,7 +40,7 @@ if not reaper.ImGui_CreateContext then
   return
 end
 
-local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool - v1.6.1')
+local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool - v1.7')
 
 -- Load Custom Assets from Dedicated Subfolder
 local scriptPath = ({reaper.get_action_context()})[2]:match("^(.*[/\\])") or ""
@@ -1149,7 +1149,7 @@ local function loop()
   -- Apply slightly rounded corners to all buttons & frames
   reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameRounding(), 5.0)
 
-  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool - v1.6.1', true)
+  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool - v1.7', true)
 
   if visible then
     -- Handle CTRL+Z (Undo) and CTRL+Y / CTRL+SHIFT+Z (Redo) when window is focused and not typing inside a text box

@@ -30,7 +30,7 @@ if not reaper.ImGui_CreateContext then
   return
 end
 
-local ctx = reaper.ImGui_CreateContext('DDP Reader & Converter by Tormy Van Cool - v1.6.1')
+local ctx = reaper.ImGui_CreateContext('DDP Reader & Converter by Tormy Van Cool - v1.7')
 
 -- Safe Visual Asset Loader
 local function loadImageSafe(filePath)
@@ -371,7 +371,10 @@ end
 -- Parse CDTEXT.BIN (Sony Red Book R-W 18-byte packs)
 local function parseCDTextBin(binPath)
   local info = {
-    album = { TITLE = "", PERFORMER = "", SONGWRITER = "", COMPOSER = "", ARRANGER = "", MESSAGE = "", GENRE = "" },
+    album = {
+      TITLE = "", PERFORMER = "", SONGWRITER = "", COMPOSER = "",
+      ARRANGER = "", MESSAGE = "", IDENTIFICATION = "", GENRE = "", LANGUAGE = ""
+    },
     tracks = {}
   }
   if not binPath then return info end
@@ -381,6 +384,64 @@ local function parseCDTextBin(binPath)
   local raw = f:read("*all")
   f:close()
 
+  -- Official Sony Red Book Genre Codes (Pack 0x87 first 2 bytes)
+  local RED_BOOK_GENRES = {
+    [0x0000] = "Not Used",
+    [0x0001] = "Not Defined",
+    [0x0002] = "Adult Contemporary",
+    [0x0003] = "Alternative Rock",
+    [0x0004] = "Childrens Music",
+    [0x0005] = "Classical",
+    [0x0006] = "Contemporary Christian",
+    [0x0007] = "Country",
+    [0x0008] = "Dance",
+    [0x0009] = "Easy Listening",
+    [0x000A] = "Erotic",
+    [0x000B] = "Folk",
+    [0x000C] = "Gospel",
+    [0x000D] = "Hip Hop",
+    [0x000E] = "Jazz",
+    [0x000F] = "Latin",
+    [0x0010] = "Musical",
+    [0x0011] = "New Age",
+    [0x0012] = "Opera",
+    [0x0013] = "Operetta",
+    [0x0014] = "Pop Music",
+    [0x0015] = "RAP",
+    [0x0016] = "Reggae",
+    [0x0017] = "Rock Music",
+    [0x0018] = "Rhythm & Blues",
+    [0x0019] = "Sound Effects",
+    [0x001A] = "Sound Track",
+    [0x001B] = "Spoken Word",
+    [0x001C] = "World Music"
+  }
+
+  -- Official Sony CD-Text Language Codes (Pack 0x8F)
+  local RED_BOOK_LANGUAGES = {
+    [0x00] = "Unknown",
+    [0x08] = "German",
+    [0x09] = "English",
+    [0x0A] = "Spanish",
+    [0x0F] = "French",
+    [0x15] = "Italian",
+    [0x1D] = "Dutch",
+    [0x21] = "Portuguese",
+    [0x26] = "Swedish",
+    [0x1E] = "Norwegian",
+    [0x07] = "Danish",
+    [0x27] = "Finnish",
+    [0x56] = "Russian",
+    [0x5B] = "Polish",
+    [0x5E] = "Czech",
+    [0x5A] = "Hungarian",
+    [0x70] = "Greek",
+    [0x62] = "Turkish",
+    [0x69] = "Japanese",
+    [0x65] = "Korean",
+    [0x75] = "Chinese"
+  }
+
   local packTypeMap = {
     [0x80] = "TITLE",
     [0x81] = "PERFORMER",
@@ -388,11 +449,13 @@ local function parseCDTextBin(binPath)
     [0x83] = "COMPOSER",
     [0x84] = "ARRANGER",
     [0x85] = "MESSAGE",
+    [0x86] = "IDENTIFICATION",
     [0x87] = "GENRE"
   }
 
   local buffers = {}
   local trackIdxMap = {}
+  local genreRawBytes = {}
 
   local pos = 1
   while pos + 17 <= #raw do
@@ -403,7 +466,20 @@ local function parseCDTextBin(binPath)
     local block = math.floor((id4 % 128) / 16)
     local field = packTypeMap[id1]
 
-    if field and block == 0 then
+    if id1 == 0x8F and block == 0 then
+      -- Size Information Block: when id2 == 2, byte 4 of payload (pos + 8) holds the Language Code for Block 0
+      if (id2 % 128) == 2 then
+        local langCode = raw:byte(pos + 8)
+        if langCode and RED_BOOK_LANGUAGES[langCode] and langCode ~= 0x00 then
+          info.album.LANGUAGE = RED_BOOK_LANGUAGES[langCode]
+        end
+      end
+    elseif id1 == 0x87 and block == 0 then
+      -- Genre Pack: collect raw payload bytes for Album genre
+      for b = 0, 11 do
+        table.insert(genreRawBytes, raw:byte(pos + 4 + b))
+      end
+    elseif field and block == 0 then
       local trk = id2 % 128
       if not buffers[field] then
         buffers[field] = ""
@@ -431,8 +507,30 @@ local function parseCDTextBin(binPath)
     pos = pos + 18
   end
 
+  -- Decode Pack 0x87 cleanly for Album (2-byte numeric code + optional custom text) without bleeding into Track 1
+  if #genreRawBytes >= 2 then
+    local hi = genreRawBytes[1]
+    local lo = genreRawBytes[2]
+    local customText = ""
+    for gIdx = 3, #genreRawBytes do
+      local bv = genreRawBytes[gIdx]
+      if bv == 0 then break end
+      if bv >= 32 and bv <= 126 then
+        customText = customText .. string.char(bv)
+      end
+    end
+
+    local code = (hi * 256) + lo
+    if customText ~= "" then
+      info.album.GENRE = customText
+    elseif RED_BOOK_GENRES[code] and code > 0x0001 then
+      info.album.GENRE = RED_BOOK_GENRES[code]
+    end
+  end
+
   return info
 end
+
 
 -- Parse DDP Folder
 local function loadDDPFolder(dir)
@@ -472,23 +570,27 @@ local function loadDDPFolder(dir)
     local trkStr = rec:sub(5, 6)
     local idxStr = rec:sub(7, 8)
     local timeStr = rec:sub(11, 16)
-    local isrcStr = rec:sub(25, 36):gsub("%s+", "")
-    local upcStr  = rec:sub(37, 49):gsub("%s+", "")
+    local isrcStr = rec:sub(21, 32):gsub("%s+", "") -- col 21..32 = full 12-char ISRC (e.g. BECD8260008)
+    local upcStr  = rec:sub(33, 45):gsub("%s+", "")
 
-    if trkStr == "00" and upcStr ~= "" then
-      upcEan = upcStr
+    if trkStr == "00" then
+      -- Lead-in record: extract UPC/EAN if present, never treat as an audio track
+      if upcStr ~= "" then upcEan = upcStr end
     elseif trkStr == "AA" then
       leadOutFrames = mmssffToFrames(timeStr)
       if upcEan == "" and upcStr ~= "" then upcEan = upcStr end
-    elseif tonumber(trkStr) then
-      table.insert(entries, {
-        trk = tonumber(trkStr),
-        trkStr = trkStr,
-        idx = idxStr,
-        timeStr = timeStr,
-        frames = mmssffToFrames(timeStr),
-        isrc = isrcStr
-      })
+    else
+      local trkNum = tonumber(trkStr)
+      if trkNum and trkNum >= 1 then
+        table.insert(entries, {
+          trk = trkNum,
+          trkStr = trkStr,
+          idx = idxStr,
+          timeStr = timeStr,
+          frames = mmssffToFrames(timeStr),
+          isrc = isrcStr
+        })
+      end
     end
     idx = idx + 64
   end
@@ -500,19 +602,22 @@ local function loadDDPFolder(dir)
 
   for _, e in ipairs(entries) do
     if not tracksMap[e.trk] then
+      local ctTrk = cdText.tracks[e.trk] or {}
       tracksMap[e.trk] = {
         trk = e.trk,
         trkStr = e.trkStr,
         index0Frames = nil,
         index1Frames = nil,
         isrc = "",
-        TITLE = (cdText.tracks[e.trk] and cdText.tracks[e.trk].TITLE) or ("Track " .. e.trk),
-        PERFORMER = (cdText.tracks[e.trk] and cdText.tracks[e.trk].PERFORMER) or cdText.album.PERFORMER or "",
-        SONGWRITER = (cdText.tracks[e.trk] and cdText.tracks[e.trk].SONGWRITER) or "",
-        COMPOSER = (cdText.tracks[e.trk] and cdText.tracks[e.trk].COMPOSER) or "",
-        ARRANGER = (cdText.tracks[e.trk] and cdText.tracks[e.trk].ARRANGER) or "",
-        MESSAGE = (cdText.tracks[e.trk] and cdText.tracks[e.trk].MESSAGE) or "",
-        GENRE = (cdText.tracks[e.trk] and cdText.tracks[e.trk].GENRE) or ""
+        TITLE = ctTrk.TITLE or ("Track " .. e.trk),
+        PERFORMER = ctTrk.PERFORMER or cdText.album.PERFORMER or "",
+        SONGWRITER = ctTrk.SONGWRITER or "",
+        COMPOSER = ctTrk.COMPOSER or "",
+        ARRANGER = ctTrk.ARRANGER or "",
+        MESSAGE = ctTrk.MESSAGE or "",
+        IDENTIFICATION = ctTrk.IDENTIFICATION or "",
+        GENRE = ctTrk.GENRE or "",
+        LANGUAGE = ctTrk.LANGUAGE or cdText.album.LANGUAGE or ""
       }
       table.insert(trackList, tracksMap[e.trk])
     end
@@ -554,6 +659,7 @@ local function loadDDPFolder(dir)
     album = cdText.album,
     upcEan = upcEan,
     leadOutFrames = leadOutFrames,
+    totalFrames = leadOutFrames,
     entries = entries,
     tracks = trackList
   }
@@ -567,6 +673,7 @@ local function loadDDPFolder(dir)
   appendLog(string.format("Tracks detected: %d | Total CD Time: %s | CD-Text: %s",
     #trackList, framesToMMSSFF(leadOutFrames), cdtxtPath and "Found" or "Not present"))
 end
+
 
 -- Native OS MD5 Computation
 local function computeFileMD5(filePath)
@@ -1162,6 +1269,7 @@ local function convertToCueWav()
   end
 
   local cueLines = {}
+  -- Standard CUE tags
   if ddpData.upcEan ~= "" then
     table.insert(cueLines, "CATALOG " .. ddpData.upcEan)
   end
@@ -1175,8 +1283,21 @@ local function convertToCueWav()
     table.insert(cueLines, string.format('SONGWRITER "%s"', ddpData.album.SONGWRITER))
   end
 
+  -- Extended CD-Text & Lead-Out tags as standard CUE REM comments (ignored by CD burners, preserved 100% for REAPER)
+  local extAlbumKeys = { "COMPOSER", "ARRANGER", "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE" }
+  for _, k in ipairs(extAlbumKeys) do
+    local val = ddpData.album[k]
+    if val and val ~= "" then
+      table.insert(cueLines, string.format('REM %s "%s"', k, val))
+    end
+  end
+  if ddpData.totalFrames and ddpData.totalFrames > 0 then
+    table.insert(cueLines, "REM LEADOUT " .. framesToMMSSFF(ddpData.totalFrames))
+  end
+
   table.insert(cueLines, string.format('FILE "%s" WAVE', wavName))
 
+  local extTrackKeys = { "COMPOSER", "ARRANGER", "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE" }
   for _, t in ipairs(ddpData.tracks) do
     table.insert(cueLines, string.format("  TRACK %02d AUDIO", t.trk))
     if t.TITLE ~= "" then
@@ -1187,6 +1308,12 @@ local function convertToCueWav()
     end
     if t.SONGWRITER ~= "" then
       table.insert(cueLines, string.format('    SONGWRITER "%s"', t.SONGWRITER))
+    end
+    for _, k in ipairs(extTrackKeys) do
+      local val = t[k]
+      if val and val ~= "" then
+        table.insert(cueLines, string.format('    REM %s "%s"', k, val))
+      end
     end
     if t.isrc ~= "" then
       table.insert(cueLines, "    ISRC " .. t.isrc)
@@ -1205,8 +1332,10 @@ local function convertToCueWav()
     cueF:close()
   end
 
+  lastCueCheckTime = 0
   appendLog("Process completed: Created " .. wavName .. " and " .. cueName)
 end
+
 
 -- Convert Button 2 & 3: Separate Tracks (no pause / with pause)
 local function convertToSeparateTracks(includePause)
@@ -1274,12 +1403,233 @@ do
   end
 end
 
+
+local cachedCuePath = nil
+local lastCueCheckTime = 0
+
+-- Cerca un file .cue nella cartella DDP attiva (controlla ogni 0.5s per non pesare sulla CPU)
+local function findCueFileInFolder(folder)
+  if not folder or folder == "" then return nil end
+  local now = reaper.time_precise()
+  if (now - lastCueCheckTime) < 0.5 then
+    return cachedCuePath
+  end
+  lastCueCheckTime = now
+
+  local sep = package.config:sub(1, 1)
+  local cleanDir = folder:gsub("[/\\]+$", "")
+  local i = 0
+  while true do
+    local fname = reaper.EnumerateFiles(cleanDir, i)
+    if not fname then break end
+    if fname:lower():match("%.cue$") then
+      cachedCuePath = cleanDir .. sep .. fname
+      return cachedCuePath
+    end
+    i = i + 1
+  end
+  cachedCuePath = nil
+  return nil
+end
+
+-- Converte "MM:SS:FF" (75 fps) in secondi esatti
+local function cueTimeToSeconds(mmssff)
+  local m, s, f = mmssff:match("^(%d+):(%d+):(%d+)$")
+  if not m then return 0.0 end
+  return (tonumber(m) * 60.0) + tonumber(s) + (tonumber(f) / 75.0)
+end
+
+-- Legge il .cue e inserisce i marcatori RedBook (!, #, @) nella timeline di REAPER
+local cachedCuePath = nil
+local lastCueCheckTime = 0
+
+local function findCueFileInFolder(folder)
+  if not folder or folder == "" then return nil end
+  local now = reaper.time_precise()
+  if (now - lastCueCheckTime) < 0.5 then
+    return cachedCuePath
+  end
+  lastCueCheckTime = now
+
+  local sep = package.config:sub(1, 1)
+  local cleanDir = folder:gsub("[/\\]+$", "")
+  local i = 0
+  while true do
+    local fname = reaper.EnumerateFiles(cleanDir, i)
+    if not fname then break end
+    if fname:lower():match("%.cue$") then
+      cachedCuePath = cleanDir .. sep .. fname
+      return cachedCuePath
+    end
+    i = i + 1
+  end
+  cachedCuePath = nil
+  return nil
+end
+
+local function mmssffToFrames(mmssff)
+  local m, s, f = mmssff:match("^(%d+):(%d+):(%d+)$")
+  if not m then return nil end
+  return (tonumber(m) * 60 * 75) + (tonumber(s) * 75) + tonumber(f)
+end
+
+local function convertCueToMarkers(cuePath)
+  local f = io.open(cuePath, "r")
+  if not f then
+    appendLog("ERROR: Cannot open CUE file: " .. tostring(cuePath))
+    return
+  end
+
+  local albumMeta = {
+    TITLE = "Untitled Album", PERFORMER = "", SONGWRITER = "",
+    COMPOSER = "", ARRANGER = "", MESSAGE = "",
+    IDENTIFICATION = "", EAN = "", GENRE = "", LANGUAGE = ""
+  }
+  local leadoutFrames = nil
+  local parsedTracks = {}
+  local curTrack = nil
+
+  local function unquote(s)
+    return (s:gsub('^"(.*)"$', "%1"))
+  end
+
+  for rawLine in f:lines() do
+    local line = rawLine:match("^%s*(.-)%s*$")
+
+    if line:match("^CATALOG%s+") then
+      albumMeta.EAN = unquote(line:match("^CATALOG%s+(.+)$"))
+    elseif line:match("^REM%s+LEADOUT%s+") then
+      leadoutFrames = mmssffToFrames(line:match("^REM%s+LEADOUT%s+(%S+)"))
+    elseif line:match("^REM%s+([A-Z_]+)%s+") then
+      local rKey, rVal = line:match("^REM%s+([A-Z_]+)%s+(.+)$")
+      rVal = unquote(rVal)
+      if curTrack then
+        curTrack[rKey] = rVal
+      else
+        albumMeta[rKey] = rVal
+      end
+    elseif line:match("^TRACK%s+(%d+)%s+AUDIO") then
+      if curTrack then table.insert(parsedTracks, curTrack) end
+      local num = tonumber(line:match("^TRACK%s+(%d+)"))
+      curTrack = {
+        num = num, TITLE = "Track " .. num, PERFORMER = "", SONGWRITER = "",
+        COMPOSER = "", ARRANGER = "", MESSAGE = "",
+        IDENTIFICATION = "", GENRE = "", LANGUAGE = "",
+        ISRC = "", index0Frames = nil, index1Frames = nil
+      }
+    elseif line:match("^TITLE%s+") then
+      local val = unquote(line:match("^TITLE%s+(.+)$"))
+      if curTrack then curTrack.TITLE = val else albumMeta.TITLE = val end
+    elseif line:match("^PERFORMER%s+") then
+      local val = unquote(line:match("^PERFORMER%s+(.+)$"))
+      if curTrack then curTrack.PERFORMER = val else albumMeta.PERFORMER = val end
+    elseif line:match("^SONGWRITER%s+") then
+      local val = unquote(line:match("^SONGWRITER%s+(.+)$"))
+      if curTrack then curTrack.SONGWRITER = val else albumMeta.SONGWRITER = val end
+    elseif line:match("^ISRC%s+") and curTrack then
+      curTrack.ISRC = unquote(line:match("^ISRC%s+(.+)$"))
+    elseif line:match("^INDEX%s+00%s+") and curTrack then
+      curTrack.index0Frames = mmssffToFrames(line:match("^INDEX%s+00%s+(%S+)"))
+    elseif line:match("^INDEX%s+01%s+") and curTrack then
+      curTrack.index1Frames = mmssffToFrames(line:match("^INDEX%s+01%s+(%S+)"))
+    end
+  end
+  if curTrack then table.insert(parsedTracks, curTrack) end
+  f:close()
+
+  if #parsedTracks == 0 then
+    appendLog("ERROR: No AUDIO tracks found inside CUE sheet.")
+    return
+  end
+
+  reaper.Undo_BeginBlock()
+
+  -- Remove any existing DDP markers (@, #, !) by enumeration index
+  local total = reaper.CountProjectMarkers(0)
+  for i = total - 1, 0, -1 do
+    local rv, isrgn, _, _, name = reaper.EnumProjectMarkers(i)
+    if rv > 0 and not isrgn then
+      local p = name:sub(1, 1)
+      if p == "@" or p == "#" or p == "!" then
+        reaper.DeleteProjectMarkerByIndex(0, i)
+      end
+    end
+  end
+
+  local mNum = 0
+  local function nextNum()
+    mNum = mNum + 1
+    return mNum
+  end
+
+  local trackKeys = {
+    "ISRC", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER",
+    "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE"
+  }
+
+  for idx, t in ipairs(parsedTracks) do
+    local idx1Frames = t.index1Frames or 150 -- default 00:02:00
+    local idx1Pos = idx1Frames / 75.0
+    
+    if (not t.LANGUAGE or t.LANGUAGE == "") and albumMeta.LANGUAGE and albumMeta.LANGUAGE ~= "" then
+      t.LANGUAGE = albumMeta.LANGUAGE
+    end
+
+    if idx == 1 then
+      -- Track 1 Index 0 (!) always at 00:00:00 (Marker 1)
+      local idx0Frames = t.index0Frames or 0
+      reaper.AddProjectMarker2(0, false, idx0Frames / 75.0, 0, "!", nextNum(), 0)
+    else
+      -- Tracks 2+: write '!' ONLY if INDEX 00 exists AND has at least 1 full frame gap before INDEX 01 AND sits strictly after previous track
+      local prevIdx1Frames = parsedTracks[idx - 1].index1Frames or 0
+      if t.index0Frames ~= nil and (t.index0Frames < idx1Frames) and (t.index0Frames > prevIdx1Frames) then
+        reaper.AddProjectMarker2(0, false, t.index0Frames / 75.0, 0, "!", nextNum(), 0)
+      end
+    end
+
+    local parts = { "#" .. (t.TITLE ~= "" and t.TITLE or ("Track " .. idx)) }
+    for _, k in ipairs(trackKeys) do
+      if t[k] and t[k] ~= "" then
+        table.insert(parts, k .. "=" .. t[k])
+      end
+    end
+    reaper.AddProjectMarker2(0, false, idx1Pos, 0, table.concat(parts, "|"), nextNum(), 0)
+  end
+
+  -- Album (@) marker at Lead-Out (from REM LEADOUT, or ddpData.totalFrames, or last track + 4s)
+  local lastIdx1Frames = parsedTracks[#parsedTracks].index1Frames or 0
+  local endFrames = leadoutFrames or (ddpData and ddpData.totalFrames) or (lastIdx1Frames + 300)
+  if endFrames < (lastIdx1Frames + 300) then
+    endFrames = lastIdx1Frames + 300
+  end
+
+  local albumKeys = {
+    "EAN", "PERFORMER", "SONGWRITER", "COMPOSER", "ARRANGER",
+    "MESSAGE", "IDENTIFICATION", "GENRE", "LANGUAGE"
+  }
+  local albParts = { "@" .. (albumMeta.TITLE ~= "" and albumMeta.TITLE or "Untitled Album") }
+  for _, k in ipairs(albumKeys) do
+    if albumMeta[k] and albumMeta[k] ~= "" then
+      table.insert(albParts, k .. "=" .. albumMeta[k])
+    end
+  end
+  reaper.AddProjectMarker2(0, false, endFrames / 75.0, 0, table.concat(albParts, "|"), nextNum(), 0)
+
+  reaper.Undo_EndBlock("Convert CUE to DDP Markers", -1)
+  reaper.UpdateTimeline()
+
+  appendLog(string.format("Process completed: Converted %s -> %d markers (1..%d) on timeline.",
+    cuePath:match("[^/\\]+$"), mNum, mNum))
+end
+
+
+
 -- Main GUI Loop
 local function loop()
   reaper.ImGui_SetNextWindowSize(ctx, 1100, 660, reaper.ImGui_Cond_FirstUseEver())
   reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameRounding(), 5.0)
 
-  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Reader & Converter by Tormy Van Cool - v1.6.1', true)
+  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Reader & Converter by Tormy Van Cool - v1.7', true)
 
   if visible then
     if bgImg then
@@ -1406,6 +1756,19 @@ local function loop()
     if reaper.ImGui_Button(ctx, "Separate Tracks (with pause)", 225, 32) then
       convertToSeparateTracks(true)
     end
+
+    reaper.ImGui_SameLine(ctx, 0, 14)
+    local activeFolder = (ddpData and ddpData.folder) or ddpFolder
+    local activeCue = findCueFileInFolder(activeFolder)
+    local hasCue = (activeCue ~= nil)
+
+    if not hasCue then reaper.ImGui_BeginDisabled(ctx) end
+    if reaper.ImGui_Button(ctx, "Convert CUE to Markers", 215, 32) then
+      convertCueToMarkers(activeCue)
+    end
+    if not hasCue then reaper.ImGui_EndDisabled(ctx) end
+
+
 
     reaper.ImGui_Spacing(ctx)
 
