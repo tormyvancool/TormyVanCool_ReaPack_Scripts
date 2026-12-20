@@ -58,8 +58,9 @@
             </version>
         </reapack>
         <reapack name="DDP Marker Editor and Reader &amp; Converter" type="script" desc="DDP Editor to create the correct markers for DDP files adn Reader-Covnerter to test them, for REAPER.">
-            <version name="1.6" author="Tormy Van Cool" time="2026-12-19T21:22:00Z">
+            <version name="1.6.1" author="Tormy Van Cool" time="2026-12-20T01:03:00Z">
                 <changelog><![CDATA[
+                1.6.1 = Fixed a bug with marker placement, added versioning, added makrer 1 (INDEX0) corrected errors in deleting the markers, Added Pre-gap checkbox, fixed issues with marker positioning, fixed issue with text positioning.
                 1.6 = Added the DDP Reader & Converter script, to verify the exported files of the DDP Package.
                 1.5 = Added main text toidentify the plugin.
                 1.4 = Added synchronization with timeline markers modification. In case the marker is removed form the timeline, automatically is removed also from the application. In case the marker is moved, automatically is moved also in the application. In case the marker is modified, automatically is modified also in the application. Implemnted CTRL+Z and CTRL+Y for Undo/Redo of the last action.
@@ -74,8 +75,8 @@
                 <source main="main" file="DDP Marker Editor Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
 
                 <!-- Editor -->
-                <source main="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9820dffc6888db19695bae392067267f3702d0c3/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
-                <source main="main" file="DDP Reader &amp; Converter (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/75b2d0d81feaaf16fcc22aae0f3c1519e8f6bf5f/Markers/DDP%20Reader%20&amp;%20Converter%20(Tormy%20Van%20Cool).lua</source>
+                <source main="main" file="DDP Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/8ecdd53fb9d8e6671589e8c22f1f05183333bdc2/Markers/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
+                <source main="main" file="DDP Reader &amp; Converter (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/daa8c58532ea07496755fa9102caf1ac616f029c/Markers/DDP%20Reader%20&amp;%20Converter%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
