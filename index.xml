@@ -92,10 +92,10 @@
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Verify MD5 checksums against CHECKSUM.MD5\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Generate and print styled Red Book PQ Sheets (HTML) with CD-Text metadata\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Convert DDP\'ae audio streams to a single WAV + CUE sheet\par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Extract separate WAV tracks (with or without pre-gap pauses)\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Extract separate WAV tracks (with or without pre-gap pauses)\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Import and convert CUE sheets back into Red Book compliant REAPER markers (@, #, !)\par}
                 {\pard \ql \f0 \sa60 \li0 \fi0 \i DDP\'ae is a registered trademark of Doug Carson & Associates, Inc.\i0\par}
                 }]]></description>
-
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
