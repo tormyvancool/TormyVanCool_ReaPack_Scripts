@@ -59,7 +59,7 @@
             </version>
         </reapack>
         <reapack name="DDP Marker Editor and Reader &amp; Converter" type="script" desc="DDP Editor to create the correct markers for DDP files adn Reader-Covnerter to test them, for REAPER.">
-            <version name="1.7" author="Tormy Van Cool" time="2026-12-20T12:15:00Z">
+            <version name="1.7" author="Tormy Van Cool" time="2026-12-20T12:45:00Z">
                 <changelog><![CDATA[
                 1.7 = Added Cue to Marker Converter script, to convert CUE files into REAPER markers.
                 1.6.1 = Fixed a bug with marker placement, added versioning, added makrer 1 (INDEX0) corrected errors in deleting the markers, Added Pre-gap checkbox, fixed issues with marker positioning, fixed issue with text positioning.
