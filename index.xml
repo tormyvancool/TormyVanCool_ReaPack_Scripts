@@ -899,7 +899,7 @@
     </category>
     <category name="ProStudio">
         <reapack name="Poly Logic Encoder-Decoder" type="effect" desc="Poly Logic Encoder-Decoder: Complete encoder-decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
-        <version name="1.0.4" author="Tormy Van Cool" time="2026-12-24T13:37:00Z">
+        <version name="1.0.4" author="Tormy Van Cool" time="2026-12-24T13:41:00Z">
             <changelog><![CDATA[
             1.0.4 = Fixed the file name of the JSFX plugin to be consisntent with the desc: line to avoid double description in the ReaPack package list
             1.0.3 = Circumvented a reaPack limitation on the download of the pictures, by changing the path of the pictures and the description of the package
@@ -925,8 +925,11 @@
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Dolby Pro Logic II\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX pluginse for REAPER, inspired by Dolby Pro Logic II and by dedicated encoder/decoder tools such as SurCode.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Encoder:\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 takes a 6-channel track in the order L, R, C, LFE, Ls, Rs\line and encodes it into a stereo Lt/Rt file.\line The front channels pass through unchanged,\line the center is mixed in at -3 dB,\line and the surrounds are shifted by 90° and weighted into Lt\line and Rt in opposite polarity.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Options: LFE on/off and level, LFE lowpass, 90° phase shift,\line 3 dB surround attenuation, surround band-limit, DC filter,\line per-group level trims, and a test mode for checking the\line phase network.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 takes a 6-channel track in the order L, R, C, LFE, Ls, Rs and encodes it into a stereo Lt/Rt file.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 The front channels pass through unchanged, the center is mixed in at -3 dB, and the surrounds\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 are shifted by 90° and weighted into Lt and Rt in opposite polarity.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \i Options\i0: LFE on/off and level, LFE lowpass, 90° phase shift, 3 dB surround attenuation, surround band-limit, DC filter, per-group level trims,\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 and a test mode for checking the\line phase network.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Works at 32, 44.1 and 48 kHz and any other sample rate.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Decoder:\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 (Qui insrisco dopo aldescrizione)\par}
