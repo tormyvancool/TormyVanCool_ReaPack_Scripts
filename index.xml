@@ -944,15 +944,15 @@
             </metadata>
         </reapack>
         <reapack name="ST-11 Strobo Tuner" type="effect" desc="Guitar Tuner inspired by the Conn ST-11 StroboTuner, for REAPER.">
-            <version name="1.0.1" author="Tormy Van Cool" time="2026-12-24T13:57:00Z">
+            <version name="1.0.1" author="Tormy Van Cool" time="2026-12-24T14:04:00Z">
                 <changelog><![CDATA[
                 1.0.1 = Adjusted the position of the Logo
                 1.0.0 = First Release
                 ]]></changelog>
 
                 <!-- Logos and graphical files -->
-                <source type="data" file="ST-11_Strobo_Tuner/ST-11_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/286b57cf1e7bc1f5010156c5a3fb67e621f231e8/FX/ProStudio%20(Tormy%20Van%20Cool)/ST-11_Strobo_Tuner/ST-11_Assets/TVC_logo_emb.png</source>
-                <source type="data" file="ST-11_Strobo_Tuner/ST-11_Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/286b57cf1e7bc1f5010156c5a3fb67e621f231e8/FX/ProStudio%20(Tormy%20Van%20Cool)/ST-11_Strobo_Tuner/ST-11_Assets/Black_BG_Panel_2.png</source>
+                <source type="effect" file="ST-11_Strobo_Tuner/ST-11_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/286b57cf1e7bc1f5010156c5a3fb67e621f231e8/FX/ProStudio%20(Tormy%20Van%20Cool)/ST-11_Strobo_Tuner/ST-11_Assets/TVC_logo_emb.png</source>
+                <source type="effect" file="ST-11_Strobo_Tuner/ST-11_Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/286b57cf1e7bc1f5010156c5a3fb67e621f231e8/FX/ProStudio%20(Tormy%20Van%20Cool)/ST-11_Strobo_Tuner/ST-11_Assets/Black_BG_Panel_2.png</source>
                 
                 <!-- Tuner -->
                 <source type="effect" file="ST-11_Strobo_Tuner/ST-11 Strobo Tuner (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/286b57cf1e7bc1f5010156c5a3fb67e621f231e8/FX/ProStudio%20(Tormy%20Van%20Cool)/ST-11_Strobo_Tuner/ST-11%20Strobo%20Tuner%20(Tormy%20Van%20Cool)</source>
