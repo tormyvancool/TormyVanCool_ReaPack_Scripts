@@ -1,18 +1,24 @@
-desc:Studio 155 - Multi-Curve Phono EQ - Tormy Van Cool
-author: Tormy Van Cool
-//tags: filter equalizer phono RIAA
-// Playback curves after the EMT 155 / 155 st technical data (EMT General Catalog, June 1968):
-//   75/318/3180 us  DIN 45 536/37 = NAB = RIAA
-//   50/318/3180 us  DIN 45 533
-//   25/318/3180 us  BBC
-//    0/318/3180 us  FLAT   (catalogue prints 3189 us, treated as a typo for 3180 us)
-// Scratch filter: 10 dB/octave, cutoff adjustable 2 kHz ... 20 kHz (approximated by a 2nd-order low-pass)
-// ADD-ONS (NOT part of the EMT 155, off by default):
-//   - Channel mode: Stereo / Mono (L+R) / Vertical (L-R, listening aid)
-//   - Neumann 3.18 us (50 kHz) HF zero: a disputed replay correction, see notes at the slider
-// Curve = (1 + s*318us) / ((1 + s*3180us) * (1 + s*T3)), normalised to 0 dB at 1 kHz.
+desc:Phono Pro 155 - Multi-Curve Phono EQ - Tormy Van Cool
+/*
+  @author: Tormy Van Cool
+  @Description:
+  
+    Playback curves after the EMT 155 / 155 st technical data (EMT General Catalog, June 1968):
+      - 75/318/3180 us  DIN 45 536/37 = NAB = RIAA
+      - 50/318/3180 us  DIN 45 533
+      - 25/318/3180 us  BBC
+      - 0/318/3180 us  FLAT   (catalogue prints 3189 us, treated as a typo for 3180 us)
+        
+    Scratch filter: 10 dB/octave, cutoff adjustable 2 kHz ... 20 kHz (approximated by a 2nd-order low-pass)
+    
+    ADD-ONS (NOT part of the EMT 155, off by default):
+      - Channel mode: Stereo / Mono (L+R) / Vertical (L-R, listening aid)
+      - Neumann 3.18 us (50 kHz) HF zero: a disputed replay correction, see notes at the slider
+        Curve = (1 + s*318us) / ((1 + s*3180us) * (1 + s*T3)), normalised to 0 dB at 1 kHz.
+*/
 
-filename:0,TormyVanCool/Studio 155/TVC_logo_emb.png
+filename:0,Phono_Pro_155_Assets/TVC_logo_emb.png
+filename:1,Phono_Pro_155_Assets/BB.png
 slider1:0<0,3,1{RIAA / NAB / DIN 45 536-37 (75-318-3180 us),DIN 45 533 (50-318-3180 us),BBC (25-318-3180 us),FLAT (0-318-3180 us)}>Curve
 slider2:0<0,1,1{Off,On}>Scratch filter
 slider3:10000<2000,20000,10>Scratch filter cutoff (Hz)
@@ -28,6 +34,7 @@ out_pin:right out
 
 @init
 EMT_156_EMULATOR = 1.0;
+
 // safe pass-through defaults, in case anything runs before @slider
 g = 1; useB = 0; useR = 0;
 c0 = 1; c1 = 0; ca = 0;
@@ -188,6 +195,15 @@ slider7 == 1 ? (
 
 @gfx 600 260
 gfx_clear = 20 + 24*256 + 28*65536;
+
+bg_img = 1;
+gfx_getimgdim(bg_img, bg_w, bg_h);
+
+bg_w > 0 && bg_h > 0 ? (
+  // gfx_blit(src, scale, rotation, srcx, srcy, srcw, srch, destx, desty, destw, desth)
+  gfx_blit(bg_img, 1, 0, 0, 0, bg_w, bg_h, 0, 0, gfx_w, gfx_h);
+);
+
 // grid: horizontal lines every 10 dB (+-30 dB range)
 gfx_setfont(1, "Arial", 12);
 gdb = -30;
@@ -200,6 +216,7 @@ while (gdb <= 30) (
   gfx_drawnumber(gdb, 0);
   gdb += 10;
 );
+
 // vertical lines at 20, 50, 100, 200, 500, 1k, 2k, 5k, 10k, 20k Hz
 gi = 0;
 while (gi < 10) (
@@ -212,6 +229,7 @@ while (gi < 10) (
   gf >= 1000 ? (gfx_drawnumber(gf/1000, 0); gfx_drawstr("k")) : gfx_drawnumber(gf, 0);
   gi += 1;
 );
+
 // response curve
 gfx_set(1, 0.75, 0.2, 1);
 gx = 0;
@@ -242,7 +260,7 @@ gfx_x = 12;
 gfx_y = gfx_h - 50;
 gfx_drawstr("EMT is a registered trademark of its respective owner.\nThis project is an independent emulation and is not affiliated with or endorsed by them.");
 
-// ---- logo: top-right corner, scaled to max 120 px wide ----
+// ---- logo: top-right corner, scaled to max 80 px wide ----
 logo_ok = gfx_getimgdim(0, lw, lh);
 lw > 0 ? (
   lsc = min(1, 80/lw);
