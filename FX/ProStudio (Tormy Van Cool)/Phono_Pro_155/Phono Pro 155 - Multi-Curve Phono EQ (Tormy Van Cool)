@@ -26,7 +26,7 @@ slider4:0.6<0.4,1.2,0.01>Scratch filter Q (slope shaping)
 slider5:0<-24,24,0.1>Output trim (dB)
 slider6:0<0,4,1{Off,20 Hz,30 Hz,40 Hz,50 Hz}>Rumble filter (12 dB/oct)
 slider7:0<0,2,1{Stereo,Mono (L+R) - cancels vertical rumble,Vertical (L-R) - listening aid}>Channel mode (add-on - NOT in EMT 155)
-slider8:0<0,1,1{Off,On}>Neumann 3.18us HF zero (add-on - NOT in EMT 155 - disputed)
+slider8:0<0,1,1{Off - Neumann 3.18us HF zero,On - Neumann 3.18us HF zero}> (add-on - NOT in EMT 155 - disputed)
 in_pin:left in
 in_pin:right in
 out_pin:left out
