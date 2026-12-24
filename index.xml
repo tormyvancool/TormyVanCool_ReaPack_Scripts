@@ -977,7 +977,7 @@
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
         </reapack>
-        <reapack name="Phono Pro 155 - Phono Preamplifier" type="effect" desc="Multi-Curve (RIAA, DIN, BBC, FLAT) Phono Premaplifier inspired by EMT 155, for REAPER.">
+        <reapack name="Phono Pro 155 - Phono Preamplifier" type="effect" desc="Professional Multi-Curve (RIAA, DIN, BBC, FLAT) Phono Premaplifier inspired by EMT 155, for REAPER.">
             <version name="1.0.0" author="Tormy Van Cool" time="2026-12-24T14:49:00Z">
                 <changelog><![CDATA[
                 1.0.0 = First Release
