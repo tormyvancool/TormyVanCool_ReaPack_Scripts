@@ -976,25 +976,25 @@
         </reapack>
     </category>
     <category name="LabTools">
-        <reapack name="TVC 6307 wow and flutter meter" type="effect" desc="Wow and Flutter meter inspired by the PM 6307 by Philips, for REAPER.">
-            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-24T12:23:00Z">
+        <reapack name="TVC 6307 wow and flutter meter" type="effect" desc="TVC 6307: Wow and Flutter meter inspired by the PM 6307 by Philips, for REAPER.">
+            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-24T12:53:00Z">
                 <changelog><![CDATA[
                 1.0.0 = First Release
                 ]]></changelog>
 
                 <!-- Graphical files -->
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/BB_Drift.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/BB_Drift.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/BB_Main.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/BB_Main.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/Dial_Drift_Display.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Dial_Drift_Display.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/Dial_Flutter_Display.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Dial_Flutter_Display.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/Front_Panel.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Front_Panel.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/Meter_Adj_Knob.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Meter_Adj_Knob.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/Needle.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Needle.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/PB_Off.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/PB_Off.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/PB_On.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/PB_On.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/Push_Button_Pushed.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Push_Button_Pushed.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/Push_Button_UnPushed.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Push_Button_UnPushed.png</source>
-                <source type="effect" file="LabTools/TVC 6307/6307_Assets/ZeroPot.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/ZeroPot.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/BB_Drift.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/BB_Drift.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/BB_Main.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/BB_Main.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/Dial_Drift_Display.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Dial_Drift_Display.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/Dial_Flutter_Display.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Dial_Flutter_Display.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/Front_Panel.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Front_Panel.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/Meter_Adj_Knob.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Meter_Adj_Knob.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/Needle.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Needle.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/PB_Off.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/PB_Off.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/PB_On.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/PB_On.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/Push_Button_Pushed.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Push_Button_Pushed.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/Push_Button_UnPushed.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/Push_Button_UnPushed.png</source>
+                <source type="effect" file="TVC 6307/6307_Assets/ZeroPot.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/6307_Assets/ZeroPot.png</source>
 
                 <!-- Meter -->
                 <source type="effect" file="TVC 6307 wow and flutter meter (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/cc7ca7b0ed26a8c577486e83f06fe8a7dbaed489/FX/LabTools/TVC%206307/TVC%206307%20wow%20and%20flutter%20meter%20(Tormy%20Van%20Cool)</source>
@@ -1007,7 +1007,8 @@
                 \widowctrl\hyphauto
                 {\pard \ql \f0 \sa60 \li0 \fi0 \b TVC 6307 Wow and Flutter Meter (Tormy Van Cool)\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \i inspired by the Philips PM 6307\i0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 TVC 6307 is a JSFX plugin for REAPER that measures the speed variations (drift, wow and flutter) of tape recorders, cassette decks and turntables from a recorded 3.15 kHz or 3.00 kHz test tone. It recreates the look and the controls of the classic Philips PM 6307 meter, with two analogue needle meters.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 TVC 6307 is a JSFX plugin for REAPER that measures the speed variations (drift, wow and flutter) of tape recorders, cassette decks and turntables from\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 a recorded 3.15 kHz or 3.00 kHz test tone. It recreates the look and the controls of the classic Philips PM 6307 meter, with two analogue needle meters.\par}
                 {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  DRIFT meter (centre zero) and FLUTTER meter, with realistic needle ballistics\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  DRIFT ranges: ZERO, 0.3%, 1%, 3% - FLUTTER ranges: 0.1%, 0.3%, 1%, 3%\par}
@@ -1015,7 +1016,9 @@
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  DIN 45 507 weighting filter (ON/OFF) and NORM/SLOW meter speed\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  SET ZERO knob and needle adjustment screws\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  FILTER EXT: external filter loop through the right channel of a stereo audio interface, with automatic fallback to the internal filter\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b Usage:\b0 insert the plugin on the track carrying the test tone, click POWER, and read the left channel. The right channel is reserved for the FILTER EXT loop (input 2 = return, output 2 = send).\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Usage:\b0 \par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b insert the plugin on the track carrying the test tone, click POWER, and read the left channel.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b The right channel is reserved for the FILTER EXT loop (input 2 = return, output 2 = send).\par \line}
                 {\pard \ql \f0 \sa60 \li0 \fi0 Independent project.\par}
                 {\pard \ql \f0 \sa60 \li0 \fi0 Not affiliated with, endorsed by, or certified by Philips.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Philips and PM 6307 are trademarks of their owner.\par}
