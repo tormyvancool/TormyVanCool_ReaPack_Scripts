@@ -1,0 +1,387 @@
+desc:TVC 6307 Wow and Flutter Meter - Tormy Van Cool
+
+/* @author:Tormy Van Cool
+    @version:1.0
+    @description: TVC 6307  -  wow and flutter meter (inspired by the PM 6307 PHILIPS Meter)
+
+    CHANGELOG:
+    1.0   First release
+*/
+
+// Left channel = measured signal (passed through unchanged).
+// Right channel = reserved for the FILTER EXT loop: input 2 = return from the
+// external filter, output 2 = send to the external filter.
+in_pin:Input L (measured)
+in_pin:Ext filter return (in 2)
+out_pin:Output L
+out_pin:Ext filter send (out 2)
+
+slider1:3<0,3,1>-DRIFT range (0 ZERO, 1 .3%, 2 1%, 3 3%)
+slider2:3<0,3,1>-FLUTTER range (0 .1%, 1 .3%, 2 1%, 3 3%)
+slider3:0<0,1,1>-kHz (0 3.15, 1 3.00)
+slider4:0<0,1,1>-FILTER (0 ON, 1 OFF)
+slider5:0<0,1,1>-FILTER (0 INT, 1 EXT)
+slider6:0<0,1,1>-METER (0 NORM, 1 SLOW)
+slider7:0<-1,1,0.001>-SET ZERO
+slider8:0<-90,90,0.1>-DRIFT needle screw
+slider9:0<-90,90,0.1>-FLUTTER needle screw
+
+filename:0,6307_Assets/Front_Panel.png
+filename:1,6307_Assets/BB_Drift.png
+filename:2,6307_Assets/BB_Main.png
+filename:3,6307_Assets/Dial_Drift_Display.png
+filename:4,6307_Assets/Dial_Flutter_Display.png
+filename:5,6307_Assets/Meter_Adj_Knob.png
+filename:6,6307_Assets/Needle.png
+filename:7,6307_Assets/Push_Button_UnPushed.png
+filename:8,6307_Assets/Push_Button_Pushed.png
+filename:9,6307_Assets/PB_Off.png
+filename:10,6307_Assets/PB_On.png
+filename:11,6307_Assets/ZeroPot.png
+
+options:no_meter
+
+@init
+ext_noinit = 1;
+ROT_DIR = 1;
+DEG2RAD = $pi / 180;
+
+init_done = 1;
+pwr_on = 0;
+prev_pwr_on = 0;
+
+prev_in = 0;
+sample_pos = 0;
+last_zc_pos = 0;
+has_zc = 0;
+inst_freq = 0;
+sig_env = 0;
+carrier_ok = 0;
+samples_since_valid_zc = 0;
+
+drift_lp = 0;
+drift_vel = 0;
+drift_disp = 0;
+
+hp_x1 = 0; hp_y1 = 0;
+lp1_x1 = 0; lp1_x2 = 0; lp1_y1 = 0; lp1_y2 = 0;
+// DIN 45 507 weighting filter states (own states, NOT shared with the unweighted filter)
+dw_lp_z = 0; dw_h2_z1 = 0; dw_h2_z2 = 0; dw_h3_z = 0;
+last_sr_w = 0;
+ext_env = 0;
+flutter_peak = 0;
+flutter_vel = 0;
+flutter_disp = 0;
+
+drag_target = 0;
+drag_start_y = 0;
+drag_start_val = 0;
+prev_lmb = 0;
+
+function apply_unweighted_filter(x) local(fc, k, norm, a0, a1, a2, b1, b2, y, hp_a) (
+  hp_a = exp(-2 * $pi * 0.5 / srate);
+  hp_y1 = hp_a * (hp_y1 + x - hp_x1);
+  hp_x1 = x;
+
+  fc = 500;
+  k = tan($pi * fc / srate);
+  norm = 1 / (1 + sqrt(2) * k + k * k);
+  a0 = k * k * norm;
+  a1 = 2 * a0;
+  a2 = a0;
+  b1 = 2 * (k * k - 1) * norm;
+  b2 = (1 - sqrt(2) * k + k * k) * norm;
+
+  y = a0 * hp_y1 + a1 * lp1_x1 + a2 * lp1_x2 - b1 * lp1_y1 - b2 * lp1_y2;
+  lp1_x2 = lp1_x1; lp1_x1 = hp_y1;
+  lp1_y2 = lp1_y1; lp1_y1 = y;
+  y;
+);
+
+// DIN 45 507 weighting, fitted to Fig. 7 of the PM 6307 manual:
+// 1st order low-pass 11.345 Hz + 2nd order high-pass 0.3828 Hz (Q 0.7656)
+// + 1st order high-pass 2.026 Hz, 0 dB at 4 Hz. Coefficients are set in @block.
+function apply_din_weighted(x) local(y, z) (
+  y = dw_l_b0 * x + dw_lp_z;
+  dw_lp_z = dw_l_b0 * x - dw_l_a1 * y;
+
+  z = y;
+  y = dw_h2_b0 * z + dw_h2_z1;
+  dw_h2_z1 = -2 * dw_h2_b0 * z - dw_h2_a1 * y + dw_h2_z2;
+  dw_h2_z2 = dw_h2_b0 * z - dw_h2_a2 * y;
+
+  z = y;
+  y = dw_h3_b0 * z + dw_h3_z;
+  dw_h3_z = -dw_h3_b0 * z - dw_h3_a1 * y;
+
+  y * 1.187;
+);
+
+@slider
+slider1 = floor(slider1 + 0.5);
+slider2 = floor(slider2 + 0.5);
+slider3 = floor(slider3 + 0.5);
+slider4 = floor(slider4 + 0.5);
+slider5 = floor(slider5 + 0.5);
+slider6 = floor(slider6 + 0.5);
+
+@block
+pwr_on && !prev_pwr_on ? (
+  slider4 = 0; // FILTER ON
+  slider5 = 0; // INT
+  slider6 = 0; // NORM
+  slider_automate((1<<3) | (1<<4) | (1<<5));
+);
+prev_pwr_on = pwr_on;
+
+srate != last_sr_w ? (
+  last_sr_w = srate;
+  dwk = tan($pi * 11.345 / srate);
+  dw_l_b0 = dwk / (1 + dwk);
+  dw_l_a1 = (dwk - 1) / (dwk + 1);
+  dwk = tan($pi * 0.3828 / srate);
+  dwn = 1 / (1 + dwk / 0.7656 + dwk * dwk);
+  dw_h2_b0 = dwn;
+  dw_h2_a1 = 2 * (dwk * dwk - 1) * dwn;
+  dw_h2_a2 = (1 - dwk / 0.7656 + dwk * dwk) * dwn;
+  dwk = tan($pi * 2.026 / srate);
+  dw_h3_b0 = 1 / (1 + dwk);
+  dw_h3_a1 = (dwk - 1) / (dwk + 1);
+);
+
+dt_blk = min(0.05, samplesblock / max(1, srate));
+// Range scaling is applied BEFORE the spring (electrical), so the needle
+// moves with its own inertia when a range button is pressed (mechanical).
+// The spring now works in normalised units: 1 = full scale.
+drift_fs   = slider1 == 1 ? 0.3 : (slider1 == 2 ? 1.0 : 3.0);
+flutter_fs = slider2 == 0 ? 0.1 : (slider2 == 1 ? 0.3 : (slider2 == 2 ? 1.0 : 3.0));
+drift_target = max(-1.08, min(1.08, (pwr_on && (carrier_ok || slider1 == 0) ? drift_lp : 0) / drift_fs));
+flutter_target = max(0, min(1.08, (pwr_on && carrier_ok ? flutter_peak : 0) / flutter_fs));
+
+pwr_on ? (
+  drift_w0 = slider6 ? 4.2 : 11.5;
+  drift_zeta = slider6 ? 0.85 : 0.72;
+  flutter_w0 = slider6 ? 5.0 : 14.0;
+  flutter_zeta = slider6 ? 0.88 : 0.74;
+) : (
+  drift_w0 = 2.4;
+  drift_zeta = 0.42;
+  flutter_w0 = 2.8;
+  flutter_zeta = 0.45;
+);
+
+drift_acc = drift_w0 * drift_w0 * (drift_target - drift_disp) - 2 * drift_zeta * drift_w0 * drift_vel;
+drift_vel += drift_acc * dt_blk;
+drift_disp += drift_vel * dt_blk;
+
+flutter_acc = flutter_w0 * flutter_w0 * (flutter_target - flutter_disp) - 2 * flutter_zeta * flutter_w0 * flutter_vel;
+flutter_vel += flutter_acc * dt_blk;
+flutter_disp += flutter_vel * dt_blk;
+
+flutter_disp < 0 ? (
+  flutter_disp = 0;
+  flutter_vel = !pwr_on && flutter_vel < -0.05 ? -flutter_vel * 0.25 : 0;
+);
+
+@sample
+in_l = spl0;
+in_ext = spl1;
+
+// Pass-through L/R unchanged
+spl0 = in_l;
+spl1 = 0;   // out 2 stays silent unless FILTER EXT is active
+
+sample_pos += 1;
+
+!pwr_on ? (
+  drift_lp *= exp(-1 / (1.5 * srate));
+  flutter_peak *= exp(-1 / (1.5 * srate));
+  carrier_ok = 0;
+  has_zc = 0;
+) : (
+  abs_in = abs(in_l);
+  env_c = abs_in > sig_env ? (1 - exp(-1 / (0.005 * srate))) : (1 - exp(-1 / (0.08 * srate)));
+  sig_env += (abs_in - sig_env) * env_c;
+
+  samples_since_valid_zc += 1;
+  denom = in_l - prev_in;
+  (prev_in <= 0 && in_l > 0 && denom > 0.0000001 && samples_since_valid_zc > 4) ? (
+    frac = prev_in / denom; // 0..1 sub-sample crossing position
+    zc_pos = sample_pos - frac;
+    has_zc ? (
+      period = zc_pos - last_zc_pos;
+      period > 0 ? (
+        f_meas = srate / period;
+        (f_meas >= 300 && f_meas <= 12000 && sig_env > 0.0005) ? (
+          inst_freq += (f_meas - inst_freq) * 0.25;
+          carrier_ok = 1;
+          samples_since_valid_zc = 0;
+        ) : (
+          carrier_ok = 0;
+        );
+      );
+    );
+    last_zc_pos = zc_pos;
+    has_zc = 1;
+  );
+  prev_in = in_l;
+
+  samples_since_valid_zc > srate * 0.05 ? (
+    carrier_ok = 0;
+    has_zc = 0;
+  );
+
+  f_nom = slider3 ? 3000.0 : 3150.0;
+  raw_dev_pct = carrier_ok ? ((inst_freq - f_nom) / f_nom) * 100.0 : 0;
+  dev_pct = slider1 == 0 ? slider7 * 1.5 : (raw_dev_pct + slider7 * 1.5);
+
+  drift_tc = slider6 ? 2.5 : 0.45;
+  drift_lp += (dev_pct - drift_lp) * (1 - exp(-1 / (drift_tc * srate)));
+
+  ac_dev = carrier_ok ? (raw_dev_pct - drift_lp) : 0;
+  unweighted_sig = apply_unweighted_filter(ac_dev);
+
+  f_w = apply_din_weighted(ac_dev);   // always running, so its state is warm when you switch
+  filter_off = (slider4 == 1);
+  filter_ext = (!filter_off && slider5 == 1);
+
+  filter_ext ? (
+    spl1 = unweighted_sig * 0.05;   // send to the external filter (out 2)
+    abs_ext = abs(in_ext);
+    ext_c = abs_ext > ext_env ? (1 - exp(-1 / (0.01 * srate))) : (1 - exp(-1 / (0.25 * srate)));
+    ext_env += (abs_ext - ext_env) * ext_c;
+    f_sig = ext_env > 0.00005 ? (in_ext / 0.05) * 3.16227766 : f_w;
+  ) : filter_off ? (
+    f_sig = unweighted_sig;
+  ) : (
+    f_sig = f_w;
+  );
+
+  abs_f = carrier_ok ? abs(f_sig) : 0;
+  rel_tc = slider6 ? 1.8 : 0.45;
+  c_det = abs_f > flutter_peak ? (1 - exp(-1 / (0.015 * srate))) : (1 - exp(-1 / (rel_tc * srate)));
+  flutter_peak += (abs_f - flutter_peak) * c_det;
+);
+
+@gfx 1735 766
+gfx_clear = 0;
+
+function blit_at(img, x, y) local(iw, ih) (
+  gfx_getimgdim(img, iw, ih);
+  iw > 0 && ih > 0 ? (gfx_x = x; gfx_y = y; gfx_blit(img, 1, 0););
+);
+
+function blit_rot_at(img, x, y, rot_rad) local(iw, ih) (
+  gfx_getimgdim(img, iw, ih);
+  iw > 0 && ih > 0 ? (gfx_x = x; gfx_y = y; gfx_blit(img, 1, rot_rad););
+);
+
+function draw_needle_red_shadow(img, px, py, deg, thickness_px) local(iw, ih, len, rad, tx, ty, nx, ny, hw, sh_x, sh_y) (
+  gfx_getimgdim(img, iw, ih);
+  len = (ih > 0) ? ih : 270;
+  hw = thickness_px * 0.5;
+
+  rad = -ROT_DIR * deg * DEG2RAD;
+  tx = px + cos(rad) * len;
+  ty = py + sin(rad) * len;
+
+  nx = -sin(rad);
+  ny = cos(rad);
+
+  sh_x = 4;
+  sh_y = 6;
+  gfx_set(0, 0, 0, 0.36);
+  gfx_triangle(
+    px + sh_x - nx * hw, py + sh_y - ny * hw,
+    px + sh_x + nx * hw, py + sh_y + ny * hw,
+    tx + sh_x, ty + sh_y
+  );
+  gfx_circle(px + sh_x, py + sh_y, hw, 1);
+
+  gfx_set(0.82, 0.08, 0.06, 1);
+  gfx_triangle(
+    px - nx * hw, py - ny * hw,
+    px + nx * hw, py + ny * hw,
+    tx, ty
+  );
+  gfx_circle(px, py, hw * 1.15, 1);
+);
+
+blit_at(1, 160, 575);
+blit_at(2, 1243, 301);
+blit_at(4, 680, 146);
+
+flutter_norm = max(0, min(1, flutter_disp));
+flutter_deg = (135 - flutter_norm * 90) + slider9 * 0.25; // FLUTTER NEEDLE
+draw_needle_red_shadow(6, 928, 437, flutter_deg, 4);
+
+blit_at(3, 104, 146);
+
+drift_norm = max(-1, min(1, drift_disp));
+drift_deg = (90 - drift_norm * 45) + slider8 * -0.25; // DRIFT NEEDLE
+draw_needle_red_shadow(6, 353, 437, drift_deg, 4);
+
+blit_rot_at(5, 315, 455, ROT_DIR * (-9.8 + slider8) * DEG2RAD);
+blit_rot_at(5, 892, 455, ROT_DIR * (-31.5 + slider9) * DEG2RAD);
+
+blit_at(0, 0, 0);
+blit_rot_at(11, 603, 538, ROT_DIR * (slider7 * 135) * DEG2RAD); // SET ZERO POT
+blit_at(pwr_on ? 10 : 9, 1508, 554);
+
+blit_at(slider1 == 0 ? 8 : 7, 184, 587);
+blit_at(slider1 == 1 ? 8 : 7, 267, 587);
+blit_at(slider1 == 2 ? 8 : 7, 350, 587);
+blit_at(slider1 == 3 ? 8 : 7, 433, 587);
+
+blit_at(slider2 == 0 ? 8 : 7, 761, 587);
+blit_at(slider2 == 1 ? 8 : 7, 844, 587);
+blit_at(slider2 == 2 ? 8 : 7, 927, 587);
+blit_at(slider2 == 3 ? 8 : 7, 1010, 587);
+
+blit_at(slider3 == 1 ? 8 : 7, 1270, 316);
+blit_at(slider4 == 1 ? 8 : 7, 1353, 316);
+blit_at(slider5 == 1 ? 8 : 7, 1436, 316);
+blit_at(slider6 == 1 ? 8 : 7, 1519, 316);
+
+function hit(x, y, w, h) (
+  mouse_x >= x && mouse_x <= x + w && mouse_y >= y && mouse_y <= y + h;
+);
+
+mouse_wheel != 0 ? (
+  steps = mouse_wheel / 120;
+  fine = (mouse_cap & 8) == 8;
+  hit(603, 538, 70, 59) ? (slider7 = max(-1, min(1, slider7 + steps * (fine ? 0.005 : 0.03))); slider_automate(1<<6); mouse_wheel = 0;) :
+  hit(315, 455, 59, 59) ? (slider8 = max(-90, min(90, slider8 + steps * (fine ? 0.5 : 3.0))); slider_automate(1<<7); mouse_wheel = 0;) :
+  hit(892, 455, 59, 59) ? (slider9 = max(-90, min(90, slider9 + steps * (fine ? 0.5 : 3.0))); slider_automate(1<<8); mouse_wheel = 0;);
+);
+
+lmb_down = (mouse_cap & 1) == 1;
+!prev_lmb && lmb_down ? (
+  hit(1508, 554, 113, 113) ? (pwr_on = !pwr_on;) :
+  hit(184, 587, 83, 48) ? (slider1 = 0; slider_automate(1<<0);) :
+  hit(267, 587, 83, 48) ? (slider1 = 1; slider_automate(1<<0);) :
+  hit(350, 587, 83, 48) ? (slider1 = 2; slider_automate(1<<0);) :
+  hit(433, 587, 83, 48) ? (slider1 = 3; slider_automate(1<<0);) :
+  hit(761, 587, 83, 48) ? (slider2 = 0; slider_automate(1<<1);) :
+  hit(844, 587, 83, 48) ? (slider2 = 1; slider_automate(1<<1);) :
+  hit(927, 587, 83, 48) ? (slider2 = 2; slider_automate(1<<1);) :
+  hit(1010, 587, 83, 48) ? (slider2 = 3; slider_automate(1<<1);) :
+  hit(1270, 316, 83, 48) ? (slider3 = !slider3; slider_automate(1<<2);) :
+  hit(1353, 316, 83, 48) ? (slider4 = !slider4; slider_automate(1<<3);) :
+  hit(1436, 316, 83, 48) ? (slider5 = !slider5; slider_automate(1<<4);) :
+  hit(1519, 316, 83, 48) ? (slider6 = !slider6; slider_automate(1<<5);) :
+  hit(603, 538, 70, 59) ? (drag_target = 1; drag_start_y = mouse_y; drag_start_val = slider7;) :
+  hit(315, 455, 59, 59) ? (drag_target = 2; drag_start_y = mouse_y; drag_start_val = slider8;) :
+  hit(892, 455, 59, 59) ? (drag_target = 3; drag_start_y = mouse_y; drag_start_val = slider9;)
+);
+
+lmb_down && drag_target > 0 ? (
+  dy = drag_start_y - mouse_y;
+  drag_target == 1 ? (slider7 = max(-1, min(1, drag_start_val + dy * 0.01)); slider_automate(1<<6);) :
+  drag_target == 2 ? (slider8 = max(-90, min(90, drag_start_val + dy * 0.5)); slider_automate(1<<7);) :
+  drag_target == 3 ? (slider9 = max(-90, min(90, drag_start_val + dy * 0.5)); slider_automate(1<<8););
+) : (
+  drag_target = 0;
+);
+prev_lmb = lmb_down;
+

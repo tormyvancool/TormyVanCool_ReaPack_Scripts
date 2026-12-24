@@ -1,0 +1,41 @@
+desc:TVC FM test generator for the 6307 wow and flutter meter
+
+// Put this BEFORE the meter on the same track (the track needs 4 channels).
+// It replaces the track audio with a frequency-modulated carrier.
+//   Deviation + modulation frequency = the "flutter" you want to measure.
+//   Static offset = a constant speed error (reads on DRIFT).
+//   Right channel test = a sine on the RIGHT channel for testing FILTER EXT without
+//   hardware (the meter takes the EXT return from its right input). Its size is
+//   given as the flutter % it should read when EXT is active.
+//   The left channel carries the FM carrier; the right channel carries only this test sine.
+
+in_pin:none
+out_pin:Out L (carrier)
+out_pin:Out R (EXT return test)
+
+slider1:3150<2000,4000,0.01>Carrier (Hz)
+slider2:1<0,3,0.001>Flutter deviation (% peak)
+slider3:4<0.1,500,0.01>Modulation frequency (Hz)
+slider4:-12<-60,0,0.1>Level (dB)
+slider5:0<-5,5,0.001>Static speed offset (%)
+slider6:0<0,3,0.001>Right channel EXT test (% flutter, 0 = off)
+
+@init
+ph = 0;
+mph = 0;
+amp = 0.25;
+
+@slider
+amp = exp(slider4*0.115129255);   // dB to linear
+
+@sample
+fm = sin(mph);
+mph += 2*$pi*slider3/srate;
+mph >= 2*$pi ? ( mph -= 2*$pi; );
+
+f = slider1*(1 + slider5/100 + (slider2/100)*fm);
+ph += 2*$pi*f/srate;
+ph >= 2*$pi ? ( ph -= 2*$pi; );
+
+spl0 = amp*sin(ph);
+spl1 = slider6 * 0.0158114 * fm;   // 0.05/3.1623 per 1% : what the meter's EXT return expects
