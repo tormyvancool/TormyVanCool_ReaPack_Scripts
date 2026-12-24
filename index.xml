@@ -1016,9 +1016,9 @@
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  DIN 45 507 weighting filter (ON/OFF) and NORM/SLOW meter speed\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  SET ZERO knob and needle adjustment screws\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  FILTER EXT: external filter loop through the right channel of a stereo audio interface, with automatic fallback to the internal filter\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b Usage:\b0 \par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b insert the plugin on the track carrying the test tone, click POWER, and read the left channel.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 \b The right channel is reserved for the FILTER EXT loop (input 2 = return, output 2 = send).\par \line}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Usage:\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 insert the plugin on the track carrying the test tone, click POWER, and read the left channel.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 The right channel is reserved for the FILTER EXT loop (input 2 = return, output 2 = send).\par \line}
                 {\pard \ql \f0 \sa60 \li0 \fi0 Independent project.\par}
                 {\pard \ql \f0 \sa60 \li0 \fi0 Not affiliated with, endorsed by, or certified by Philips.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Philips and PM 6307 are trademarks of their owner.\par}
