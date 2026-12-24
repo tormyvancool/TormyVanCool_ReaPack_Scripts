@@ -899,7 +899,7 @@
     </category>
     <category name="ProStudio">
         <reapack name="Poly Logic Encoder-Decoder" type="effect" desc="Poly Logic Encoder-Decoder: Complete encoder-decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
-        <version name="1.0.4" author="Tormy Van Cool" time="2026-12-24T13:33:00Z">
+        <version name="1.0.4" author="Tormy Van Cool" time="2026-12-24T13:37:00Z">
             <changelog><![CDATA[
             1.0.4 = Fixed the file name of the JSFX plugin to be consisntent with the desc: line to avoid double description in the ReaPack package list
             1.0.3 = Circumvented a reaPack limitation on the download of the pictures, by changing the path of the pictures and the description of the package
@@ -909,9 +909,9 @@
             ]]></changelog>
 
             <!-- Logos and graphical files -> Data\TormyVanCool\Poly_Logic_Surround_5.1\TVC_logo_emb.png, panels Data\TormyVanCool\Poly_Logic_Surround_5.1\Black_BG_Panel_1.png-->
-            <source type="data" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/TVC_logo_emb.png?raw=true</source>
-            <source type="data" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Black_BG_Panel_1.png</source>
-            <source type="data" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/5.1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/5.1.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/TVC_logo_emb.png?raw=true</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Black_BG_Panel_1.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/5.1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/5.1.png</source>
 
             <!-- Encoder -->
             <source type="effect" file="Poly_Logic_Surround_5.1/Poly Logic Surround 5.1 Encoder (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly%20Logic%20Surround%205.1%20Encoder%20(Tormy%20Van%20Cool)</source>
@@ -923,7 +923,7 @@
                 \widowctrl\hyphauto
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b POLY LOGIC SURROUND 5.1 (Tormy Van Cool)\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Dolby Pro Logic II\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX plugins\line for REAPER, inspired by Dolby Pro Logic II and by\line dedicated encoder/decoder tools such as SurCode.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX pluginse for REAPER, inspired by Dolby Pro Logic II and by dedicated encoder/decoder tools such as SurCode.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Encoder:\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 takes a 6-channel track in the order L, R, C, LFE, Ls, Rs\line and encodes it into a stereo Lt/Rt file.\line The front channels pass through unchanged,\line the center is mixed in at -3 dB,\line and the surrounds are shifted by 90° and weighted into Lt\line and Rt in opposite polarity.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Options: LFE on/off and level, LFE lowpass, 90° phase shift,\line 3 dB surround attenuation, surround band-limit, DC filter,\line per-group level trims, and a test mode for checking the\line phase network.\par}
