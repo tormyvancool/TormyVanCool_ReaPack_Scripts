@@ -1,11 +1,16 @@
 desc:Strobo-Tuner ST-11 (emulation) - Tormy Van Cool
-author:Tormy Van Cool
-version:1.0
-tags:tuner analysis strobe ST11
+
+/*
+  @author:Tormy Van Cool
+  @version:1.0
+  
+  CHANGELOG:
+  1.0   First release
+*/
 options:no_meter
 
-filename:0,TormyVanCool/ST-11/TVC_logo_emb.png
-filename:1,TormyVanCool/ST-11/Black_BG_Panel_2.png
+filename:0,ST-11_Assets/TVC_logo_emb.png
+filename:1,ST-11_Assets/Black_BG_Panel_2.png
 slider1:2<0,3,1{OFF,CAL,NORMAL,+2}>Function
 slider2:9<0,11,1{C,C#,D,D#,E,F,F#,G,G#,A,A#,B}>Selector (note at C index)
 slider3:5<0,10,0.01>Gain
