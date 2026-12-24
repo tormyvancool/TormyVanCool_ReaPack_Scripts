@@ -899,22 +899,22 @@
     </category>
     <category name="ProStudio">
         <reapack name="Poly Logic Encoder-Decoder" type="effect" desc="Poly Logic Encoder-Decoder: Complete encoder-decoder 5.1 surround processing chain, inspired by Dolby Pro Logic II, for REAPER.">
-        <version name="1.0.4" author="Tormy Van Cool" time="2026-12-18T15:59:00Z">
+        <version name="1.0.4" author="Tormy Van Cool" time="2026-12-24T13:33:00Z">
             <changelog><![CDATA[
-            1.0.0 = First Release
-            1.0.1 = Fixed a bug on the download of the pictures
-            1.0.2 = Fixed a bug on the name and description since ReaPack doesn't accept the slash character "/" in the name and description of the package
-            1.0.3 = Circumvented a reaPack limitation on the download of the pictures, by changing the path of the pictures and the description of the package
             1.0.4 = Fixed the file name of the JSFX plugin to be consisntent with the desc: line to avoid double description in the ReaPack package list
+            1.0.3 = Circumvented a reaPack limitation on the download of the pictures, by changing the path of the pictures and the description of the package
+            1.0.2 = Fixed a bug on the name and description since ReaPack doesn't accept the slash character "/" in the name and description of the package
+            1.0.1 = Fixed a bug on the download of the pictures
+            1.0.0 = First Release
             ]]></changelog>
 
             <!-- Logos and graphical files -> Data\TormyVanCool\Poly_Logic_Surround_5.1\TVC_logo_emb.png, panels Data\TormyVanCool\Poly_Logic_Surround_5.1\Black_BG_Panel_1.png-->
-            <source type="data" file="TormyVanCool/Poly_Logic_Surround_5.1/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
-            <source type="data" file="TormyVanCool/Poly_Logic_Surround_5.1/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
-            <source type="data" file="TormyVanCool/Poly_Logic_Surround_5.1/5.1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/c68394a00dd2ddaa8f852e164e1749f64f1fbc13/Data/Poly_Logic_Surround/5.1.png</source>
+            <source type="data" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/TVC_logo_emb.png?raw=true</source>
+            <source type="data" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Black_BG_Panel_1.png</source>
+            <source type="data" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/5.1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/5.1.png</source>
 
             <!-- Encoder -->
-            <source type="effect" file="Poly Logic Surround 5.1 Encoder (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6e1f83fe0ca51861a8709b85dabb70613e219a3e/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly%20Logic%20Surround%205.1%20Encoder%20(Tormy%20Van%20Cool)</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly Logic Surround 5.1 Encoder (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/df3f5f13948f41dd5c70ab620c3ace6d99a6353d/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly%20Logic%20Surround%205.1%20Encoder%20(Tormy%20Van%20Cool)</source>
 
         </version>
             <metadata>
@@ -937,7 +937,7 @@
                 {\pard \ql \f0 \sa180 \li0 \fi0 Dolby and Dolby Pro Logic are trademarks of Dolby\line Laboratories Licensing Corporation.\par}
                 }]]></description>
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
-                <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link>
+                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
         </reapack>
         <reapack name="ST-11 Strobo Tuner" type="effect" desc="Guitar Tuner inspired by the Conn ST-11 StroboTuner, for REAPER.">
