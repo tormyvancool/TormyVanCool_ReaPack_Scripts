@@ -977,6 +977,44 @@
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
         </reapack>
+        <reapack name="Phono Pro 155 - Phono Preamplifier" type="effect" desc="Multi-Curve (RIAA, DIN, BBC, FLAT) Phono Premaplifier inspired by EMT 155, for REAPER.">
+            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-24T14:49:00Z">
+                <changelog><![CDATA[
+                1.0.0 = First Release
+                ]]></changelog>
+
+                <!-- Logos and graphical files -->
+                <source type="effect" file="Phono_Pro_155/Phono_Pro_155_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/80101fcbe86010f2935d0b71797e1a06b47614dc/FX/ProStudio%20(Tormy%20Van%20Cool)/Phono_Pro_155/Phono_Pro_155_Assets/TVC_logo_emb.png</source>
+                <source type="effect" file="Phono_Pro_155/Phono_Pro_155_Assets/BB.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/80101fcbe86010f2935d0b71797e1a06b47614dc/FX/ProStudio%20(Tormy%20Van%20Cool)/Phono_Pro_155/Phono_Pro_155_Assets/BB.png</source>
+                
+                <!-- Phono Pre -->
+                <source type="effect" file="Phono_Pro_155/Phono Pro 155 - Multi-Curve Phono EQ (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/efd175d0e4ee4f9f7809eb2549b1c90a16a2b9dd/FX/ProStudio%20(Tormy%20Van%20Cool)/Phono_Pro_155/Phono%20Pro%20155%20-%20Multi-Curve%20Phono%20EQ%20(Tormy%20Van%20Cool)</source>
+
+            </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b PHONO PRO 155 - PHONO PREAMPLIFIER (Tormy Van Cool)\b0\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \i inspired by EMT-155\i0\par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  RIAA - NAB - DIN 45 536: 75-318-3180µS\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  DIN 45 533: 50-318-3180µS\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  BBC: 25-318-31180µS\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  FLAT: 0-318-31180µS\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  SCRATCH FILTER: ON/OFF, Cutoff, Q (Slope Shaping)\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  RUMBLE (12dB/Oct): Off, 20Hz, 30Hz, 40Hz, 50Hz\line \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \b  RUMBLE Add-ons not in the EMT 155\b0 \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  CHANNEL MODE: Stereo, Mono (L+R) Cancels vertical rumble, Vertical (L-R) Listening aid\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Neumann 3.18us HF zero: ON/OFF\par}
+                {\pard \ql \f0 \sa60 \li0 \fi0 Independent project.\par}
+                {\pard \ql \f0 \sa60 \li0 \fi0 Not affiliated with, endorsed by, or certified by EMT\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 EMT is a trademark of its owner.\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
+            </metadata>
+        </reapack>
     </category>
     <category name="LabTools">
         <reapack name="TVC 6307 wow and flutter meter" type="effect" desc="TVC 6307: Wow and Flutter meter inspired by the PM 6307 by Philips, for REAPER.">
