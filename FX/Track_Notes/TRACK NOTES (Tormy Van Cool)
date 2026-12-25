@@ -413,7 +413,7 @@ rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
   gfx_setfont(1, "Arial", 17 * ui, 'b');
   rgb($xF0B232);
   gfx_x = margin; gfx_y = margin + 6 * ui;
-  gfx_drawstr("TRACK NOTES v3.8");
+  gfx_drawstr("TRACK NOTES v1");
 
   gfx_setfont(2, "Arial", 13 * ui);
   rgb($x80848E);
