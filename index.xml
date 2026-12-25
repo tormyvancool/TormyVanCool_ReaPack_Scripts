@@ -1015,6 +1015,65 @@
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
         </reapack>
+        <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
+            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-24T14:53:00Z">
+                <changelog><![CDATA[
+                1.0.0 = First Release
+                ]]></changelog>
+                
+                <!-- JSFX + .lua -->
+                <source type="script" file="Track Notes (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/Track%20Notes%20(Tormy%20Van%20Cool)</source>
+                <source type="script" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/TRACK_NOTES_clipboard%20(Tormy%20Van%20Cool).lua</source>
+
+            </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b TRACK NOTES (Tormy Van Cool)\b0\line \par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Features:\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Adds a note on any track that needs one, visible directly in the embedded UI\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  Works with the embedded UI in the TCP and MCP\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  The note is saved with the project\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Click the embedded UI to open the editing window\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Checklists, clickable directly in the embedded UI\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Long notes: drag the scrollbar directly in the embedded UI\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Cursor keys, mouse selection, cut/copy/paste and right-click menu in the editing window\line \par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Checklist:\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  () your text here  -> unticked checkbox\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  (x) your text here -> ticked checkbox\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 Put it at the start of a line.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 Click the box in the embedded UI to tick or untick it.\par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Installation:\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet Add the "Track Notes - Tormy Van Cool" JSFX to a track.\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet Right-click the FX in the chain and choose "Show embedded UI in TCP" (or MCP).\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Click the embedded UI, then click inside the window before using the keyboard.\par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Clipboard: START TRACK NOTES clipboard.lua AUTOMATICALLY\b0\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 Copy/paste between Track Notes instances works on its own.\par}
+                {\pard \ql \f0 \sa60 \li360 \fi-180 To copy/paste with other applications (Notepad, browser, etc.), the script "TRACK NOTES clipboard (Tormy Van Cool)" must be running.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 Set it to start with REAPER like this: \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet If you haven't it yet, install the SWS extension (https://www.sws-extension.org) and restart REAPER.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Open Actions > Show action list and search for TRACK_NOTES_clipboard. If it is not listed, use New action > Load ReaScript and select the .lua file.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Right-click the script and choose "Copy selected action command ID".\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Go to Extensions > Startup actions > Set global startup action.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Paste the command ID and confirm.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Restart REAPER. The script now runs in the background.\line \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \b Alternatively\b0 \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet create (or edit) the file __startup.lua (two underscores) in the Scripts folder of the \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 REAPER resource path (Options > Show REAPER resource path), and add this line, replacing the ID with yours:\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 reaper.Main_OnCommand(reaper.NamedCommandLookup("_RSxxxxxxxxxxxxxxxx"), 0)\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 Use only ONE of the two methods: running the script a second time stops it.\line \par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Clipboard: KNOWN LIMITATIONS:\b0\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet The mouse wheel does not scroll the embedded UI: drag the scrollbar instead.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet You can't type directly in the embedded UI, only in the editing window. It opens automatically as soon as you click on the UI.\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet On some keyboard layouts the [ and ] keys are not received, which is why checklists use ( )\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Plain text only; very long pastes are cut at about 16,000 bytes\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
+            </metadata>
+        </reapack>
+    </category>
     </category>
     <category name="LabTools">
         <reapack name="TVC 6307 wow and flutter meter" type="effect" desc="TVC 6307: Wow and Flutter meter inspired by the PM 6307 by Philips, for REAPER.">
