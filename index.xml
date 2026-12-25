@@ -1074,7 +1074,6 @@
             </metadata>
         </reapack>
     </category>
-    </category>
     <category name="LabTools">
         <reapack name="TVC 6307 wow and flutter meter" type="effect" desc="TVC 6307: Wow and Flutter meter inspired by the PM 6307 by Philips, for REAPER.">
             <version name="1.0.0" author="Tormy Van Cool" time="2026-12-24T13:02:00Z">
