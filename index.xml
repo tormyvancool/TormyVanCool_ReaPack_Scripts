@@ -1016,7 +1016,7 @@
             </metadata>
         </reapack>
         <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
-            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-24T14:53:00Z">
+            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-25T11:57:00Z">
                 <changelog><![CDATA[
                 1.0.0 = First Release
                 ]]></changelog>
