@@ -1024,8 +1024,8 @@
                 ]]></changelog>
                 
                 <!-- JSFX + .lua -->
-                <source type="effect" file="TRACK NOTES (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/Track%20Notes%20(Tormy%20Van%20Cool)</source>
-                <source type="script" main="main" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/TRACK_NOTES_clipboard%20(Tormy%20Van%20Cool).lua</source>
+                <source type="effect" file="TRACK NOTES (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/19ae9e110b2ecf9512f8f910926f0bad723dc332/FX/Track_Notes/TRACK%20NOTES%20(Tormy%20Van%20Cool)</source>
+                <source type="script" main="main" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/19ae9e110b2ecf9512f8f910926f0bad723dc332/FX/Track_Notes/TRACK%20NOTES%20Clipboard%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
