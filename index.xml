@@ -1025,7 +1025,7 @@
                 
                 <!-- JSFX + .lua -->
                 <source type="effect" file="../Track Notes (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/Track%20Notes%20(Tormy%20Van%20Cool)</source>
-                <source main="mains" file="Tormy Van Cool ReaPack Scripts/FX/TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/TRACK_NOTES_clipboard%20(Tormy%20Van%20Cool).lua</source>
+                <source main="main" file="Tormy Van Cool ReaPack Scripts/FX/TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/TRACK_NOTES_clipboard%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
