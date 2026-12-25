@@ -1018,14 +1018,14 @@
     </category>
     <category name="REAPER Improvements">
         <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
-            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-25T11:57:00Z">
+            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-25T12:15:00Z">
                 <changelog><![CDATA[
                 1.0.0 = First Release
                 ]]></changelog>
                 
                 <!-- JSFX + .lua -->
-                <source type="effect" file="../Track Notes (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/Track%20Notes%20(Tormy%20Van%20Cool)</source>
-                <source type="script" main="main" file="Tormy Van Cool ReaPack Scripts/FX/TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/TRACK_NOTES_clipboard%20(Tormy%20Van%20Cool).lua</source>
+                <source type="effect" file="TRACK NOTES (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/Track%20Notes%20(Tormy%20Van%20Cool)</source>
+                <source type="script" main="main" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d96f05512cb8e35475dbceab227bba56c3e99d81/FX/Track_Notes/TRACK_NOTES_clipboard%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
