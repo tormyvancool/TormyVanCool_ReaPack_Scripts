@@ -1015,6 +1015,8 @@
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
         </reapack>
+    </category>
+    <category name="Reaper_Improvements">
         <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
             <version name="1.0.0" author="Tormy Van Cool" time="2026-12-25T11:57:00Z">
                 <changelog><![CDATA[
