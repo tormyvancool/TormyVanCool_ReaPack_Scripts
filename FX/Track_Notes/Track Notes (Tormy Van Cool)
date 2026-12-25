@@ -1,0 +1,541 @@
+desc:Track Notes - Tormy Van Cool
+/*
+  @author: Tormy Van Cool
+  @version: 1.0
+  @description:
+    Add a track note that's visible form the Embedded UI inside each track it's needed.
+    Show embedded TCP and MCP UI definitely possible.
+    Able to make a checkbox list:
+    () your text here - on the UI it generates a not-ticked checkbox as soon as the editing window is closed
+    (x) your text here - on the UI it generates a ticked checkbox as soon as the editing window is closed
+    Long text is scrollable directly in the UI  
+*/
+options:want_all_kb gmem=TrackNotesClip
+
+@init
+ext_noinit = 1;                           // keep cursor/scroll when playback starts
+gfx_ext_retina = 1;                       // sharp text on HiDPI screens
+gfx_ext_flags |= 256;                     // embedded view without decoration (REAPER 7.45+)
+
+cursor = 0;
+anchor = 0;                               // other end of the selection
+dragging = 0;
+top = 0;                                  // first visible line
+total = 1;
+last_mouse_cap = 0;
+
+// line layout, used for mouse clicks and up/down
+LINE_CAP = 4096;
+line_start = 0;
+line_end   = LINE_CAP;
+line_count = 0;
+
+@serialize
+// The note is saved byte by byte as numbers, which does not rely on file_string()
+NOTE_BUF = 8192;                          // scratch memory, after the line tables
+writing = file_avail(0) < 0;
+n = -1;                                  // stays -1 if there is nothing to read
+writing ? (
+  n = strlen(#note);
+  i = 0;
+  loop(n, NOTE_BUF[i] = str_getchar(#note, i, 'cu'); i += 1; );
+);
+file_var(0, n);
+n > 0 ? file_mem(0, NOTE_BUF, n);
+// an empty state (e.g. a default preset) must never overwrite a written note
+(!writing && n > 0) ? (
+  loads += 1;                             // shown in the header for troubleshooting
+  strcpy(#note, "");
+  i = 0;
+  loop(n, str_setchar(#note, i, NOTE_BUF[i], 'cu'); i += 1; );
+  cursor = n;
+  anchor = n;
+);
+
+@gfx 900 220
+
+embedded = (gfx_ext_flags & 1) != 0;      // shown inside the TCP or MCP
+
+cursor = min(max(0, cursor), strlen(#note));
+anchor = min(max(0, anchor), strlen(#note));
+
+// The track view and the window share variables, so each needs its own line layout
+line_start = embedded ? 200000 : 0;
+line_end = line_start + LINE_CAP;
+line_count = embedded ? e_lines : w_lines;
+total = max(1, line_count);
+
+// ---------- helpers ----------
+function rgb(hex)
+(
+  gfx_set(floor(hex / 65536) / 255, (floor(hex / 256) & 255) / 255, (hex & 255) / 255, 1);
+);
+
+function utf8_prev(pos) local(p)
+(
+  p = pos;
+  p > 0 ? (
+    p -= 1;
+    while (p > 0 && (str_getchar(#note, p, 'cu') & 192) == 128) ( p -= 1; );
+  );
+  p;
+);
+
+function utf8_next(pos) local(p, n)
+(
+  n = strlen(#note);
+  p = pos;
+  p < n ? (
+    p += 1;
+    while (p < n && (str_getchar(#note, p, 'cu') & 192) == 128) ( p += 1; );
+  );
+  p;
+);
+
+function find_line_for_cursor(pos) local(i, hit)
+(
+  hit = max(0, line_count - 1);
+  i = 0;
+  while (i < line_count) (
+    (pos >= line_start[i] && pos < line_end[i]) ? ( hit = i; i = line_count; );
+    i += 1;
+  );
+  hit;
+);
+
+// last cursor position that still belongs to this line
+function line_last_pos(idx)
+(
+  idx < line_count - 1 ? utf8_prev(line_end[idx]) : line_end[idx];
+);
+
+function width_between(a, b) local(w, h)
+(
+  w = 0;                                  // locals keep their old value between calls
+  b > a ? (
+    strcpy_substr(#sub, #note, a, b - a);
+    gfx_measurestr(#sub, w, h);
+  );
+  w;
+);
+
+function pos_from_line_x(idx, x) local(s, e, p, n, prev_w, w, best)
+(
+  s = line_start[idx];
+  e = line_last_pos(idx);
+  p = s;
+  best = e;
+  prev_w = 0;
+  while (p < e) (
+    n = utf8_next(p);
+    w = width_between(s, n);
+    x < (prev_w + w) * 0.5 ? (
+      best = p;
+      p = e;
+    ) : (
+      prev_w = w;
+      p = n;
+    );
+  );
+  best;
+);
+
+// removes the selected text; returns 1 if there was any
+function delete_selection() local(lo, hi)
+(
+  lo = min(anchor, cursor);
+  hi = max(anchor, cursor);
+  hi > lo ? (
+    str_delsub(#note, lo, hi - lo);
+    cursor = anchor = lo;
+  );
+  hi > lo;
+);
+
+// checklist line: "()" or "( )" empty, "(x)" ticked; [ ] works the same way
+// returns the length of the marker (2 or 3), or 0 if this is not a checklist line
+function box_len(p) local(o, c, mid, close)
+(
+  o = str_getchar(#note, p, 'cu');
+  close = o == '(' ? ')' : o == '[' ? ']' : 0;
+  mid = str_getchar(#note, p + 1, 'cu');
+  (close && p + 1 < strlen(#note) && (p == 0 || str_getchar(#note, p - 1, 'cu') == 10)) ? (
+    mid == close ? 2 :
+    ((mid == ' ' || mid == 'x' || mid == 'X') && str_getchar(#note, p + 2, 'cu') == close) ? 3 : 0;
+  ) : 0;
+);
+
+// 0 = not a checklist line, 1 = empty, 2 = ticked
+function box_state(p) local(n, mid)
+(
+  n = box_len(p);
+  mid = str_getchar(#note, p + 1, 'cu');
+  n == 0 ? 0 : (n == 3 && mid != ' ') ? 2 : 1;
+);
+
+// ---------- clipboard, shared by all Track Notes instances (not the system one) ----------
+// gmem[0] = length, then one byte per slot
+function copy_selection() local(lo, n, i)
+(
+  lo = min(anchor, cursor);
+  n = min(abs(cursor - anchor), 16000);
+  n > 0 ? (
+    i = 0;
+    loop(n, gmem[1 + i] = str_getchar(#note, lo + i, 'cu'); i += 1; );
+    gmem[0] = n;
+    gmem[20000] += 1;                     // tells the clipboard script to pick it up
+  );
+  n > 0;
+);
+
+function cut_selection()
+(
+  copy_selection() ? delete_selection() : 0;
+);
+
+function paste_clipboard() local(n, i)
+(
+  n = gmem[0];
+  n > 0 ? (
+    delete_selection();
+    strcpy(#ins, "");
+    i = 0;
+    loop(n, str_setchar(#ins, i, gmem[1 + i], 'cu'); i += 1; );
+    str_insert(#note, #ins, cursor);
+    cursor += n;
+    anchor = cursor;
+  );
+  n > 0;
+);
+
+// ---------- layout metrics ----------
+ui = max(1, gfx_ext_retina);
+margin = (embedded ? 2 : 12) * ui;
+header_h = embedded ? 0 : 36 * ui;
+pad = (embedded ? 6 : 16) * ui;
+line_h = (embedded ? 17 : 22) * ui;
+font_size = (embedded ? 14 : 17) * ui;
+
+card_x = margin;
+card_y = margin + header_h;
+card_w = gfx_w - 2 * margin;
+card_h = gfx_h - card_y - margin;
+
+text_x = card_x + pad + 4 * ui;
+text_y = card_y + pad;
+text_w = max(20, card_w - 2 * pad - 4 * ui);
+visible = max(1, floor((card_h - 2 * pad) / line_h));
+
+gfx_setfont(3, "Arial", font_size);       // must be set before measuring anything
+
+// ---------- track view: tick checkboxes, click elsewhere opens the window ----------
+embedded ? (
+  over_box = 0;
+  (mouse_x >= card_x && mouse_x < text_x + font_size + 4 * ui && mouse_y >= text_y) ? (
+    row_hit = floor((mouse_y - text_y) / line_h) + etop;
+    (row_hit >= 0 && row_hit < line_count) ? (
+      over_box = box_state(line_start[row_hit]);
+    );
+  );
+  // scrollbar: click or drag it, for when the wheel does not reach the track view
+  over_bar = total > visible && mouse_x >= card_x + card_w - 16 * ui;
+  (over_bar && (mouse_cap & 1) && !embed_was_down) ? bar_drag = 1;
+  !(mouse_cap & 1) ? bar_drag = 0;
+  bar_drag ? etop = floor(max(0, min(1, (mouse_y - card_y) / card_h)) * (total - visible) + 0.5);
+
+  // flag 512 passes the click on to "open window"; switch it off over a checkbox
+  gfx_ext_flags = (over_box || over_bar || bar_drag) ? (gfx_ext_flags & (65535 - 512)) : (gfx_ext_flags | 512);
+
+  (over_box && !over_bar && (mouse_cap & 1) && !embed_was_down) ? (
+    p = line_start[row_hit] + 1;
+    before = strlen(#note);
+    over_box == 1 ? (
+      box_len(p - 1) == 3 ? str_delsub(#note, p, 1);
+      str_insert(#note, "x", p);
+    ) : (
+      str_delsub(#note, p, 1);            // "(x)" becomes "()"
+    );
+    // keep the cursor on the same character if the length changed
+    cursor > p ? cursor += strlen(#note) - before;
+    anchor > p ? anchor += strlen(#note) - before;
+    sliderchange(-1);                     // undo point, and marks the project as changed
+  );
+  embed_was_down = mouse_cap & 1;
+);
+
+// ---------- mouse: click to place, drag to select, Shift+click to extend ----------
+mouse_down = (mouse_cap & 1) != 0;
+(!embedded && mouse_down && line_count > 0) ? (
+  (!was_down && mouse_y >= card_y) ? dragging = 1;
+  dragging ? (
+    hit_row = floor((mouse_y - text_y) / line_h) + top;
+    hit_row = min(max(0, hit_row), line_count - 1);
+    cursor = pos_from_line_x(hit_row, mouse_x - text_x);
+    (!was_down && !(mouse_cap & 8)) ? anchor = cursor;
+    last_input = time_precise();
+    follow_cursor = 1;                    // scrolls when dragging past an edge
+  );
+);
+!embedded ? (
+  !mouse_down ? dragging = 0;
+  was_down = mouse_down;
+);
+
+// ---------- right-click menu ----------
+(!embedded && (mouse_cap & 2) && !right_was_down) ? (
+  gfx_x = mouse_x;
+  gfx_y = mouse_y;
+  // a leading # greys an item out
+  sprintf(#menu, "%sCopy|%sCut|%sPaste|Select all",
+    anchor != cursor ? "" : "#", anchor != cursor ? "" : "#", gmem[0] > 0 ? "" : "#");
+  choice = gfx_showmenu(#menu);
+  edited = 0;
+  choice == 1 ? copy_selection();
+  choice == 2 ? edited = cut_selection();
+  choice == 3 ? edited = paste_clipboard();
+  choice == 4 ? ( anchor = 0; cursor = strlen(#note); );
+  edited ? (
+    pending_undo = 1;
+    last_edit = time_precise();
+    follow_cursor = 1;
+  );
+);
+!embedded ? right_was_down = mouse_cap & 2;
+
+// ---------- keyboard ----------
+while (!embedded && (c = gfx_getchar()) > 0) (
+  changed = 0;
+  last_code = c;
+  last_input = time_precise();
+  follow_cursor = 1;
+  li = find_line_for_cursor(cursor);
+  shift = (mouse_cap & 8) != 0;
+  has_sel = anchor != cursor;
+  moved = c == 'left' || c == 'rght' || c == 'home' || c == 'end' || c == 'up' || c == 'down';
+
+  c == 3 ? (                              // Ctrl+C / Cmd+C
+    copy_selection();
+  ) : c == 24 ? (                         // Ctrl+X
+    changed = cut_selection();
+  ) : c == 22 ? (                         // Ctrl+V
+    changed = paste_clipboard();
+  ) : c == 1 ? (                          // Ctrl+A / Cmd+A
+    anchor = 0;
+    cursor = strlen(#note);
+  ) : c == 'left' ? (
+    cursor = (has_sel && !shift) ? min(anchor, cursor) : utf8_prev(cursor);
+  ) : c == 'rght' ? (
+    cursor = (has_sel && !shift) ? max(anchor, cursor) : utf8_next(cursor);
+  ) : c == 'home' ? (
+    cursor = line_start[li];
+  ) : c == 'end' ? (
+    cursor = line_last_pos(li);
+  ) : c == 'up' ? (
+    li > 0 ? cursor = pos_from_line_x(li - 1, width_between(line_start[li], cursor));
+  ) : c == 'down' ? (
+    li < line_count - 1 ? cursor = pos_from_line_x(li + 1, width_between(line_start[li], cursor));
+  ) : c == 8 ? (                          // backspace
+    delete_selection() ? (
+      changed = 1;
+    ) : cursor > 0 ? (
+      p = utf8_prev(cursor);
+      str_delsub(#note, p, cursor - p);
+      cursor = anchor = p;
+      changed = 1;
+    );
+  ) : c == 'del' ? (
+    delete_selection() ? (
+      changed = 1;
+    ) : cursor < strlen(#note) ? (
+      str_delsub(#note, cursor, utf8_next(cursor) - cursor);
+      changed = 1;
+    );
+  ) : (
+    cp = 0;
+    floor(c / 16777216) == 'u' ? cp = c - 'u' * 16777216
+    : (c >= 32 && c < 127) || (c >= 160 && c <= 255) ? cp = c;
+    c == 13 ? cp = 10;
+
+    (cp > 0 && cp < 65536) ? (
+      strcpy(#ins, "");
+      cp < 128 ? (
+        str_setchar(#ins, 0, cp, 'cu');
+      ) : cp < 2048 ? (
+        str_setchar(#ins, 0, 192 + floor(cp / 64), 'cu');
+        str_setchar(#ins, 1, 128 + (cp & 63), 'cu');
+      ) : (
+        str_setchar(#ins, 0, 224 + floor(cp / 4096), 'cu');
+        str_setchar(#ins, 1, 128 + (floor(cp / 64) & 63), 'cu');
+        str_setchar(#ins, 2, 128 + (cp & 63), 'cu');
+      );
+      delete_selection();
+      str_insert(#note, #ins, cursor);
+      cursor += strlen(#ins);
+      anchor = cursor;
+      changed = 1;
+    );
+  );
+
+  (moved && !shift) ? anchor = cursor;     // moving without Shift drops the selection
+
+  changed ? (
+    pending_undo = 1;
+    last_edit = time_precise();
+    // the layout is now out of date; it is rebuilt below
+  );
+);
+
+// one undo point after a pause in typing
+(pending_undo && time_precise() - last_edit > 1) ? (
+  sliderchange(-1);
+  pending_undo = 0;
+);
+
+// ---------- scrolling ----------
+// the track view and the window scroll independently
+mouse_wheel != 0 ? (
+  step = mouse_wheel > 0 ? -1 : 1;
+  embedded ? etop += step : top += step * 3;
+  mouse_wheel = 0;
+);
+embedded
+  ? etop = max(0, min(etop, total - visible))
+  : top = max(0, min(top, total - visible));
+first = embedded ? etop : top;
+
+// ---------- background ----------
+rgb($x1E1F22); gfx_rect(0, 0, gfx_w, gfx_h);
+rgb($x2B2D31); gfx_rect(card_x, card_y, card_w, card_h);
+rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
+
+// ---------- header ----------
+!embedded ? (
+  gfx_setfont(1, "Arial", 17 * ui, 'b');
+  rgb($xF0B232);
+  gfx_x = margin; gfx_y = margin + 6 * ui;
+  gfx_drawstr("TRACK NOTES v3.8");
+
+  gfx_setfont(2, "Arial", 13 * ui);
+  rgb($x80848E);
+  // "key" shows the code of the last key REAPER sent to the plugin
+  sprintf(#info, "key %d  |  %d bytes  |  loads %d", last_code, strlen(#note), loads);
+  gfx_measurestr(#info, info_w, info_h);
+  gfx_x = gfx_w - margin - info_w; gfx_y = margin + 9 * ui;
+  gfx_drawstr(#info);
+);
+
+// ---------- wrap + draw + record line ranges ----------
+gfx_setfont(3, "Arial", font_size);
+len = strlen(#note);
+line_count = 0;
+line_s = 0;
+tok_s = 0;
+i = 0;
+cur_row = 0;
+cur_x_px = 0;
+
+function flush_line(end_idx) local(draw_len, has_nl)
+(
+  has_nl = end_idx > line_s && str_getchar(#note, end_idx - 1, 'cu') == 10;
+  draw_len = end_idx - line_s - has_nl;
+
+  (line_count >= first && line_count < first + visible) ? (
+    // selection highlight, drawn behind the text
+    sel_a = max(min(anchor, cursor), line_s);
+    sel_b = min(max(anchor, cursor), end_idx);
+    (!embedded && sel_b > sel_a) ? (
+      x1 = width_between(line_s, min(sel_a, line_s + draw_len));
+      x2 = width_between(line_s, min(sel_b, line_s + draw_len));
+      (has_nl && sel_b == end_idx) ? x2 += 6 * ui;
+      rgb($x4A5578);
+      gfx_rect(text_x + x1, text_y + (line_count - first) * line_h, x2 - x1, line_h);
+    );
+    gfx_x = text_x;
+    gfx_y = text_y + (line_count - first) * line_h;
+    state = embedded ? box_state(line_s) : 0;
+    state ? (
+      size = font_size - 2 * ui;
+      rgb($xF0B232);
+      gfx_rect(gfx_x, gfx_y + ui, size, size, 0);
+      state == 2 ? gfx_rect(gfx_x + 3 * ui, gfx_y + 4 * ui, size - 6 * ui, size - 6 * ui);
+      gfx_x += size + 2 * ui;
+      mark = box_len(line_s);
+      strcpy_substr(#line, #note, line_s + mark, max(0, draw_len - mark));
+    ) : (
+      strcpy_substr(#line, #note, line_s, draw_len);
+    );
+    rgb(state == 2 ? $x80848E : $xDBDEE1);
+    gfx_y = text_y + (line_count - first) * line_h;
+    gfx_drawstr(#line);
+  );
+
+  (cursor >= line_s && (cursor < end_idx || (end_idx == len && !has_nl))) ? (
+    cur_row = line_count;
+    cur_x_px = width_between(line_s, cursor);
+  );
+
+  line_count < LINE_CAP ? (
+    line_start[line_count] = line_s;
+    line_end[line_count] = end_idx;
+    line_count += 1;
+  );
+  line_s = end_idx;
+);
+
+while (i < len) (
+  b = str_getchar(#note, i, 'cu');
+  i += 1;
+
+  (b == 32 || b == 10 || i == len) ? (
+    strcpy_substr(#try, #note, line_s, i - line_s - (b == 10));
+    gfx_measurestr(#try, tw, th);
+    (tw > text_w && tok_s > line_s) ? flush_line(tok_s);
+    b == 10 ? flush_line(i);
+    tok_s = i;
+  );
+);
+
+// last line, including the empty one after a final Enter
+(line_s < len || len == 0 || str_getchar(#note, len - 1, 'cu') == 10) ? flush_line(len);
+
+total = max(1, line_count);
+embedded ? e_lines = line_count : w_lines = line_count;
+
+// scroll so the cursor stays visible (takes effect on the next frame)
+(!embedded && follow_cursor) ? (
+  cur_row < top ? top = cur_row;
+  cur_row >= top + visible ? top = cur_row - visible + 1;
+  follow_cursor = 0;
+);
+
+// caret: solid while typing or moving, blinking when idle
+now = time_precise();
+blink_on = now - last_input < 0.6 || now - floor(now) < 0.55;
+(!embedded && blink_on && cur_row >= first && cur_row < first + visible) ? (
+  rgb($xF0B232);
+  gfx_rect(text_x + cur_x_px, text_y + (cur_row - first) * line_h, 2 * ui, font_size);
+);
+
+len == 0 ? (
+  rgb($x6D717A);
+  gfx_x = text_x + 8 * ui; gfx_y = text_y;
+  gfx_drawstr(embedded ? "No notes yet" : "Click here and start typing...");
+);
+
+// scrollbar in the track view
+(embedded && total > visible) ? (
+  bar_h = max(8 * ui, card_h * visible / total);
+  bar_y = card_y + (card_h - bar_h) * min(1, first / (total - visible));
+  rgb($x6D717A);
+  gfx_rect(card_x + card_w - 7 * ui, bar_y, 6 * ui, bar_h);
+);
+
+// scrollbar
+(!embedded && total > visible) ? (
+  bar_area = card_h - 2 * pad;
+  bar_h = max(20 * ui, bar_area * visible / total);
+  bar_y = text_y + (bar_area - bar_h) * min(1, first / (total - visible));
+  rgb($x4E5058);
+  gfx_rect(card_x + card_w - 8 * ui, bar_y, 4 * ui, bar_h);
+);
+
