@@ -481,7 +481,10 @@
         </reapack>       
         <reapack name="Startup Manager" type="script" desc="STARTUP MANAGER. It allows you to view, delete and add __startup.lua actions">
             <version name="1.0" author="Tormy Van Cool" time="2021-03-17T01:38:35Z">
-                <source main="main" file="Startup Manager (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6d1b8ffb4c3c698c49dec11bc9bb168688281570/Various/Startup%20Manager.lua</source>
+                <source main="main" file="Startup Manager (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2e87b87c94bd5dad123371b0b2ee4496a6ded9c9/Various/Startup_Manager/Startup%20Manager.lua</source>
+                <source type="data" file="toolbar_icons/tvc_STARTUP_MANAGER.png"></source>
+                <source type="data" file="toolbar_icons/150/tvc_STARTUP_MANAGER.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2e87b87c94bd5dad123371b0b2ee4496a6ded9c9/Various/Startup_Manager/Startup_Manager_Assets/150/tvc_STARTUP_MANAGER.png</source>
+                <source type="data" file="toolbar_icons/200/tvc_STARTUP_MANAGER.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/2e87b87c94bd5dad123371b0b2ee4496a6ded9c9/Various/Startup_Manager/Startup_Manager_Assets/200/tvc_STARTUP_MANAGER.png</source>
             </version>
             <metadata>
                 <description>
