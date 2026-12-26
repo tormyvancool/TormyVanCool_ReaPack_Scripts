@@ -1018,14 +1018,15 @@
     </category>
     <category name="REAPER Improvements">
         <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
-            <version name="1.0.0" author="Tormy Van Cool" time="2026-12-25T12:15:00Z">
+            <version name="1.1" author="Tormy Van Cool" time="2026-12-26T10:46:00Z">
                 <changelog><![CDATA[
+                1.1.0 = Added text styling Styles: **bold**  //italic//  __underline__ (or the B I U buttons in the editing window)
                 1.0.0 = First Release
                 ]]></changelog>
                 
                 <!-- JSFX + .lua -->
-                <source type="effect" file="TRACK NOTES (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d1b1ab27354b693560a3e85832decd0799de335f/FX/Track_Notes/TRACK%20NOTES%20(Tormy%20Van%20Cool)</source>
-                <source type="script" main="main" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/d1b1ab27354b693560a3e85832decd0799de335f/FX/Track_Notes/TRACK%20NOTES%20Clipboard%20(Tormy%20Van%20Cool).lua</source>
+                <source type="effect" file="TRACK NOTES (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/0b18a9b249f794002241ba05a7aee384b3b637a3/FX/Track_Notes/TRACK%20NOTES%20(Tormy%20Van%20Cool)</source>
+                <source type="script" main="main" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/0b18a9b249f794002241ba05a7aee384b3b637a3/FX/Track_Notes/TRACK%20NOTES%20Clipboard%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
@@ -1041,6 +1042,7 @@
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Checklists, clickable directly in the embedded UI\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Long notes: drag the scrollbar directly in the embedded UI\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Cursor keys, mouse selection, cut/copy/paste and right-click menu in the editing window\line \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Stylized text: Bold, Italic, Underscore\line \par}
                 {\pard \ql \f0 \sa90 \li0 \fi0 \b Checklist:\b0\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  () your text here  -> unticked checkbox\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  (x) your text here -> ticked checkbox\par}
