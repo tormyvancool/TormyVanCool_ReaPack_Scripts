@@ -478,6 +478,21 @@
             <version name="1.0.4" author="Tormy Van Cool" time="2021-03-17T01:38:35Z">
                 <source main="main" file="TormyVanCool_Program_Runner.lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f3a41d0e81ed7c7f297c2176bc4ebacbbc6330f/Various/TormyVanCool_Program_Runner.lua</source>
             </version>
+        </reapack>       
+        <reapack name="Startup Manager" type="script" desc="STARTUP MANAGER. It allows you to view, delete and add __startup.lua actions">
+            <version name="1.0" author="Tormy Van Cool" time="2021-03-17T01:38:35Z">
+                <source main="main" file="Startup Manager (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6d1b8ffb4c3c698c49dec11bc9bb168688281570/Various/Startup%20Manager.lua</source>
+            </version>
+            <metadata>
+                <description>
+                    <![CDATA[{\rtf1\ansi\ansicpg1252\deff0\deflang2057{\fonttbl{\f0\fnil\fcharset0 Calibri;}}
+                    {\colortbl ;\red255\green0\blue0;}
+                    {\*\generator Msftedit 5.41.21.2510;}\viewkind4\uc1\pard\sa200\sl276\slmult1\lang9\b\f0\fs22 What is STARTUP MANAGER?\b0\par
+                    \cf1\b\i Startup Manager\cf0\i0  \b0 is an utility that helps you to manage your __startup.lua actions, without write any Code!!\line
+                    By just 1 click, \cf1\b\i Startup Manager\i0   \cf0\b0 creates a proper dedicated script, that fires-up the program you wanted. Any!!
+                    }]]>
+                </description>
+            </metadata>
         </reapack>
     </category>
     <category name="Project Properties">
@@ -1042,11 +1057,11 @@
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Click the embedded UI to open the editing window\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Checklists, clickable directly in the embedded UI\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Long notes: drag the scrollbar directly in the embedded UI\par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Cursor keys, mouse selection, cut/copy/paste and right-click menu in the editing window\line \par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Stylized text: Bold, Italic, Underscore\line \par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Stylized text: text colors, text size\line \par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Interpreted URLs\line \par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Checked and Unchecked list buttons\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Cursor keys, mouse selection, cut/copy/paste and right-click menu in the editing window\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Stylized text: Bold, Italic, Underscore\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Stylized text: text colors, text size\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Interpreted URLs\par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Checked and Unchecked list buttons\line \par}
                 {\pard \ql \f0 \sa90 \li0 \fi0 \b Checklist:\b0\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  () your text here  -> unticked checkbox\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  (x) your text here -> ticked checkbox\par}
@@ -1056,7 +1071,7 @@
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet Add the "Track Notes - Tormy Van Cool" JSFX to a track.\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet Right-click the FX in the chain and choose "Show embedded UI in TCP" (or MCP).\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet Click the embedded UI, then click inside the window before using the keyboard.\par}
-                {\pard \ql \f0 \sa90 \li0 \fi0 \b Clipboard: START TRACK NOTES clipboard.lua AUTOMATICALLY\b0\par}
+                {\pard \ql \f0 \sa90 \li0 \fi0 \b Clipboard: START TRACK NOTES clipboard.lua AUTOMATICALLY\b0 \line \par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 Copy/paste between Track Notes instances works on its own.\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 To copy/paste with other applications (Notepad, browser, etc.), the script "TRACK NOTES clipboard (Tormy Van Cool)" must be running.\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 Set it to start with REAPER like this: \par}
