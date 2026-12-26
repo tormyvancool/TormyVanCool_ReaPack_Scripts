@@ -1,5 +1,6 @@
 -- @description Startup Manager: view, delete and add __startup.lua actions
--- @version 1.1
+-- @version 1.0
+-- @author Tormy Van Cool
 -- @about
 --   Requires REAPER 6.71+ and the ReaImGui extension (install via ReaPack).
 
