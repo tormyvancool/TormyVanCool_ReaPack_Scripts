@@ -1,7 +1,7 @@
 desc:TRACK NOTES - Tormy Van Cool
 /*
   @author: Tormy Van Cool
-  @version: 1.1
+  @version: 1.2
   @description:
     Add a track note that's visible form the Embedded UI inside each track it's needed.
     Show embedded TCP and MCP UI definitely possible.
@@ -11,6 +11,10 @@ desc:TRACK NOTES - Tormy Van Cool
     Long text is scrollable directly in the UI  
     Styles: **bold**  //italic//  __underline__ (or the B I U buttons in the editing window)
     Two buttons add an empty or ticked checkbox to the current or selected lines
+    Colours: {red}text{/}  {green}  {blue}  {yellow} (or the colour buttons)
+    Web links (http/https) are clickable in the Embedded UI; Ctrl+click in the editing window.
+    Opening links needs the TRACK_NOTES_clipboard script to be running.
+    Text size can be chosen per track with the size menu in the editing window.
 */
 options:want_all_kb gmem=TrackNotesClip
 
@@ -44,6 +48,7 @@ writing ? (
 );
 file_var(0, n);
 n > 0 ? file_mem(0, NOTE_BUF, n);
+file_var(0, text_size);                   // added in 1.3; older notes do not have it
 // an empty state (e.g. a default preset) must never overwrite a written note
 (!writing && n > 0) ? (
   loads += 1;                             // shown in the header for troubleshooting
@@ -131,8 +136,50 @@ function style_bit(p) local(c)
   c == '_' ? 4 : 0;
 );
 
+function match(p, word) local(i, n, ok)
+(
+  n = strlen(word);
+  ok = p >= 0 && p + n <= strlen(#note);
+  i = 0;
+  while (ok && i < n) (
+    str_getchar(#note, p + i, 'cu') != str_getchar(word, i, 'cu') ? ok = 0;
+    i += 1;
+  );
+  ok;
+);
+
+// colour tag starting at p: returns its length and sets tag_col (1..4), or 0
+function color_tag(p)
+(
+  tag_col = 0;
+  str_getchar(#note, p, 'cu') != '{' ? 0 :
+  match(p, "{red}") ? ( tag_col = 1; 5 ) :
+  match(p, "{green}") ? ( tag_col = 2; 7 ) :
+  match(p, "{blue}") ? ( tag_col = 3; 6 ) :
+  match(p, "{yellow}") ? ( tag_col = 4; 8 ) : 0;
+);
+
+// end of the web address starting at p (not beyond le), or 0 if there is none
+function url_end(p, le) local(q, c, head, trim)
+(
+  head = str_getchar(#note, p, 'cu') != 'h' ? 0 :
+    match(p, "http://") ? 7 : match(p, "https://") ? 8 : 0;
+  head ? (
+    q = p + head;
+    while (q < le && (c = str_getchar(#note, q, 'cu'); c > 32 && c != '{' && c != '"' && c != '<' && c != '>')) ( q += 1; );
+    trim = 1;                             // leave punctuation and closing markers outside
+    while (trim && q > p + head) (
+      c = str_getchar(#note, q - 1, 'cu');
+      (c == '.' || c == ',' || c == ';' || c == '!' || c == '?' || c == ')') ? q -= 1
+      : (q - 2 >= p + head && ((is_pair(q - 2, '*')) || (is_pair(q - 2, '_')))) ? q -= 2
+      : trim = 0;
+    );
+    q > p + head ? q : 0;
+  ) : 0;
+);
+
 // styles never cross a line break, and a marker without a partner stays plain text
-function analyze() local(len, p, le, q, bit, state, found)
+function analyze() local(len, p, le, q, bit, state, found, col, n, u, c)
 (
   len = strlen(#note);
   p = 0;
@@ -140,23 +187,49 @@ function analyze() local(len, p, le, q, bit, state, found)
     le = p;
     while (le < len && str_getchar(#note, le, 'cu') != 10) ( le += 1; );
     state = 0;
+    col = 0;
     while (p < le) (
-      bit = p + 1 < le ? style_bit(p) : 0;
-      found = bit && (state & bit);
-      (bit && !found) ? (
-        q = p + 2;
-        while (q + 1 < le && !found) (
-          style_bit(q) == bit ? found = 1;
+      u = url_end(p, le);
+      n = u ? 0 : color_tag(p);
+      c = tag_col;
+      n ? (                               // an opening colour needs a {/} later on
+        found = 0;
+        q = p + n;
+        while (q + 2 < le && !found) (
+          match(q, "{/}") ? found = 1;
           q += 1;
         );
+        !found ? n = 0;
       );
-      found ? (
-        STY[p] = 8; STY[p + 1] = 8;
-        state = (state & bit) ? state - bit : state + bit;
-        p += 2;
+      u ? (                               // web address: no markers inside it
+        while (p < u) ( STY[p] = state + col * 16 + 128; p += 1; );
+      ) : n ? (
+        col = c;
+        loop(n, STY[p] = 8; p += 1; );
+      ) : (col && match(p, "{/}")) ? (
+        col = 0;
+        loop(3, STY[p] = 8; p += 1; );
       ) : (
-        STY[p] = state;
-        p += 1;
+        bit = p + 1 < le ? style_bit(p) : 0;
+        found = bit && (state & bit);
+        (bit && !found) ? (
+          q = p + 2;
+          while (q + 1 < le && !found) (
+            u = url_end(q, le);
+            u ? q = u : (
+              style_bit(q) == bit ? found = 1;
+              q += 1;
+            );
+          );
+        );
+        found ? (
+          STY[p] = 8; STY[p + 1] = 8;
+          state = (state & bit) ? state - bit : state + bit;
+          p += 2;
+        ) : (
+          STY[p] = state + col * 16;
+          p += 1;
+        );
       );
     );
     p < len ? ( STY[p] = 0; p += 1; );     // the line break
@@ -200,7 +273,50 @@ function width_between(a, b) local(p, e, total_w)
   total_w;
 );
 
-function draw_text(a, b, y, col) local(p, e, w, x)
+function color_of(k)
+(
+  k == 1 ? $xFF6B6B : k == 2 ? $x6FD672 : k == 3 ? $x6CB6FF : $xFFD84D;
+);
+
+// link areas of the current view, for clicks: x, y, width, first byte
+function add_link(x, y, w, p) local(n, t)
+(
+  n = embedded ? e_links : w_links;
+  n < 200 ? (
+    t = (embedded ? 400000 : 410000) + n * 4;
+    t[0] = x; t[1] = y; t[2] = w; t[3] = p;
+    embedded ? e_links += 1 : w_links += 1;
+  );
+);
+
+// first byte of the link under the mouse, or -1
+function link_at() local(i, t, hit)
+(
+  hit = -1;
+  i = 0;
+  loop(embedded ? e_links : w_links,
+    t = (embedded ? 400000 : 410000) + i * 4;
+    (mouse_x >= t[0] && mouse_x < t[0] + t[2] && mouse_y >= t[1] && mouse_y < t[1] + line_h) ? hit = t[3];
+    i += 1;
+  );
+  hit;
+);
+
+// hands the address to the clipboard script, which opens the browser
+function open_link(p) local(e, n, i, le)
+(
+  le = strlen(#note);
+  e = url_end(p, le);
+  n = e ? min(e - p, 2000) : 0;
+  n > 0 ? (
+    i = 0;
+    loop(n, gmem[30001 + i] = str_getchar(#note, p + i, 'cu'); i += 1; );
+    gmem[30000] = n;
+    gmem[20001] += 1;
+  );
+);
+
+function draw_text(a, b, y, col) local(p, e, w, x, v, k)
 (
   p = a;
   x = gfx_x;
@@ -208,11 +324,14 @@ function draw_text(a, b, y, col) local(p, e, w, x)
     e = run_end(p, b);
     w = load_run(p, e);
     w > 0 ? (
-      rgb((STY[p] & 8) ? $x6D717A : col);
+      v = STY[p];
+      k = floor(v / 16) & 7;
+      rgb((v & 8) ? $x6D717A : (v & 128) ? $x4EA1FF : (k && col == $xDBDEE1) ? color_of(k) : col);
       gfx_x = x;
       gfx_y = y;
       gfx_drawstr(#sub);
-      (STY[p] & 4) ? gfx_rect(x, y + font_size, w, max(1, ui));
+      (v & (4 + 128)) ? gfx_rect(x, y + font_size, w, max(1, ui));
+      (v & 128) ? add_link(x, y, w, p);
       x += w;
     );
     p = e;
@@ -418,13 +537,72 @@ function set_box(want) local(lo, hi, first_s, q, s, n, old, delta, remove)
   analyze();
 );
 
+// colours the selection; the same colour again removes it
+function set_color(k) local(lo, hi, e, st, sa, sb, n, old_col, lines, one_a, one_b, added, before)
+(
+  lo = min(anchor, cursor);
+  hi = max(anchor, cursor);
+  strcpy(#open, k == 1 ? "{red}" : k == 2 ? "{green}" : k == 3 ? "{blue}" : "{yellow}");
+  lo == hi ? (
+    str_insert(#note, "{/}", lo);
+    str_insert(#note, #open, lo);
+    cursor = anchor = lo + strlen(#open);
+  ) : (
+    before = strlen(#note);
+    e = hi;
+    lines = 0;
+    while (e > lo) (
+      st = e;
+      while (st > lo && str_getchar(#note, st - 1, 'cu') != 10) ( st -= 1; );
+      sa = st;
+      sb = e;
+      n = box_len(sa);
+      n ? sa += n;
+      while (sa < sb && str_getchar(#note, sa, 'cu') == 32) ( sa += 1; );
+      while (sb > sa && str_getchar(#note, sb - 1, 'cu') == 32) ( sb -= 1; );
+      n = color_tag(sa);                  // tags that are part of the selection
+      n ? sa += n;
+      (sb - 3 >= sa && match(sb - 3, "{/}")) ? sb -= 3;
+      sb > sa ? (
+        old_col = 0;                      // tags just outside the selection
+        n = 0;
+        match(sa - 5, "{red}") ? ( old_col = 1; n = 5; );
+        match(sa - 7, "{green}") ? ( old_col = 2; n = 7; );
+        match(sa - 6, "{blue}") ? ( old_col = 3; n = 6; );
+        match(sa - 8, "{yellow}") ? ( old_col = 4; n = 8; );
+        (old_col && match(sb, "{/}")) ? (
+          str_delsub(#note, sb, 3);
+          str_delsub(#note, sa - n, n);
+          sa -= n;
+          sb -= n;
+        ) : ( old_col = 0; );
+        old_col != k ? (
+          str_insert(#note, "{/}", sb);
+          str_insert(#note, #open, sa);
+          sa += strlen(#open);
+          sb += strlen(#open);
+        );
+        one_a = sa;
+        one_b = sb;
+        lines += 1;
+      );
+      e = st > lo ? st - 1 : lo;
+    );
+    added = strlen(#note) - before;
+    lines == 1 ? ( anchor = one_a; cursor = one_b; )
+    : lines > 1 ? ( anchor = lo; cursor = hi + added; );
+  );
+  analyze();
+);
+
 // ---------- layout metrics ----------
 ui = max(1, gfx_ext_retina);
 margin = (embedded ? 2 : 12) * ui;
 header_h = embedded ? 0 : 36 * ui;
 pad = (embedded ? 6 : 16) * ui;
-line_h = (embedded ? 17 : 22) * ui;
-font_size = (embedded ? 14 : 17) * ui;
+base_size = text_size >= 10 && text_size <= 32 ? text_size : 17;
+line_h = (embedded ? base_size : base_size + 5) * ui;
+font_size = (embedded ? base_size - 3 : base_size) * ui;
 
 card_x = margin;
 card_y = margin + header_h;
@@ -448,6 +626,7 @@ btn_w = 28 * ui;
 btn_h = 24 * ui;
 btn_x = margin + 215 * ui;
 box_x = btn_x + 3 * (btn_w + 6 * ui) + 8 * ui;   // the two checkbox buttons
+col_x = box_x + 2 * (btn_w + 6 * ui) + 8 * ui;   // the four colour buttons
 (!embedded && (mouse_cap & 1) && !was_down && mouse_y >= btn_y && mouse_y < btn_y + btn_h) ? (
   k = floor((mouse_x - btn_x) / (btn_w + 6 * ui));
   (mouse_x >= btn_x && k < 3 && mouse_x < btn_x + k * (btn_w + 6 * ui) + btn_w) ? (
@@ -461,6 +640,42 @@ box_x = btn_x + 3 * (btn_w + 6 * ui) + 8 * ui;   // the two checkbox buttons
   (k < 2 && mouse_x < box_x + k * (btn_w + 6 * ui) + btn_w) ? (
     set_box(k + 1);
     after_style();
+  );
+);
+
+(!embedded && (mouse_cap & 1) && !was_down && mouse_y >= btn_y && mouse_y < btn_y + btn_h && mouse_x >= col_x) ? (
+  k = floor((mouse_x - col_x) / (btn_w + 6 * ui));
+  (k < 4 && mouse_x < col_x + k * (btn_w + 6 * ui) + btn_w) ? (
+    set_color(k + 1);
+    after_style();
+  );
+);
+
+// text size menu
+size_x = col_x + 4 * (btn_w + 6 * ui) + 8 * ui;
+size_w = 54 * ui;
+(!embedded && (mouse_cap & 1) && !was_down && mouse_y >= btn_y && mouse_y < btn_y + btn_h && mouse_x >= size_x && mouse_x < size_x + size_w) ? (
+  gfx_x = size_x;
+  gfx_y = btn_y + btn_h;
+  // a leading ! ticks the current choice
+  sprintf(#menu, "%s12|%s14|%s17|%s20|%s24|%s28",
+    base_size == 12 ? "!" : "", base_size == 14 ? "!" : "", base_size == 17 ? "!" : "",
+    base_size == 20 ? "!" : "", base_size == 24 ? "!" : "", base_size == 28 ? "!" : "");
+  choice = gfx_showmenu(#menu);
+  choice > 0 ? (
+    text_size = choice == 1 ? 12 : choice == 2 ? 14 : choice == 3 ? 17 : choice == 4 ? 20 : choice == 5 ? 24 : 28;
+    follow_cursor = 1;
+    sliderchange(-1);                     // undo point, and marks the project as changed
+  );
+  was_down = 1;
+);
+
+// Ctrl+click on a link in the editing window
+(!embedded && (mouse_cap & 1) && (mouse_cap & 4) && !was_down) ? (
+  hit_link = link_at();
+  hit_link >= 0 ? (
+    open_link(hit_link);
+    was_down = 1;                         // do not also move the cursor
   );
 );
 
@@ -479,8 +694,11 @@ embedded ? (
   !(mouse_cap & 1) ? bar_drag = 0;
   bar_drag ? etop = floor(max(0, min(1, (mouse_y - card_y) / card_h)) * (total - visible) + 0.5);
 
+  hit_link = over_bar ? -1 : link_at();
+  (hit_link >= 0 && (mouse_cap & 1) && !embed_was_down) ? open_link(hit_link);
+
   // flag 512 passes the click on to "open window"; switch it off over a checkbox
-  gfx_ext_flags = (over_box || over_bar || bar_drag) ? (gfx_ext_flags & (65535 - 512)) : (gfx_ext_flags | 512);
+  gfx_ext_flags = (over_box || over_bar || bar_drag || hit_link >= 0) ? (gfx_ext_flags & (65535 - 512)) : (gfx_ext_flags | 512);
 
   (over_box && !over_bar && (mouse_cap & 1) && !embed_was_down) ? (
     p = line_start[row_hit] + 1;
@@ -649,7 +867,7 @@ rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
   gfx_setfont(1, "Arial", 17 * ui, 'b');
   rgb($xF0B232);
   gfx_x = margin; gfx_y = margin + 6 * ui;
-  gfx_drawstr("TRACK NOTES v1.1");
+  gfx_drawstr("TRACK NOTES v1.2");
 
   // B I U buttons, lit when the cursor is inside that style
   here = cursor > 0 && strlen(#note) > 0 ? STY[cursor - 1] : 0;
@@ -686,13 +904,37 @@ rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
     k += 1;
   );
 
+  k = 0;
+  loop(4,
+    bx = col_x + k * (btn_w + 6 * ui);
+    rgb($x3A3C43);
+    gfx_rect(bx, btn_y, btn_w, btn_h);
+    rgb(color_of(k + 1));
+    gfx_rect(bx + 7 * ui, btn_y + 5 * ui, 14 * ui, 14 * ui);
+    k += 1;
+  );
+
+  // text size button with a small arrow
+  rgb($x3A3C43);
+  gfx_rect(size_x, btn_y, size_w, btn_h);
+  rgb($xDBDEE1);
+  gfx_setfont(2, "Arial", 15 * ui);
+  sprintf(#cap, "%d", base_size);
+  gfx_measurestr(#cap, cw, ch);
+  gfx_x = size_x + 10 * ui;
+  gfx_y = btn_y + (btn_h - ch) * 0.5;
+  gfx_drawstr(#cap);
+  ax = size_x + size_w - 18 * ui;
+  ay = btn_y + 10 * ui;
+  gfx_triangle(ax, ay, ax + 9 * ui, ay, ax + 4.5 * ui, ay + 6 * ui);
+
   gfx_setfont(2, "Arial", 13 * ui);
   rgb($x80848E);
   // "key" shows the code of the last key REAPER sent to the plugin
   sprintf(#info, "key %d  |  %d bytes  |  loads %d", last_code, strlen(#note), loads);
   gfx_measurestr(#info, info_w, info_h);
   gfx_x = gfx_w - margin - info_w; gfx_y = margin + 9 * ui;
-  gfx_drawstr(#info);
+  gfx_x > size_x + size_w + 6 * ui ? gfx_drawstr(#info);
 );
 
 // ---------- wrap + draw + record line ranges ----------
@@ -700,6 +942,7 @@ gfx_setfont(3, "Arial", font_size);
 analyze();                                // the text may have changed above
 len = strlen(#note);
 line_count = 0;
+embedded ? e_links = 0 : w_links = 0;
 line_s = 0;
 tok_s = 0;
 i = 0;
@@ -807,3 +1050,4 @@ len == 0 ? (
   rgb($x4E5058);
   gfx_rect(card_x + card_w - 8 * ui, bar_y, 4 * ui, bar_h);
 );
+

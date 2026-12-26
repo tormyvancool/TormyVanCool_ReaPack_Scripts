@@ -1,5 +1,5 @@
--- Links the system clipboard with the Track Notes JSFX.
--- Needs the SWS extension. Run it once per REAPER session; run it again to stop it.
+-- TRACK NOTES helper 1.2: links the system clipboard with the JSFX and opens web links.
+-- Needs the SWS extension. Run it once per REAPER session; running it again restarts it.
 
 local MAX = 16000      -- same limit as in the JSFX
 local SEQ = 20000      -- the JSFX bumps this slot every time you copy or cut
@@ -9,13 +9,25 @@ if not reaper.CF_GetClipboard then
   return
 end
 
--- running the action again stops it; the button lights up while it runs
-if reaper.set_action_options then reaper.set_action_options(1 | 4) end
+-- running the action again restarts it; the button lights up while it runs
+if reaper.set_action_options then reaper.set_action_options(1 | 2 | 4) end
 
 reaper.gmem_attach("TrackNotesClip")
 local windows = reaper.GetOS():match("Win") ~= nil
 local last_seq = reaper.gmem_read(SEQ)
 local last_clip = nil
+local LINK_SEQ, LINK = 20001, 30000
+local last_link = reaper.gmem_read(LINK_SEQ)
+
+local function open_link()
+  local bytes = {}
+  for i = 1, math.min(math.floor(reaper.gmem_read(LINK)), 2000) do
+    bytes[i] = string.char(math.floor(reaper.gmem_read(LINK + i)) & 255)
+  end
+  local url = table.concat(bytes)
+  -- web addresses only: never files or programs
+  if url:match('^https?://[^%s"<>]+$') then reaper.CF_ShellExecute(url) end
+end
 
 local function to_plugin(text)
   text = text:gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("\t", "    ")
@@ -35,6 +47,11 @@ local function from_plugin()
 end
 
 local function loop()
+  local link = reaper.gmem_read(LINK_SEQ)
+  if link ~= last_link then
+    last_link = link
+    open_link()
+  end
   local seq = reaper.gmem_read(SEQ)
   if seq ~= last_seq then
     -- copied inside Track Notes: send it to the system clipboard
@@ -55,3 +72,4 @@ local function loop()
 end
 
 loop()
+
