@@ -1,7 +1,7 @@
 desc:TRACK NOTES - Tormy Van Cool
 /*
   @author: Tormy Van Cool
-  @version: 1.0
+  @version: 1.1
   @description:
     Add a track note that's visible form the Embedded UI inside each track it's needed.
     Show embedded TCP and MCP UI definitely possible.
@@ -9,6 +9,7 @@ desc:TRACK NOTES - Tormy Van Cool
     () your text here - on the UI it generates a not-ticked checkbox as soon as the editing window is closed
     (x) your text here - on the UI it generates a ticked checkbox as soon as the editing window is closed
     Long text is scrollable directly in the UI  
+    Styles: **bold**  //italic//  __underline__ (or the B I U buttons in the editing window)
 */
 options:want_all_kb gmem=TrackNotesClip
 
@@ -109,14 +110,113 @@ function line_last_pos(idx)
   idx < line_count - 1 ? utf8_prev(line_end[idx]) : line_end[idx];
 );
 
-function width_between(a, b) local(w, h)
+// ---------- styles: **bold**  //italic//  __underline__ ----------
+// STY[byte] holds 1 = bold, 2 = italic, 4 = underline, 8 = the byte is a marker
+STY = 300000;
+
+function is_pair(p, m)
 (
-  w = 0;                                  // locals keep their old value between calls
-  b > a ? (
+  p >= 0 && p + 1 < strlen(#note)
+    && str_getchar(#note, p, 'cu') == m && str_getchar(#note, p + 1, 'cu') == m;
+);
+
+function style_bit(p) local(c)
+(
+  c = str_getchar(#note, p, 'cu');
+  // "://" in a web address is not an italic marker
+  !is_pair(p, c) ? 0 :
+  c == '*' ? 1 :
+  c == '/' ? (p > 0 && str_getchar(#note, p - 1, 'cu') == ':' ? 0 : 2) :
+  c == '_' ? 4 : 0;
+);
+
+// styles never cross a line break, and a marker without a partner stays plain text
+function analyze() local(len, p, le, q, bit, state, found)
+(
+  len = strlen(#note);
+  p = 0;
+  while (p < len) (
+    le = p;
+    while (le < len && str_getchar(#note, le, 'cu') != 10) ( le += 1; );
+    state = 0;
+    while (p < le) (
+      bit = p + 1 < le ? style_bit(p) : 0;
+      found = bit && (state & bit);
+      (bit && !found) ? (
+        q = p + 2;
+        while (q + 1 < le && !found) (
+          style_bit(q) == bit ? found = 1;
+          q += 1;
+        );
+      );
+      found ? (
+        STY[p] = 8; STY[p + 1] = 8;
+        state = (state & bit) ? state - bit : state + bit;
+        p += 2;
+      ) : (
+        STY[p] = state;
+        p += 1;
+      );
+    );
+    p < len ? ( STY[p] = 0; p += 1; );     // the line break
+  );
+);
+
+// end of the stretch starting at a that has one single style
+function run_end(a, b) local(v, p)
+(
+  v = STY[a];
+  p = a + 1;
+  while (p < b && STY[p] == v) ( p += 1; );
+  p;
+);
+
+// selects the font for a stretch, loads it into #sub and returns its width
+function load_run(a, b) local(v, w, h)
+(
+  v = STY[a];
+  w = 0;
+  (embedded && (v & 8)) ? (                // markers are hidden on the track
+    strcpy(#sub, "");
+  ) : (
+    gfx_setfont((v & 8) ? 3 : 3 + (v & 3));
     strcpy_substr(#sub, #note, a, b - a);
     gfx_measurestr(#sub, w, h);
   );
   w;
+);
+
+function width_between(a, b) local(p, e, total_w)
+(
+  total_w = 0;                            // locals keep their old value between calls
+  p = a;
+  while (p < b) (
+    e = run_end(p, b);
+    total_w += load_run(p, e);
+    p = e;
+  );
+  gfx_setfont(3);
+  total_w;
+);
+
+function draw_text(a, b, y, col) local(p, e, w, x)
+(
+  p = a;
+  x = gfx_x;
+  while (p < b) (
+    e = run_end(p, b);
+    w = load_run(p, e);
+    w > 0 ? (
+      rgb((STY[p] & 8) ? $x6D717A : col);
+      gfx_x = x;
+      gfx_y = y;
+      gfx_drawstr(#sub);
+      (STY[p] & 4) ? gfx_rect(x, y + font_size, w, max(1, ui));
+      x += w;
+    );
+    p = e;
+  );
+  gfx_setfont(3);
 );
 
 function pos_from_line_x(idx, x) local(s, e, p, n, prev_w, w, best)
@@ -208,6 +308,78 @@ function paste_clipboard() local(n, i)
   n > 0;
 );
 
+// adds or removes a marker pair around the selection
+function toggle_style(m) local(lo, hi, k, e, st, sa, sb, n, added, lines, one_a, one_b, done)
+(
+  lo = min(anchor, cursor);
+  hi = max(anchor, cursor);
+  strcpy(#mm, "");
+  str_setchar(#mm, 0, m, 'cu');
+  str_setchar(#mm, 1, m, 'cu');
+
+  // already styled: markers around the selection (possibly outside other markers)
+  done = 0;
+  k = 0;
+  while (k <= 4 && !done) (
+    (is_pair(lo - 2 - k, m) && is_pair(hi + k, m)) ? (
+      str_delsub(#note, hi + k, 2);
+      str_delsub(#note, lo - 2 - k, 2);
+      anchor = lo - 2;
+      cursor = hi - 2;
+      done = 1;
+    );
+    k += 2;
+  );
+  // already styled: markers inside the selection
+  (!done && hi - lo >= 4 && is_pair(lo, m) && is_pair(hi - 2, m)) ? (
+    str_delsub(#note, hi - 2, 2);
+    str_delsub(#note, lo, 2);
+    anchor = lo;
+    cursor = hi - 4;
+    done = 1;
+  );
+
+  !done ? (
+    lo == hi ? (                          // nothing selected: type between the markers
+      str_insert(#note, #mm, lo);
+      str_insert(#note, #mm, lo);
+      cursor = anchor = lo + 2;
+    ) : (                                 // wrap each selected line separately
+      e = hi;
+      added = 0;
+      lines = 0;
+      while (e > lo) (
+        st = e;
+        while (st > lo && str_getchar(#note, st - 1, 'cu') != 10) ( st -= 1; );
+        sa = st;
+        sb = e;
+        n = box_len(sa);                  // keep the checkbox in front of the marker
+        n ? sa += n;
+        while (sa < sb && str_getchar(#note, sa, 'cu') == 32) ( sa += 1; );
+        while (sb > sa && str_getchar(#note, sb - 1, 'cu') == 32) ( sb -= 1; );
+        sb > sa ? (
+          str_insert(#note, #mm, sb);
+          str_insert(#note, #mm, sa);
+          added += 4;
+          lines += 1;
+          one_a = sa + 2;
+          one_b = sb + 2;
+        );
+        e = st > lo ? st - 1 : lo;
+      );
+      lines == 1 ? ( anchor = one_a; cursor = one_b; ) : ( anchor = lo; cursor = hi + added; );
+    );
+  );
+  analyze();
+);
+
+function after_style()
+(
+  pending_undo = 1;
+  last_edit = last_input = time_precise();
+  follow_cursor = 1;
+);
+
 // ---------- layout metrics ----------
 ui = max(1, gfx_ext_retina);
 margin = (embedded ? 2 : 12) * ui;
@@ -226,7 +398,24 @@ text_y = card_y + pad;
 text_w = max(20, card_w - 2 * pad - 4 * ui);
 visible = max(1, floor((card_h - 2 * pad) / line_h));
 
+gfx_setfont(4, "Arial", font_size, 'b');
+gfx_setfont(5, "Arial", font_size, 'i');
+gfx_setfont(6, "Arial", font_size, 'bi');
 gfx_setfont(3, "Arial", font_size);       // must be set before measuring anything
+analyze();
+
+// ---------- B I U buttons ----------
+btn_y = margin + 4 * ui;
+btn_w = 28 * ui;
+btn_h = 24 * ui;
+btn_x = margin + 215 * ui;
+(!embedded && (mouse_cap & 1) && !was_down && mouse_y >= btn_y && mouse_y < btn_y + btn_h) ? (
+  k = floor((mouse_x - btn_x) / (btn_w + 6 * ui));
+  (mouse_x >= btn_x && k < 3 && mouse_x < btn_x + k * (btn_w + 6 * ui) + btn_w) ? (
+    toggle_style(k == 0 ? '*' : k == 1 ? '/' : '_');
+    after_style();
+  );
+);
 
 // ---------- track view: tick checkboxes, click elsewhere opens the window ----------
 embedded ? (
@@ -413,7 +602,26 @@ rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
   gfx_setfont(1, "Arial", 17 * ui, 'b');
   rgb($xF0B232);
   gfx_x = margin; gfx_y = margin + 6 * ui;
-  gfx_drawstr("TRACK NOTES v1");
+  gfx_drawstr("TRACK NOTES v1.1");
+
+  // B I U buttons, lit when the cursor is inside that style
+  here = cursor > 0 && strlen(#note) > 0 ? STY[cursor - 1] : 0;
+  k = 0;
+  loop(3,
+    bx = btn_x + k * (btn_w + 6 * ui);
+    on = here & (k == 0 ? 1 : k == 1 ? 2 : 4);
+    rgb(on ? $xF0B232 : $x3A3C43);
+    gfx_rect(bx, btn_y, btn_w, btn_h);
+    k == 0 ? gfx_setfont(7, "Arial", 17 * ui, 'b') : k == 1 ? gfx_setfont(8, "Arial", 17 * ui, 'i') : gfx_setfont(9, "Arial", 17 * ui);
+    strcpy(#cap, k == 0 ? "B" : k == 1 ? "I" : "U");
+    gfx_measurestr(#cap, cw, ch);
+    rgb(on ? $x1E1F22 : $xDBDEE1);
+    gfx_x = bx + (btn_w - cw) * 0.5;
+    gfx_y = btn_y + (btn_h - ch) * 0.5;
+    gfx_drawstr(#cap);
+    k == 2 ? gfx_rect(bx + (btn_w - cw) * 0.5, btn_y + btn_h - 4 * ui, cw, max(1, ui));
+    k += 1;
+  );
 
   gfx_setfont(2, "Arial", 13 * ui);
   rgb($x80848E);
@@ -426,6 +634,7 @@ rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
 
 // ---------- wrap + draw + record line ranges ----------
 gfx_setfont(3, "Arial", font_size);
+analyze();                                // the text may have changed above
 len = strlen(#note);
 line_count = 0;
 line_s = 0;
@@ -460,13 +669,11 @@ function flush_line(end_idx) local(draw_len, has_nl)
       state == 2 ? gfx_rect(gfx_x + 3 * ui, gfx_y + 4 * ui, size - 6 * ui, size - 6 * ui);
       gfx_x += size + 2 * ui;
       mark = box_len(line_s);
-      strcpy_substr(#line, #note, line_s + mark, max(0, draw_len - mark));
     ) : (
-      strcpy_substr(#line, #note, line_s, draw_len);
+      mark = 0;
     );
-    rgb(state == 2 ? $x80848E : $xDBDEE1);
-    gfx_y = text_y + (line_count - first) * line_h;
-    gfx_drawstr(#line);
+    draw_text(line_s + mark, line_s + max(mark, draw_len),
+      text_y + (line_count - first) * line_h, state == 2 ? $x80848E : $xDBDEE1);
   );
 
   (cursor >= line_s && (cursor < end_idx || (end_idx == len && !has_nl))) ? (
@@ -487,8 +694,7 @@ while (i < len) (
   i += 1;
 
   (b == 32 || b == 10 || i == len) ? (
-    strcpy_substr(#try, #note, line_s, i - line_s - (b == 10));
-    gfx_measurestr(#try, tw, th);
+    tw = width_between(line_s, i - (b == 10));
     (tw > text_w && tok_s > line_s) ? flush_line(tok_s);
     b == 10 ? flush_line(i);
     tok_s = i;
@@ -538,4 +744,3 @@ len == 0 ? (
   rgb($x4E5058);
   gfx_rect(card_x + card_w - 8 * ui, bar_y, 4 * ui, bar_h);
 );
-
