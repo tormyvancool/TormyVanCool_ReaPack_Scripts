@@ -1,6 +1,5 @@
 -- @description Startup Manager: view, delete and add __startup.lua actions
--- @version 1.0
--- @author Tormy Van Cool
+-- @version 1.2
 -- @about
 --   Requires REAPER 6.71+ and the ReaImGui extension (install via ReaPack).
 
@@ -240,7 +239,92 @@ local function save(original, text)
   return true
 end
 
+---------------------------------------------------------------- toolbar button (first launch)
+
+local ICON = 'tvc_STARTUP_MANAGER.png'
+local EXT = 'tvc_STARTUP_MANAGER'
+
+-- Returns the new ini text, or nil plus 'present' / 'default'
+local function add_to_main_toolbar(text, cmd, label, icon)
+  local lines = split_lines(text)
+  local inside, last, highest = false, nil, -1
+  for i, line in ipairs(lines) do
+    local clean = line:gsub('[\r\n]+$', ''):gsub('^\239\187\191', '')
+    local section = clean:match('^%[(.-)%]%s*$')
+    if section then
+      inside = section == 'Main toolbar'
+    elseif inside and clean ~= '' then
+      last = i
+      local n, value = clean:match('^item_(%d+)=(.*)$')
+      if n then
+        highest = math.max(highest, tonumber(n))
+        if value:match('^%S+') == cmd then return nil, 'present' end
+      end
+    end
+  end
+  -- No saved items means REAPER is showing its built-in default toolbar.
+  -- Writing a section now would REPLACE that toolbar with our single button.
+  if highest < 0 then return nil, 'default' end
+
+  local eol = text:find('\r\n', 1, true) and '\r\n' or '\n'
+  if not lines[last]:find('\n$') then lines[last] = lines[last] .. eol end
+  local n = highest + 1
+  table.insert(lines, last + 1,
+    ('item_%d=%s %s%sicon_%d=%s%s'):format(n, cmd, label, eol, n, icon, eol))
+  return table.concat(lines)
+end
+
+local function install_button()
+  if reaper.GetExtState(EXT, 'toolbar') == 'done' then return end
+
+  local _, _, section_id, cmd_id = reaper.get_action_context()
+  if section_id ~= 0 or not cmd_id or cmd_id == 0 then return end
+  local named = reaper.ReverseNamedCommandLookup(cmd_id)
+  if not named or named == '' then return end
+
+  local resource = reaper.GetResourcePath()
+  if not reaper.file_exists(resource .. '/Data/toolbar_icons/' .. ICON) then
+    reaper.MB('Toolbar button not added: ' .. ICON .. ' was not found in Data/toolbar_icons.', TITLE, 0)
+    return
+  end
+
+  local path = resource .. '/reaper-menu.ini'
+  local text, err = read_file(path)
+  if not text then
+    reaper.MB('Could not read reaper-menu.ini:\n' .. tostring(err), TITLE, 0)
+    return
+  end
+
+  local new, why = add_to_main_toolbar(text, '_' .. named, 'Startup Manager', ICON)
+  if why == 'present' then
+    reaper.SetExtState(EXT, 'toolbar', 'done', true)
+    return
+  end
+  if why == 'default' then
+    if reaper.GetExtState(EXT, 'hint') ~= 'shown' then
+      reaper.MB('Your Main toolbar has never been customized, so the button was not added ' ..
+        '(doing so could remove the default buttons).\n\n' ..
+        'Right-click the toolbar > Customize toolbar, add the Startup Manager action yourself ' ..
+        'and choose the icon ' .. ICON .. '.', TITLE, 0)
+      reaper.SetExtState(EXT, 'hint', 'shown', true)
+    end
+    return
+  end
+
+  local ok, werr = write_file(path .. '.startupmanager.bak', text)
+  if ok then ok, werr = write_file(path, new) end
+  if not ok then
+    reaper.MB('Could not add the toolbar button:\n' .. tostring(werr), TITLE, 0)
+    return
+  end
+  reaper.SetExtState(EXT, 'toolbar', 'done', true)
+  reaper.MB('A Startup Manager button was added to the Main toolbar.\n\n' ..
+    'Restart REAPER to see it.', TITLE, 0)
+end
+
 ---------------------------------------------------------------- UI
+
+install_button()
 
 local original, read_err = read_file(STARTUP)
 if not original then
