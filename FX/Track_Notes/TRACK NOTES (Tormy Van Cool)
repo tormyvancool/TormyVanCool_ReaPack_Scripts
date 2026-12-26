@@ -10,6 +10,7 @@ desc:TRACK NOTES - Tormy Van Cool
     (x) your text here - on the UI it generates a ticked checkbox as soon as the editing window is closed
     Long text is scrollable directly in the UI  
     Styles: **bold**  //italic//  __underline__ (or the B I U buttons in the editing window)
+    Two buttons add an empty or ticked checkbox to the current or selected lines
 */
 options:want_all_kb gmem=TrackNotesClip
 
@@ -380,6 +381,43 @@ function after_style()
   follow_cursor = 1;
 );
 
+// gives the current or selected lines a checkbox: 1 = empty, 2 = ticked
+// clicking the same button again removes it
+function set_box(want) local(lo, hi, first_s, q, s, n, old, delta, remove)
+(
+  lo = min(anchor, cursor);
+  hi = max(anchor, cursor);
+  (hi > lo && str_getchar(#note, hi - 1, 'cu') == 10) ? hi -= 1;
+  first_s = lo;
+  while (first_s > 0 && str_getchar(#note, first_s - 1, 'cu') != 10) ( first_s -= 1; );
+  remove = box_state(first_s) == want;
+
+  q = hi;
+  while (q >= first_s) (                  // last line first, so positions stay valid
+    s = q;
+    while (s > 0 && str_getchar(#note, s - 1, 'cu') != 10) ( s -= 1; );
+    old = strlen(#note);
+    n = box_len(s);
+    n ? (
+      str_delsub(#note, s, n);
+      remove ? (
+        str_getchar(#note, s, 'cu') == 32 ? str_delsub(#note, s, 1);
+      ) : (
+        strcpy(#box, want == 1 ? "()" : "(x)");
+        str_insert(#note, #box, s);
+      );
+    ) : !remove ? (
+      strcpy(#box, want == 1 ? "() " : "(x) ");
+      str_insert(#note, #box, s);
+    );
+    delta = strlen(#note) - old;
+    cursor >= s ? cursor = max(s, cursor + delta);
+    anchor >= s ? anchor = max(s, anchor + delta);
+    q = s - 1;
+  );
+  analyze();
+);
+
 // ---------- layout metrics ----------
 ui = max(1, gfx_ext_retina);
 margin = (embedded ? 2 : 12) * ui;
@@ -409,10 +447,19 @@ btn_y = margin + 4 * ui;
 btn_w = 28 * ui;
 btn_h = 24 * ui;
 btn_x = margin + 215 * ui;
+box_x = btn_x + 3 * (btn_w + 6 * ui) + 8 * ui;   // the two checkbox buttons
 (!embedded && (mouse_cap & 1) && !was_down && mouse_y >= btn_y && mouse_y < btn_y + btn_h) ? (
   k = floor((mouse_x - btn_x) / (btn_w + 6 * ui));
   (mouse_x >= btn_x && k < 3 && mouse_x < btn_x + k * (btn_w + 6 * ui) + btn_w) ? (
     toggle_style(k == 0 ? '*' : k == 1 ? '/' : '_');
+    after_style();
+  );
+);
+
+(!embedded && (mouse_cap & 1) && !was_down && mouse_y >= btn_y && mouse_y < btn_y + btn_h && mouse_x >= box_x) ? (
+  k = floor((mouse_x - box_x) / (btn_w + 6 * ui));
+  (k < 2 && mouse_x < box_x + k * (btn_w + 6 * ui) + btn_w) ? (
+    set_box(k + 1);
     after_style();
   );
 );
@@ -620,6 +667,22 @@ rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
     gfx_y = btn_y + (btn_h - ch) * 0.5;
     gfx_drawstr(#cap);
     k == 2 ? gfx_rect(bx + (btn_w - cw) * 0.5, btn_y + btn_h - 4 * ui, cw, max(1, ui));
+    k += 1;
+  );
+
+  // checkbox buttons, lit when the cursor's line has that box
+  ls = cursor;
+  while (ls > 0 && str_getchar(#note, ls - 1, 'cu') != 10) ( ls -= 1; );
+  cur_box = box_state(ls);
+  k = 0;
+  loop(2,
+    bx = box_x + k * (btn_w + 6 * ui);
+    on = cur_box == k + 1;
+    rgb(on ? $xF0B232 : $x3A3C43);
+    gfx_rect(bx, btn_y, btn_w, btn_h);
+    rgb(on ? $x1E1F22 : $xDBDEE1);
+    gfx_rect(bx + 8 * ui, btn_y + 6 * ui, 12 * ui, 12 * ui, 0);
+    k == 1 ? gfx_rect(bx + 11 * ui, btn_y + 9 * ui, 6 * ui, 6 * ui);
     k += 1;
   );
 
