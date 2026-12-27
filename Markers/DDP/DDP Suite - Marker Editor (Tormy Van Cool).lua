@@ -100,8 +100,8 @@ local function tbSetupMainToolbar(dryRun)
       cmdStr   = nil
     },
     {
-      fileName = "DDP Suite - Reader & Converter (Tormy Van Cool).lua",
-      label    = "DDP Suite - Reader & Converter",
+      fileName = "DDP Suite - Reader-Converter (Tormy Van Cool).lua",
+      label    = "DDP Suite - Reader-Converter",
       icon     = "tvc_DDP_Reader_n_Converter.png",
       cmdStr   = nil
     }
