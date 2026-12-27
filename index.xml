@@ -869,10 +869,10 @@
 
             <!-- Logos and graphical files -> Data\TormyVanCool\TVC_logo.png -->
             <!-- <dependency name="TormyVanCool Resources"/> -->
-            <source type="effect" file="FM_OptiCoder_8200/FM_OptiCoder_8200_Assets/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
-            <source type="effect" file="FM_OptiCoder_8200/FM_OptiCoder_8200_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
-            <source type="effect" file="FM_OptiCoder_8200/FM_OptiCoder_8200_Assets/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
-            <source type="effect" file="FM_OptiCoder_8200/FM_OptiCoder_8200_Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
+            <source type="effect" file="FM_OptiCoder_8200_Assets/TVC_logo.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo.png</source>
+            <source type="effect" file="FM_OptiCoder_8200_Assets/TVC_logo_emb.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/TVC_logo_emb.png</source>
+            <source type="effect" file="FM_OptiCoder_8200_Assets/Black_BG_Panel_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_1.png</source>
+            <source type="effect" file="FM_OptiCoder_8200_Assets/Black_BG_Panel_2.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/18ee79d9a7990b5dbce07b7194897964debf7014/Data/Black_BG_Panel_2.png</source>
 
             <!-- JSFX & Lua Multiplexer -> Effects/FM_OptiCoder_8200/ -->
             <source type="effect" file="FM_OptiCoder_8200_agc.jsfx">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/f86dc84cfb94600d426ce4671b9b91bd857fa423/FX/FM_OptiCoder_8200/Effects/FM_OptiCoder_8200_agc.jsfx</source>
