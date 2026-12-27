@@ -1,5 +1,5 @@
 -- @description Startup Manager: view, delete and add __startup.lua actions
--- @version 1.2
+-- @version 1.3
 -- @about
 --   Requires REAPER 6.71+ and the ReaImGui extension (install via ReaPack).
 
@@ -239,10 +239,9 @@ local function save(original, text)
   return true
 end
 
----------------------------------------------------------------- toolbar button (first launch)
+---------------------------------------------------------------- toolbar button (checked on every launch)
 
 local ICON = 'tvc_STARTUP_MANAGER.png'
-local EXT = 'tvc_STARTUP_MANAGER'
 
 -- Returns the new ini text, or nil plus 'present' / 'default'
 local function add_to_main_toolbar(text, cmd, label, icon)
@@ -275,8 +274,6 @@ local function add_to_main_toolbar(text, cmd, label, icon)
 end
 
 local function install_button()
-  if reaper.GetExtState(EXT, 'toolbar') == 'done' then return end
-
   local _, _, section_id, cmd_id = reaper.get_action_context()
   if section_id ~= 0 or not cmd_id or cmd_id == 0 then return end
   local named = reaper.ReverseNamedCommandLookup(cmd_id)
@@ -296,18 +293,12 @@ local function install_button()
   end
 
   local new, why = add_to_main_toolbar(text, '_' .. named, 'Startup Manager', ICON)
-  if why == 'present' then
-    reaper.SetExtState(EXT, 'toolbar', 'done', true)
-    return
-  end
+  if why == 'present' then return end
   if why == 'default' then
-    if reaper.GetExtState(EXT, 'hint') ~= 'shown' then
-      reaper.MB('Your Main toolbar has never been customized, so the button was not added ' ..
-        '(doing so could remove the default buttons).\n\n' ..
-        'Right-click the toolbar > Customize toolbar, add the Startup Manager action yourself ' ..
-        'and choose the icon ' .. ICON .. '.', TITLE, 0)
-      reaper.SetExtState(EXT, 'hint', 'shown', true)
-    end
+    reaper.MB('Your Main toolbar has never been customized, so the button was not added ' ..
+      '(doing so could remove the default buttons).\n\n' ..
+      'Right-click the toolbar > Customize toolbar, add the Startup Manager action yourself ' ..
+      'and choose the icon ' .. ICON .. '.', TITLE, 0)
     return
   end
 
@@ -317,7 +308,6 @@ local function install_button()
     reaper.MB('Could not add the toolbar button:\n' .. tostring(werr), TITLE, 0)
     return
   end
-  reaper.SetExtState(EXT, 'toolbar', 'done', true)
   reaper.MB('A Startup Manager button was added to the Main toolbar.\n\n' ..
     'Restart REAPER to see it.', TITLE, 0)
 end
