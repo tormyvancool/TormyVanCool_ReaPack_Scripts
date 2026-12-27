@@ -30,7 +30,7 @@ if not reaper.ImGui_CreateContext then
   return
 end
 
-local ctx = reaper.ImGui_CreateContext('DDP Reader & Converter by Tormy Van Cool - v1.7')
+local ctx = reaper.ImGui_CreateContext('DDP Reader & Converter by Tormy Van Cool - v1.8')
 
 -- Safe Visual Asset Loader
 local function loadImageSafe(filePath)
@@ -1629,7 +1629,7 @@ local function loop()
   reaper.ImGui_SetNextWindowSize(ctx, 1100, 660, reaper.ImGui_Cond_FirstUseEver())
   reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameRounding(), 5.0)
 
-  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Reader & Converter by Tormy Van Cool - v1.7', true)
+  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Reader & Converter by Tormy Van Cool - v1.8', true)
 
   if visible then
     if bgImg then

@@ -1,5 +1,5 @@
 -- DDP Marker Editor (Tormy Van Cool).lua
--- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.7)
+-- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.8)
 -- Features:
 --   1. Built-in Undo/Redo Stack (CTRL+Z / CTRL+Y) + Automatic REAPER Timeline Undo Sync
 --   2. Real-Time Timeline Sync (Automatically reflects markers deleted, moved, or edited on REAPER's timeline)
@@ -20,6 +20,7 @@
 --  19. UPC/EAN exists only on the Album (@), in its header field (one UPC/EAN per disc, as in Red Book / CD-Text); tracks carry the ISRC
 --  16. Track 1 always gets its Index 0 / pre-gap (!) marker at 0:00; (!) markers for tracks 2+ are optional (checkbox, OFF by default)
 --  17. Deleting a track or the @ album in the window also removes its marker(s) from the REAPER timeline immediately
+--  20. First-run Main Toolbar setup (adds the DDP buttons with icons, asks once, remembers the answer) + "Toolbar Setup" button
 
 -- Dependency Check: ReaImGui
 if not reaper.ImGui_CreateContext then
@@ -40,7 +41,337 @@ if not reaper.ImGui_CreateContext then
   return
 end
 
-local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool - v1.7')
+-- ===================================================================================
+-- DDP Suite - Main Toolbar Setup (integrated from "DDP Suite - Add Icons to Main Toolbar")
+-- First run: offers ONCE to append the "DDP Master Generator" and "DDP Reader & Converter" buttons
+-- (with the custom TVC icons) to REAPER's Main Toolbar.
+--   * existing toolbar buttons are never touched, reaper-menu.ini is backed up before it is changed
+--   * the question is never asked twice (the answer is remembered in REAPER's ExtState)
+--   * it stays silent if both buttons are already on the toolbar (e.g. installed with the old setup script)
+--   * the "Toolbar Setup" button inside the editor runs it again whenever needed
+-- ===================================================================================
+local TB_EXT_SECTION = "TVC_DDP_Suite"
+local TB_EXT_KEY     = "main_toolbar_setup" -- "done" | "declined"
+local tbStartupNote  = nil -- note for the editor status bar (first-run result or why it was skipped)
+local tbStartupWarn  = false
+
+-- Complete REAPER factory Main Toolbar items (used when [Main toolbar] has not been customized yet)
+local TB_DEFAULT_MAIN_TOOLBAR = {
+  "item_0=40023 New project",
+  "item_1=40025 Open project",
+  "item_2=40026 Save project",
+  "item_3=-1",
+  "item_4=40021 Project settings...",
+  "item_5=-1",
+  "item_6=40029 Undo",
+  "item_7=40030 Redo",
+  "item_8=-1",
+  "item_9=40364 Toggle metronome",
+  "item_10=41156 Toggle auto-crossfade",
+  "item_11=1156 Toggle item grouping",
+  "item_12=40309 Set ripple editing per-track/all/off",
+  "item_13=40070 Toggle move envelope points with media items",
+  "item_14=-1",
+  "item_15=1157 Toggle snapping",
+  "item_16=40145 Toggle grid lines",
+  "item_17=-1",
+  "item_18=40319 Toggle locking",
+  "item_19=-1"
+}
+
+-- dryRun = true : only check, write nothing.
+-- Returns status, info:
+--   "already" : both buttons are already on the Main Toolbar
+--   "missing" : info = list of script file names not found in REAPER's Action List
+--   "error"   : info = error message
+--   "pending" : (dryRun) info = number of buttons that would be added
+--   "added"   : info = number of buttons added
+local function tbSetupMainToolbar(dryRun)
+  local sep = package.config:sub(1, 1)
+  local resPath  = reaper.GetResourcePath()
+  local kbPath   = resPath .. sep .. "reaper-kb.ini"
+  local menuPath = resPath .. sep .. "reaper-menu.ini"
+
+  local targets = {
+    {
+      fileName = "DDP Marker Editor (Tormy Van Cool).lua",
+      label    = "DDP Master Generator",
+      icon     = "tvc_DDP_Master_Generator.png",
+      cmdStr   = nil
+    },
+    {
+      fileName = "DDP Reader & Converter (Tormy Van Cool).lua",
+      label    = "DDP Reader & Converter",
+      icon     = "tvc_DDP_Reader_n_Converter.png",
+      cmdStr   = nil
+    }
+  }
+
+  -- 1. Lookup Command IDs (_RS...) in reaper-kb.ini
+  local kbFile = io.open(kbPath, "r")
+  if not kbFile then
+    return "error", "Could not open reaper-kb.ini in:\n" .. resPath
+  end
+
+  for line in kbFile:lines() do
+    local rsHash, scriptRelPath = line:match('^SCR%s+%d+%s+%d+%s+(%S+)%s+".-"%s+"(.-)"')
+    if rsHash and scriptRelPath then
+      local baseName = scriptRelPath:match("([^/\\]+)$")
+      for _, item in ipairs(targets) do
+        if baseName == item.fileName then
+          item.cmdStr = "_" .. rsHash
+        end
+      end
+    end
+  end
+  kbFile:close()
+
+  local missing = {}
+  for _, item in ipairs(targets) do
+    if not item.cmdStr then
+      table.insert(missing, item.fileName)
+    end
+  end
+  if #missing > 0 then
+    return "missing", missing
+  end
+
+  -- 2. Read reaper-menu.ini
+  local menuFile = io.open(menuPath, "r")
+  local content = menuFile and menuFile:read("*all") or ""
+  if menuFile then menuFile:close() end
+
+  local lines = {}
+  for line in (content .. "\n"):gmatch("([^\r\n]*)\r?\n") do
+    table.insert(lines, line)
+  end
+  if #lines > 0 and lines[#lines] == "" then table.remove(lines) end
+
+  -- 3. Check if [Main toolbar] already exists
+  local inMainToolbar = false
+  local mainStartIdx, mainEndIdx = nil, nil
+  local maxItemIdx = -1
+  local existingCmds = {}
+
+  for i, line in ipairs(lines) do
+    local sec = line:match("^%[(.+)%]$")
+    if sec then
+      if sec == "Main toolbar" then
+        inMainToolbar = true
+        mainStartIdx = i
+      elseif inMainToolbar then
+        mainEndIdx = i - 1
+        inMainToolbar = false
+      end
+    elseif inMainToolbar then
+      local idxStr, cmdVal = line:match("^item_(%d+)=(%S+)")
+      if idxStr then
+        local idxNum = tonumber(idxStr)
+        if idxNum > maxItemIdx then maxItemIdx = idxNum end
+        existingCmds[cmdVal] = true
+      end
+      local iconIdx = line:match("^icon_(%d+)=")
+      if iconIdx and tonumber(iconIdx) > maxItemIdx then
+        maxItemIdx = tonumber(iconIdx)
+      end
+    end
+  end
+  if inMainToolbar then mainEndIdx = #lines end
+
+  -- 4. Build new lines: preserve existing [Main toolbar] OR initialize with factory defaults first
+  local addedCount = 0
+  local newLines = {}
+
+  if not mainStartIdx then
+    for _, defLine in ipairs(TB_DEFAULT_MAIN_TOOLBAR) do
+      table.insert(newLines, defLine)
+    end
+    maxItemIdx = 19
+  end
+
+  for _, item in ipairs(targets) do
+    if not existingCmds[item.cmdStr] then
+      maxItemIdx = maxItemIdx + 1
+      table.insert(newLines, string.format("item_%d=%s %s", maxItemIdx, item.cmdStr, item.label))
+      table.insert(newLines, string.format("icon_%d=%s", maxItemIdx, item.icon))
+      addedCount = addedCount + 1
+    end
+  end
+
+  if addedCount == 0 then return "already", 0 end
+  if dryRun then return "pending", addedCount end
+
+  if mainStartIdx then
+    for offset, newLine in ipairs(newLines) do
+      table.insert(lines, mainEndIdx + offset, newLine)
+    end
+  else
+    if #lines > 0 then table.insert(lines, "") end
+    table.insert(lines, "[Main toolbar]")
+    for _, newLine in ipairs(newLines) do
+      table.insert(lines, newLine)
+    end
+  end
+
+  -- 5. Backup (only now that a change is really going to be made), then write
+  if content ~= "" then
+    local bak = io.open(menuPath .. ".bak", "w")
+    if bak then bak:write(content); bak:close() end
+  end
+
+  local outFile = io.open(menuPath, "w")
+  if not outFile then
+    return "error", "Error: Cannot write to reaper-menu.ini"
+  end
+  outFile:write(table.concat(lines, "\n") .. "\n")
+  outFile:close()
+
+  return "added", addedCount
+end
+
+-- Restart REAPER (new instance first, so the new toolbar is read at startup; handles standard and portable installs)
+local function tbRestartReaper()
+  local exeDir = reaper.GetExePath()
+  local osName = reaper.GetOS()
+
+  if osName:match("Win") then
+    local exePath = exeDir .. "\\reaper.exe"
+    reaper.ExecProcess('"' .. exePath .. '" -newinst', -2)
+  elseif osName:match("OSX") or osName:match("macOS") then
+    -- macOS: launch a new instance after 1 second so the current one closes cleanly first
+    local appBundle = exeDir:gsub("/Contents/MacOS$", "")
+    os.execute('(sleep 1 && open -n "' .. appBundle .. '") &')
+  else
+    -- Linux
+    local exePath = exeDir .. "/reaper"
+    os.execute('(sleep 1 && "' .. exePath .. '" -newinst) &')
+  end
+
+  reaper.Main_OnCommand(40004, 0) -- File: Quit REAPER
+end
+
+-- Offer to restart REAPER so the new buttons appear. Returns true when REAPER is quitting.
+-- With unsaved changes REAPER is NOT restarted automatically (quitting could be cancelled at the save prompt,
+-- which would leave two REAPER windows open).
+local function tbOfferRestart(addedCount)
+  if reaper.IsProjectDirty(0) > 0 then
+    reaper.ShowMessageBox(
+      string.format(
+        "Successfully appended %d DDP button(s) with custom TVC icons to your Main Toolbar!\n\nYour project has unsaved changes, so REAPER will not be restarted automatically.\nPlease save your work and restart REAPER to see the new buttons.",
+        addedCount
+      ),
+      "DDP Toolbar Setup Complete",
+      0
+    )
+    return false
+  end
+
+  local ans = reaper.ShowMessageBox(
+    string.format(
+      "Successfully appended %d DDP button(s) with custom TVC icons to your Main Toolbar!\n\nClick OK to restart REAPER now, or Cancel to restart later: the buttons will appear the next time REAPER starts.",
+      addedCount
+    ),
+    "DDP Toolbar Setup Complete",
+    1 -- OK / Cancel
+  )
+  if ans == 1 then
+    tbRestartReaper()
+    return true
+  end
+
+  reaper.ShowMessageBox(
+    "The DDP buttons have been added to your Main Toolbar.\n\nThey will appear the next time you start REAPER.",
+    "DDP Toolbar Setup",
+    0
+  )
+  return false
+end
+
+-- First run (called once at startup, BEFORE the editor window opens).
+-- Returns true when REAPER is restarting (the editor must not open).
+local function tbFirstRun()
+  if reaper.GetExtState(TB_EXT_SECTION, TB_EXT_KEY) ~= "" then return false end
+
+  local status, info = tbSetupMainToolbar(true)
+  if status == "already" then
+    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
+    return false
+  elseif status == "missing" then
+    -- scripts not registered in the Action List (yet): no dialog, but say so in the status bar and retry at the next start
+    local names = {}
+    for _, name in ipairs(info) do table.insert(names, name) end
+    tbStartupNote = "Toolbar setup skipped: not found in the Action List: " .. table.concat(names, ", ")
+      .. ". Press \"Toolbar Setup\" for details."
+    tbStartupWarn = true
+    return false
+  elseif status ~= "pending" then
+    tbStartupNote = "Toolbar setup skipped: " .. tostring(info):gsub("\n", " ") .. " Press \"Toolbar Setup\" for details."
+    tbStartupWarn = true
+    return false
+  end
+
+  local ans = reaper.ShowMessageBox(
+    "Welcome to the DDP Suite!\n\n"
+    .. "Would you like to add the \"DDP Master Generator\" and \"DDP Reader & Converter\" buttons "
+    .. "(with their icons) to REAPER's Main Toolbar?\n\n"
+    .. "Your existing toolbar buttons are kept. REAPER has to restart to show the new buttons, "
+    .. "and you will be asked before that happens.\n\n"
+    .. "You can do this later with the \"Toolbar Setup\" button in this editor.",
+    "DDP Suite - First Run",
+    4 -- Yes / No
+  )
+  if ans ~= 6 then
+    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "declined", true)
+    return false
+  end
+
+  local st, info = tbSetupMainToolbar(false)
+  if st == "added" then
+    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
+    tbStartupNote = string.format("Toolbar setup: %d DDP button(s) added. They will appear the next time you start REAPER.", info)
+    return tbOfferRestart(info)
+  end
+
+  reaper.ShowMessageBox(type(info) == "string" and info or "Toolbar setup failed.", "DDP Toolbar Setup", 0)
+  return false
+end
+
+-- Manual run ("Toolbar Setup" button). Returns statusMessage, isWarning.
+local function tbManualSetup()
+  local status, info = tbSetupMainToolbar(false)
+
+  if status == "already" then
+    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
+    reaper.ShowMessageBox("Both DDP buttons are already present in your Main Toolbar!", "DDP Toolbar Setup", 0)
+    return "Toolbar setup: both DDP buttons are already on the Main Toolbar.", false
+
+  elseif status == "missing" then
+    local list = {}
+    for _, name in ipairs(info) do table.insert(list, "• " .. name) end
+    reaper.ShowMessageBox(
+      "The following script(s) were not found in REAPER's Action List:\n\n"
+      .. table.concat(list, "\n")
+      .. "\n\nPlease install both DDP scripts via ReaPack first, then try again.",
+      "DDP Toolbar Setup - Missing Scripts",
+      0
+    )
+    return "Toolbar setup: script(s) not found in the Action List.", true
+
+  elseif status == "error" then
+    reaper.ShowMessageBox(info, "DDP Toolbar Setup", 0)
+    return "Toolbar setup failed.", true
+  end
+
+  -- "added"
+  reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
+  tbOfferRestart(info)
+  return string.format("Toolbar setup: %d DDP button(s) added. They will appear the next time you start REAPER.", info), false
+end
+
+-- Run the first-run check now, before any window is created
+if tbFirstRun() then return end
+
+local ctx = reaper.ImGui_CreateContext('DDP Master Generator by Tormy Van Cool - v1.8')
 
 -- Load Custom Assets from Dedicated Subfolder
 local scriptPath = ({reaper.get_action_context()})[2]:match("^(.*[/\\])") or ""
@@ -1132,6 +1463,7 @@ end
 
 -- Initialize on startup
 loadFromProject(false)
+if tbStartupNote then statusMessage = tbStartupNote; statusIsWarning = tbStartupWarn end
 
 -- Main GUI Loop
 local function loop()
@@ -1149,7 +1481,7 @@ local function loop()
   -- Apply slightly rounded corners to all buttons & frames
   reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameRounding(), 5.0)
 
-  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool - v1.7', true)
+  local visible, open = reaper.ImGui_Begin(ctx, 'DDP Master Generator by Tormy Van Cool - v1.8', true)
 
   if visible then
     -- Handle CTRL+Z (Undo) and CTRL+Y / CTRL+SHIFT+Z (Redo) when window is focused and not typing inside a text box
@@ -1295,6 +1627,11 @@ local function loop()
     reaper.ImGui_SameLine(ctx)
     if reaper.ImGui_Button(ctx, "Reload from Project") then
       loadFromProject(false)
+    end
+
+    reaper.ImGui_SameLine(ctx)
+    if reaper.ImGui_Button(ctx, "Toolbar Setup") then
+      statusMessage, statusIsWarning = tbManualSetup()
     end
 
     -- Undo Button (convenient also via CTRL+Z)
