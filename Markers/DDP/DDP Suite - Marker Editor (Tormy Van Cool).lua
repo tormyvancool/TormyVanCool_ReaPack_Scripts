@@ -94,14 +94,14 @@ local function tbSetupMainToolbar(dryRun)
 
   local targets = {
     {
-      fileName = "DDP Marker Editor (Tormy Van Cool).lua",
-      label    = "DDP Master Generator",
+      fileName = "DDP Suite - Marker Editor (Tormy Van Cool).lua",
+      label    = "DDP Suite - Master Generator",
       icon     = "tvc_DDP_Master_Generator.png",
       cmdStr   = nil
     },
     {
-      fileName = "DDP Reader & Converter (Tormy Van Cool).lua",
-      label    = "DDP Reader & Converter",
+      fileName = "DDP Suite - Reader & Converter (Tormy Van Cool).lua",
+      label    = "DDP Suite - Reader & Converter",
       icon     = "tvc_DDP_Reader_n_Converter.png",
       cmdStr   = nil
     }
