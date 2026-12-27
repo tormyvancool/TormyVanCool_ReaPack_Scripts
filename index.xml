@@ -84,8 +84,8 @@
                 <source type="data" file="toolbar_icons/150/tvc_DDP_Reader_n_Converter.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e034f65c76751e99db761ba7aed025ec27414ba3/Markers/DDP/Data/toolbar_icons/150/tvc_DDP_Reader_n_Converter.png</source>
 
                 <!-- Editor NOTE/ the & in the URL shall be replaced with %26 -->
-                <source main="main" file="DDP/DDP Suite: Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e034f65c76751e99db761ba7aed025ec27414ba3/Markers/DDP/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
-                <source main="main" file="DDP/DDP Suite: Reader & Converter (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e034f65c76751e99db761ba7aed025ec27414ba3/Markers/DDP/DDP%20Reader%20%26%20Converter%20(Tormy%20Van%20Cool).lua</source>
+                <source main="main" file="DDP/DDP Suite - Marker Editor (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e034f65c76751e99db761ba7aed025ec27414ba3/Markers/DDP/DDP%20Marker%20Editor%20(Tormy%20Van%20Cool).lua</source>
+                <source main="main" file="DDP/DDP Suite - Reader &amp; Converter (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/e034f65c76751e99db761ba7aed025ec27414ba3/Markers/DDP/DDP%20Reader%20%26%20Converter%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
