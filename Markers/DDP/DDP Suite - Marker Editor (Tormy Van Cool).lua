@@ -1,4 +1,4 @@
--- DDP Marker Editor (Tormy Van Cool).lua
+-- DDP Suite - Marker Editor (Tormy Van Cool).lua
 -- Interactive ReaImGui Generator & Auto-Marker Writer for REAPER (v1.8)
 -- Features:
 --   1. Built-in Undo/Redo Stack (CTRL+Z / CTRL+Y) + Automatic REAPER Timeline Undo Sync
@@ -43,15 +43,18 @@ end
 
 -- ===================================================================================
 -- DDP Suite - Main Toolbar Setup (integrated from "DDP Suite - Add Icons to Main Toolbar")
--- First run: offers ONCE to append the "DDP Master Generator" and "DDP Reader & Converter" buttons
--- (with the custom TVC icons) to REAPER's Main Toolbar.
+-- At every start of the editor it checks whether the "DDP Master Generator" and "DDP Reader & Converter"
+-- buttons are on REAPER's Main Toolbar. If they are, nothing happens. If they are not, it offers to append them
+-- (with the custom TVC icons).
+--   * the toolbar itself is the only thing that is checked: nothing is ever written to reaper-extstate.ini,
+--     so uninstalling and reinstalling the suite (or removing the buttons) just works
 --   * existing toolbar buttons are never touched, reaper-menu.ini is backed up before it is changed
---   * the question is never asked twice (the answer is remembered in REAPER's ExtState)
---   * it stays silent if both buttons are already on the toolbar (e.g. installed with the old setup script)
+--   * answering "No" is remembered only until REAPER is closed (so the question does not repeat every time
+--     the editor is opened during the same session)
 --   * the "Toolbar Setup" button inside the editor runs it again whenever needed
 -- ===================================================================================
 local TB_EXT_SECTION = "TVC_DDP_Suite"
-local TB_EXT_KEY     = "main_toolbar_setup" -- "done" | "declined"
+local TB_EXT_KEY     = "main_toolbar_declined" -- session-only memory of a "No" (never persisted to disk)
 local tbStartupNote  = nil -- note for the editor status bar (first-run result or why it was skipped)
 local tbStartupWarn  = false
 
@@ -95,13 +98,13 @@ local function tbSetupMainToolbar(dryRun)
   local targets = {
     {
       fileName = "DDP Suite - Marker Editor (Tormy Van Cool).lua",
-      label    = "DDP Suite - Master Generator",
+      label    = "DDP Master Generator",
       icon     = "tvc_DDP_Master_Generator.png",
       cmdStr   = nil
     },
     {
       fileName = "DDP Suite - Reader-Converter (Tormy Van Cool).lua",
-      label    = "DDP Suite - Reader-Converter",
+      label    = "DDP Reader & Converter",
       icon     = "tvc_DDP_Reader_n_Converter.png",
       cmdStr   = nil
     }
@@ -287,17 +290,17 @@ local function tbOfferRestart(addedCount)
   return false
 end
 
--- First run (called once at startup, BEFORE the editor window opens).
+-- Startup check (called once, BEFORE the editor window opens).
 -- Returns true when REAPER is restarting (the editor must not open).
 local function tbFirstRun()
+  -- "No" is remembered for this REAPER session only (persist = false below)
   if reaper.GetExtState(TB_EXT_SECTION, TB_EXT_KEY) ~= "" then return false end
 
   local status, info = tbSetupMainToolbar(true)
   if status == "already" then
-    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
-    return false
+    return false -- both buttons are on the Main Toolbar: nothing to do
   elseif status == "missing" then
-    -- scripts not registered in the Action List (yet): no dialog, but say so in the status bar and retry at the next start
+    -- scripts not registered in the Action List (yet): no dialog, but say so in the status bar
     local names = {}
     for _, name in ipairs(info) do table.insert(names, name) end
     tbStartupNote = "Toolbar setup skipped: not found in the Action List: " .. table.concat(names, ", ")
@@ -311,28 +314,27 @@ local function tbFirstRun()
   end
 
   local ans = reaper.ShowMessageBox(
-    "Welcome to the DDP Suite!\n\n"
-    .. "Would you like to add the \"DDP Master Generator\" and \"DDP Reader & Converter\" buttons "
-    .. "(with their icons) to REAPER's Main Toolbar?\n\n"
+    "The \"DDP Master Generator\" and \"DDP Reader & Converter\" buttons are not on your Main Toolbar yet.\n\n"
+    .. "Would you like to add them (with their icons)?\n\n"
     .. "Your existing toolbar buttons are kept. REAPER has to restart to show the new buttons, "
     .. "and you will be asked before that happens.\n\n"
-    .. "You can do this later with the \"Toolbar Setup\" button in this editor.",
-    "DDP Suite - First Run",
+    .. "If you answer No, you will be asked again the next time REAPER starts. "
+    .. "You can also use the \"Toolbar Setup\" button in this editor at any time.",
+    "DDP Suite - Toolbar Buttons",
     4 -- Yes / No
   )
   if ans ~= 6 then
-    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "declined", true)
+    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "1", false) -- this session only
     return false
   end
 
-  local st, info = tbSetupMainToolbar(false)
+  local st, info2 = tbSetupMainToolbar(false)
   if st == "added" then
-    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
-    tbStartupNote = string.format("Toolbar setup: %d DDP button(s) added. They will appear the next time you start REAPER.", info)
-    return tbOfferRestart(info)
+    tbStartupNote = string.format("Toolbar setup: %d DDP button(s) added. They will appear the next time you start REAPER.", info2)
+    return tbOfferRestart(info2)
   end
 
-  reaper.ShowMessageBox(type(info) == "string" and info or "Toolbar setup failed.", "DDP Toolbar Setup", 0)
+  reaper.ShowMessageBox(type(info2) == "string" and info2 or "Toolbar setup failed.", "DDP Toolbar Setup", 0)
   return false
 end
 
@@ -341,7 +343,6 @@ local function tbManualSetup()
   local status, info = tbSetupMainToolbar(false)
 
   if status == "already" then
-    reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
     reaper.ShowMessageBox("Both DDP buttons are already present in your Main Toolbar!", "DDP Toolbar Setup", 0)
     return "Toolbar setup: both DDP buttons are already on the Main Toolbar.", false
 
@@ -363,7 +364,6 @@ local function tbManualSetup()
   end
 
   -- "added"
-  reaper.SetExtState(TB_EXT_SECTION, TB_EXT_KEY, "done", true)
   tbOfferRestart(info)
   return string.format("Toolbar setup: %d DDP button(s) added. They will appear the next time you start REAPER.", info), false
 end
