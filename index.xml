@@ -1036,7 +1036,7 @@
     </category>
     <category name="REAPER Improvements">
         <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
-            <version name="1.1" author="Tormy Van Cool" time="2026-12-26T15:23:00Z">
+            <version name="1.2.0" author="Tormy Van Cool" time="2026-12-26T15:23:00Z">
                 <changelog><![CDATA[
                 1.2.0 = Added a new feature: text colors, text size, interpreted URLs.
                 1.1.0 = Added text styling Styles: **bold**  //italic//  __underline__ (or the B I U buttons in the editing window).
