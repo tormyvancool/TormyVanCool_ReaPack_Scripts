@@ -1,9 +1,36 @@
 -- TRACK NOTES helper 1.3: system clipboard, web links and an "N" badge on tracks with a note.
 -- Needs the SWS extension, plus js_ReaScriptAPI for the badge. Run it once per REAPER session; running it again restarts it.
 
-local BADGE_SIZE = 18              -- badge diameter in pixels
+local BADGE = true             -- orange "N" left of the record button of tracks with a note (TCP); click it to open the note
+local BADGE_SIZE = 18          -- badge diameter in pixels
 local BADGE_BUTTON = "tcp.recarm"  -- the badge sits left of this, e.g. "tcp.fx" or "tcp.mute"
-local BADGE_GAP = 2                -- pixels between badge and button; negative overlaps it
+local BADGE_GAP = 2            -- pixels between badge and button; negative overlaps it
+
+local MARK_NAMES = false       -- true also puts a mark in front of the track name
+local MARK = "⚠ "              -- any text or symbol you like, for example "● " or "[N] -> "
+-- without js_ReaScriptAPI there is no badge, so the names are marked instead
+local use_badge = BADGE and reaper.JS_Composite ~= nil
+local mark_names = MARK_NAMES or (BADGE and not use_badge)
+
+-- marks used by earlier versions of this script
+local OLD_MARKS = { "[N] -> ", "[N] → ", "[N] ", "⚠️ ", "⚠ " }
+
+local function starts(text, prefix) return text:sub(1, #prefix) == prefix end
+
+-- the name without the mark(s) this script added; applied = the mark it remembers
+local function unmarked(name, applied)
+  local list = { MARK, table.unpack(OLD_MARKS) }
+  if applied ~= "1" then table.insert(list, 1, applied) end
+  local again = true
+  while again do
+    again = false
+    for _, m in ipairs(list) do
+      if m ~= "" and starts(name, m) then name, again = name:sub(#m + 1), true break end
+      if name == (m:gsub("%s+$", "")) then name, again = "", true break end
+    end
+  end
+  return name
+end
 
 local MAX = 16000      -- same limit as in the JSFX
 local SEQ = 20000      -- the JSFX bumps this slot every time you copy or cut
@@ -50,23 +77,46 @@ local function from_plugin()
   return table.concat(bytes)
 end
 
--- the badge ---------------------------------------------------------------
-
-local use_badge = reaper.JS_Composite ~= nil   -- needs js_ReaScriptAPI
-
--- index of the Track Notes on this track that has some text, or nil
-local function note_fx(track)
+-- true / false if the track has Track Notes with / without text, nil if unknown
+local function note_state(track)
+  local found = false
   for fx = 0, reaper.TrackFX_GetCount(track) - 1 do
     local _, param = reaper.TrackFX_GetParamName(track, fx, 0)
-    if param == "TrackNotes has note" and not reaper.TrackFX_GetOffline(track, fx)
-       and reaper.TrackFX_GetParam(track, fx, 0) > 0.5 then
-      return fx
+    if param == "TrackNotes has note" then
+      -- an offline plug-in cannot be read: leave the name as it is
+      if reaper.TrackFX_GetOffline(track, fx) then return nil end
+      if reaper.TrackFX_GetParam(track, fx, 0) > 0.5 then return true end
+      found = true
+    end
+  end
+  return false
+end
+
+local function update_marks()
+  for i = 0, reaper.CountTracks(0) - 1 do
+    local track = reaper.GetTrack(0, i)
+    local state = note_state(track)
+    if not mark_names then state = false end
+    -- we remember the mark we added, so a name typed by the user is never cut
+    local _, ours = reaper.GetSetMediaTrackInfo_String(track, "P_EXT:TRACKNOTES_MARK", "", false)
+    local _, name = reaper.GetSetMediaTrackInfo_String(track, "P_NAME", "", false)
+    if state == true then
+      if ours ~= "" or not starts(name, MARK) then
+        local want = MARK .. (ours ~= "" and unmarked(name, ours) or name)
+        if name ~= want then reaper.GetSetMediaTrackInfo_String(track, "P_NAME", want, true) end
+        if ours ~= MARK then reaper.GetSetMediaTrackInfo_String(track, "P_EXT:TRACKNOTES_MARK", MARK, true) end
+      end
+    elseif state == false and ours ~= "" then
+      reaper.GetSetMediaTrackInfo_String(track, "P_NAME", unmarked(name, ours), true)
+      reaper.GetSetMediaTrackInfo_String(track, "P_EXT:TRACKNOTES_MARK", "", true)
     end
   end
 end
 
-local main = use_badge and reaper.GetMainHwnd()
-local arrange = use_badge and reaper.JS_Window_FindChildByID(main, 1000)
+-- the badge ---------------------------------------------------------------
+
+local main = reaper.GetMainHwnd()
+local arrange = reaper.JS_Window_FindChildByID(main, 1000)
 
 -- walk across the screen at the height of a track until REAPER says "this is the
 -- track panel", then take the window at that spot (no window names needed)
@@ -139,9 +189,12 @@ end
 
 -- show the note's window, or close it if it is already open
 local function toggle_note(track)
-  local fx = note_fx(track)
-  if fx then
-    reaper.TrackFX_Show(track, fx, reaper.TrackFX_GetFloatingWindow(track, fx) and 2 or 3)
+  for fx = 0, reaper.TrackFX_GetCount(track) - 1 do
+    local _, param = reaper.TrackFX_GetParamName(track, fx, 0)
+    if param == "TrackNotes has note" and reaper.TrackFX_GetParam(track, fx, 0) > 0.5 then
+      reaper.TrackFX_Show(track, fx, reaper.TrackFX_GetFloatingWindow(track, fx) and 2 or 3)
+      return
+    end
   end
 end
 
@@ -181,7 +234,7 @@ local function update_badges()
     noted = {}
     for i = 0, reaper.CountTracks(0) - 1 do
       local track = reaper.GetTrack(0, i)
-      if note_fx(track) then noted[#noted + 1] = track end
+      if note_state(track) then noted[#noted + 1] = track end
     end
   end
   if not tcp then return end
@@ -247,7 +300,13 @@ reaper.atexit(function()
   for track in pairs(badges) do remove(track) end
 end)
 
+local next_mark = 0
+
 local function loop()
+  if reaper.time_precise() >= next_mark then
+    next_mark = reaper.time_precise() + 0.5
+    update_marks()
+  end
   if use_badge then update_badges() end
 
   local link = reaper.gmem_read(LINK_SEQ)
