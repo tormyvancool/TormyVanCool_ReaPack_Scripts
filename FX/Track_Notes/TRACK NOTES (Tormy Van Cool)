@@ -15,8 +15,12 @@ desc:TRACK NOTES - Tormy Van Cool
     Web links (http/https) are clickable in the Embedded UI; Ctrl+click in the editing window.
     Opening links needs the TRACK_NOTES_clipboard script to be running.
     Text size can be chosen per track with the size menu in the editing window.
+    With the helper script running, tracks with a written note get [N] before their name.
 */
 options:want_all_kb gmem=TrackNotesClip
+
+// hidden: tells the helper script whether this note has any text
+slider1:0<0,1,1>-TrackNotes has note
 
 @init
 ext_noinit = 1;                           // keep cursor/scroll when playback starts
@@ -36,6 +40,9 @@ line_start = 0;
 line_end   = LINE_CAP;
 line_count = 0;
 
+@block
+slider1 = strlen(#note) > 0;
+
 @serialize
 // The note is saved byte by byte as numbers, which does not rely on file_string()
 NOTE_BUF = 8192;                          // scratch memory, after the line tables
@@ -48,7 +55,7 @@ writing ? (
 );
 file_var(0, n);
 n > 0 ? file_mem(0, NOTE_BUF, n);
-file_var(0, text_size);                  
+file_var(0, text_size);                   // added in 1.3; older notes do not have it
 // an empty state (e.g. a default preset) must never overwrite a written note
 (!writing && n > 0) ? (
   loads += 1;                             // shown in the header for troubleshooting
@@ -867,7 +874,7 @@ rgb($xF0B232); gfx_rect(card_x, card_y, 4 * ui, card_h);
   gfx_setfont(1, "Arial", 17 * ui, 'b');
   rgb($xF0B232);
   gfx_x = margin; gfx_y = margin + 6 * ui;
-  gfx_drawstr("TRACK NOTES v1.2");
+  gfx_drawstr("TRACK NOTES v1.4");
 
   // B I U buttons, lit when the cursor is inside that style
   here = cursor > 0 && strlen(#note) > 0 ? STY[cursor - 1] : 0;
@@ -1050,4 +1057,3 @@ len == 0 ? (
   rgb($x4E5058);
   gfx_rect(card_x + card_w - 8 * ui, bar_y, 4 * ui, bar_h);
 );
-
