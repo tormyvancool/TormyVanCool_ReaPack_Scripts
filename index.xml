@@ -1039,16 +1039,17 @@
     </category>
     <category name="REAPER Improvements">
         <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
-            <version name="1.2" author="Tormy Van Cool" time="2026-12-26T15:23:00Z">
+            <version name="1.3" author="Tormy Van Cool" time="2026-12-28T14:23:00Z">
                 <changelog><![CDATA[
+                1.3.0 = Added clickable flag at the left side of the RECORD button
                 1.2.0 = Added a new feature: text colors, text size, interpreted URLs.
                 1.1.0 = Added text styling Styles: **bold**  //italic//  __underline__ (or the B I U buttons in the editing window).
                 1.0.0 = First Release.
                 ]]></changelog>
                 
                 <!-- JSFX + .lua -->
-                <source type="effect" file="TRACK NOTES (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/13fb82ccfea6b13efa004a56c1834857b2451169/FX/Track_Notes/TRACK%20NOTES%20(Tormy%20Van%20Cool)</source>
-                <source type="script" main="main" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/13fb82ccfea6b13efa004a56c1834857b2451169/FX/Track_Notes/TRACK%20NOTES%20Clipboard%20(Tormy%20Van%20Cool).lua</source>
+                <source type="effect" file="TRACK NOTES (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/c0e5ff6b3403b4d242526732bf47692063d47442/FX/Track_Notes/TRACK%20NOTES%20(Tormy%20Van%20Cool)</source>
+                <source type="script" main="main" file="TRACK NOTES clipboard (Tormy Van Cool).lua">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/c0e5ff6b3403b4d242526732bf47692063d47442/FX/Track_Notes/TRACK%20NOTES%20Clipboard%20(Tormy%20Van%20Cool).lua</source>
 
             </version>
             <metadata>
@@ -1067,7 +1068,8 @@
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Stylized text: Bold, Italic, Underscore\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Stylized text: text colors, text size\par}
                 {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Interpreted URLs\par}
-                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Checked and Unchecked list buttons\line \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Checked and Unchecked list buttons \par}
+                {\pard \ql \f0 \sa180 \li360 \fi-180 \bullet  Clickable flag at teh left of the RECORD button\line \par}
                 {\pard \ql \f0 \sa90 \li0 \fi0 \b Checklist:\b0\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  () your text here  -> unticked checkbox\par}
                 {\pard \ql \f0 \sa60 \li360 \fi-180 \bullet  (x) your text here -> ticked checkbox\par}
