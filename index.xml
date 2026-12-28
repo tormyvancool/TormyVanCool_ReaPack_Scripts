@@ -1039,7 +1039,7 @@
     </category>
     <category name="REAPER Improvements">
         <reapack name="Track Notes" type="effect" desc="Add track notes visible also in 'Show embedded TCP/MCP' on each track you want.">
-            <version name="1.3" author="Tormy Van Cool" time="2026-12-28T14:23:00Z">
+            <version name="1.4" author="Tormy Van Cool" time="2026-12-28T14:23:00Z">
                 <changelog><![CDATA[
                 1.4.0 = Added clickabel flag at the left side of the RECORD Button. Removed the flag aobve the FX button.
                 1.3.0 = Added clickable flag at the FX button.
