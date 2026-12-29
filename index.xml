@@ -920,11 +920,12 @@
     </category>
     <category name="ProStudio">
         <reapack name="Poly Logic Encoder-Decoder" type="effect" desc="Poly Logic Encoder-Decoder (inspired by Dolby Pro Logic II): Complete encoder-decoder 5.1 surround processing chain, for REAPER.">
-        <version name="1.2" author="Tormy Van Cool" time="2026-12-29T21:00:00Z">
+        <version name="1.3" author="Tormy Van Cool" time="2026-12-29T22:03:00Z">
             <changelog><![CDATA[
+            1.3 = Added Audio Clicks for the switches.
             1.2 = Add mouse-wheel control to surround encoder
             1.1 = Rebuilt the graphics
-            1.0.4 = Fixed the file name of the JSFX plugin to be consisntent with the desc: line to avoid double description in the ReaPack package list
+            1.0.4 = Fixed the file name of the JSFX plugin to be consistent with the desc: line to avoid double description in the ReaPack package list
             1.0.3 = Circumvented a reaPack limitation on the download of the pictures, by changing the path of the pictures and the description of the package
             1.0.2 = Fixed a bug on the name and description since ReaPack doesn't accept the slash character "/" in the name and description of the package
             1.0.1 = Fixed a bug on the download of the pictures
@@ -932,19 +933,24 @@
             ]]></changelog>
 
             <!-- Logos and graphical files -> Data\TormyVanCool\Poly_Logic_Surround_5.1\Poly_Logic_Assets\ -->
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Back_Panel.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Back_Panel.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/LFE_btn_OFF.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/LFE_btn_OFF.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/LFE_btn_ON.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/LFE_btn_ON.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Rot_Pot.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Rot_Pot.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Rot_Pot_Cap.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Rot_Pot_Cap.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Rot_Pot_Cap_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Rot_Pot_Cap_1.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Slider.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Slider.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Slider_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Slider_1.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/TEST_btn_OFF.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/TEST_btn_OFF.png</source>
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/TEST_btn_ON.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/TEST_btn_ON.png</source>
-    
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Back_Panel.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Back_Panel.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/LFE_btn_OFF.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/LFE_btn_OFF.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/LFE_btn_ON.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/LFE_btn_ON.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Rot_Pot.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Rot_Pot.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Rot_Pot_Cap.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Rot_Pot_Cap.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Rot_Pot_Cap_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Rot_Pot_Cap_1.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Slider.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Slider.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Slider_1.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/Slider_1.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/TEST_btn_OFF.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/TEST_btn_OFF.png</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/TEST_btn_ON.png">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Images/TEST_btn_ON.png</source>
+
+            <!-- Audio files -->
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Audio/Btn_OFF.wav">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Audio/Btn_OFF.wav</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Audio/Btn_ON.wav">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Audio/Btn_ON.wav</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly_Logic_Assets/Audio/Rotary_Switch_ON_OFF.wav">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly_Logic_Assets/Audio/Rotary_Switch_ON_OFF.wav</source>
+
             <!-- Encoder -->
-            <source type="effect" file="Poly_Logic_Surround_5.1/Poly Logic Surround 5.1 Encoder (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/6f6389be76d2133e5cab9e73ee7e71696deede87/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly%20Logic%20Surround%205.1%20Encoder%20(Tormy%20Van%20Cool)</source>
+            <source type="effect" file="Poly_Logic_Surround_5.1/Poly Logic Surround 5.1 Encoder (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/7bd3cded24e474270381744085f4e3365b532c6b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly%20Logic%20Surround%205.1%20Encoder%20(Tormy%20Van%20Cool)</source>
 
         </version>
             <metadata>
