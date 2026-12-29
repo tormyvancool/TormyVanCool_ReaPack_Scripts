@@ -488,8 +488,8 @@ gfx_y = target_y - (img_h * scale * 0.5);
 gfx_blit(7,1.0,0.0);
 
 // Pushbuttons
-gfx_blit(slider2  > 0.5 ? 2 : 3, 1, 0, 0, 0, 80, 53, 620, 314, 80, 53);
-gfx_blit(slider13 > 0.5 ? 4 : 5, 1, 0, 0, 0, 80, 53, 769, 314, 80, 53);
+gfx_blit(slider2  > 0.5 ? 2 : 3, 1, 0, 0, 0, 80, 53, 612, 314, 80, 53);
+gfx_blit(slider13 > 0.5 ? 4 : 5, 1, 0, 0, 0, 80, 53, 761, 314, 80, 53);
 
 // Sliders
 draw_slider_knob(112, slider1);
