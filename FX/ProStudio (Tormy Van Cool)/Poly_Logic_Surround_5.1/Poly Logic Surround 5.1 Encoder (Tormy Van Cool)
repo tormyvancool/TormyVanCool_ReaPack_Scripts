@@ -72,6 +72,8 @@ last_click_time = 0;
 last_click_id = 0;
 drag_start_x = 0;
 drag_start_val = 0;
+wheel_tip_id = 0;
+wheel_tip_until = 0;
 
 // Niemitalo IIR Hilbert transformer, path 2 coefficients (a), stored squared
 cq = 200;
@@ -419,6 +421,61 @@ mouse_click ? (
 
 mouse_release ? ( drag_id = 0; );
 
+mouse_wheel != 0 ? (
+  wheel_steps = (mouse_wheel / 120) * ((mouse_cap & 8) ? 0.1 : 0.5);
+  wheel_dir = mouse_wheel > 0 ? 1 : 0;
+
+  // --- Sliders (Wheel + 0.8s Tooltip) ---
+  hit_rect(mouse_x, mouse_y, 597, 112, 800 - 597 + 49, 23) ? (
+    slider1 = quantize(max(-24, min(12, slider1 + wheel_steps)), 0.1);
+    slider_automate(1<<0); update_params();
+    wheel_tip_id = 1; wheel_tip_until = now + 0.8;
+  ) :
+  hit_rect(mouse_x, mouse_y, 597, 140, 800 - 597 + 49, 23) ? (
+    slider9 = quantize(max(-24, min(12, slider9 + wheel_steps)), 0.1);
+    slider_automate(1<<8); update_params();
+    wheel_tip_id = 9; wheel_tip_until = now + 0.8;
+  ) :
+  hit_rect(mouse_x, mouse_y, 597, 168, 800 - 597 + 49, 23) ? (
+    slider10 = quantize(max(-24, min(12, slider10 + wheel_steps)), 0.1);
+    slider_automate(1<<9); update_params();
+    wheel_tip_id = 10; wheel_tip_until = now + 0.8;
+  ) :
+  hit_rect(mouse_x, mouse_y, 597, 196, 800 - 597 + 49, 23) ? (
+    lfe_step = (mouse_wheel > 0 ? 0.5 : -0.5);
+    slider11 = quantize(max(-24, min(12, slider11 + lfe_step)), 0.5);
+    slider_automate(1<<10); update_params();
+    wheel_tip_id = 11; wheel_tip_until = now + 0.8;
+  ) :
+  hit_rect(mouse_x, mouse_y, 597, 224, 800 - 597 + 49, 23) ? (
+    slider12 = quantize(max(-24, min(12, slider12 + wheel_steps)), 0.1);
+    slider_automate(1<<11); update_params();
+    wheel_tip_id = 12; wheel_tip_until = now + 0.8;
+  ) :
+
+  // --- Rotary Switches (Scroll Up = On / CW, Scroll Down = Off / CCW) ---
+  hit_center(mouse_x, mouse_y, 107, 98, 57, 57) ? (
+    slider4 != wheel_dir ? ( slider4 = wheel_dir; slider_automate(1<<3); update_params(); );
+  ) :
+  hit_center(mouse_x, mouse_y, 223, 98, 57, 57) ? (
+    slider8 != wheel_dir ? ( slider8 = wheel_dir; slider_automate(1<<7); update_params(); );
+  ) :
+  hit_center(mouse_x, mouse_y, 338, 98, 57, 57) ? (
+    slider3 != wheel_dir ? ( slider3 = wheel_dir; slider_automate(1<<2); update_params(); );
+  ) :
+  hit_center(mouse_x, mouse_y, 107, 231, 57, 57) ? (
+    slider5 != wheel_dir ? ( slider5 = wheel_dir; slider_automate(1<<4); update_params(); );
+  ) :
+  hit_center(mouse_x, mouse_y, 223, 231, 57, 57) ? (
+    slider6 != wheel_dir ? ( slider6 = wheel_dir; slider_automate(1<<5); update_params(); );
+  ) :
+  hit_center(mouse_x, mouse_y, 338, 231, 57, 57) ? (
+    slider7 != wheel_dir ? ( slider7 = wheel_dir; slider_automate(1<<6); update_params(); );
+  );
+
+  mouse_wheel = 0;
+);
+
 mouse_down && drag_id > 0 ? (
   scale = (mouse_cap & 8) ? 0.25 : 1.0;
   new_val = max(-24, min(12, drag_start_val + ((mouse_x - drag_start_x) / (800 - 597)) * 36 * scale));
@@ -507,10 +564,12 @@ draw_slider_knob(168, slider10);
 draw_slider_knob(196, slider11);
 draw_slider_knob(224, slider12);
 
-// Tooltip durante il drag
-drag_id > 0 ? (
-  tip_y = drag_id == 1 ? 112 : drag_id == 9 ? 140 : drag_id == 10 ? 168 : drag_id == 11 ? 196 : 224;
-  tip_v = drag_id == 1 ? slider1 : drag_id == 9 ? slider9 : drag_id == 10 ? slider10 : drag_id == 11 ? slider11 : slider12;
+// Tooltip durante il drag o mouse wheel
+active_tip_id = drag_id > 0 ? drag_id : (now < wheel_tip_until ? wheel_tip_id : 0);
+
+active_tip_id > 0 ? (
+  tip_y = active_tip_id == 1 ? 112 : active_tip_id == 9 ? 140 : active_tip_id == 10 ? 168 : active_tip_id == 11 ? 196 : 224;
+  tip_v = active_tip_id == 1 ? slider1 : active_tip_id == 9 ? slider9 : active_tip_id == 10 ? slider10 : active_tip_id == 11 ? slider11 : slider12;
   sprintf(#tip, "%+.1f dB", tip_v);
   gfx_setfont(1, "Arial", 12, 'b');
   gfx_set(0, 0, 0, 0.75);
@@ -520,4 +579,6 @@ drag_id > 0 ? (
   gfx_y = tip_y - 16;
   gfx_drawstr(#tip);
 );
+
+
 
