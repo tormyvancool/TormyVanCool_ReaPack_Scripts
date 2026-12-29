@@ -952,21 +952,22 @@
                 \widowctrl\hyphauto
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b POLY LOGIC SURROUND 5.1 (Tormy Van Cool)\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Dolby Pro Logic II\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX pluginse for REAPER, inspired by Dolby Pro Logic II and by dedicated encoder/decoder tools such as SurCode.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX pluginse for REAPER, inspired by Dolby Pro Logic II and by dedicated encoder/decoder tools such as SurCode.\par \par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Encoder:\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 takes a 6-channel track in the order L, R, C, LFE, Ls, Rs and encodes it into a stereo Lt/Rt file.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 The front channels pass through unchanged, the center is mixed in at -3 dB, and the surrounds\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 are shifted by 90° and weighted into Lt and Rt in opposite polarity.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \i Options\i0: LFE on/off and level, LFE lowpass, 90° phase shift, 3 dB surround attenuation, surround band-limit, DC filter, per-group level trims,\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 and a test mode for checking the\line phase network.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 and a test mode for checking the phase network.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Works at 32, 44.1 and 48 kHz and any other sample rate.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Decoder:\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 (Qui insrisco dopo aldescrizione)\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Encoded files decode correctly in commercial Pro Logic II\line decoders and in SurCode.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 In tests the channel separation was around 40 dB.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 In tests the channel separation was around 40 dB.\par \par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \b Disclaimer\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Independent project.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Not affiliated with, endorsed by, or certified by Dolby\line Laboratories or Minnetonka Audio.\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Dolby and Dolby Pro Logic are trademarks of Dolby\line Laboratories Licensing Corporation.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Not affiliated with, endorsed by, or certified by Dolby Laboratories.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Dolby and Dolby Pro Logic are trademarks of Dolby Laboratories Licensing Corporation.\par}
                 }]]></description>
                 <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
