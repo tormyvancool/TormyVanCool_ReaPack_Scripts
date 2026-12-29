@@ -20,6 +20,7 @@ desc:Poly Logic Surround 5.1: Encoder - Tormy Van Cool
     1.0.2 = Fixed a bug on the name and description since ReaPack doesn't accept the slash character "/" in the name and description of the package
     1.0.1 = Fixed a bug on the download of the pictures
     1.0 = First Release
+*/
 
 filename:0,Poly_Logic_Assets/Back_Panel.png
 filename:1,Poly_Logic_Assets/Rot_Pot.png
@@ -319,9 +320,17 @@ function quantize(v, step) (
   floor(v / step + 0.5) * step;
 );
 
-function draw_slider_knob(y, val) local(kx) (
+function draw_slider_knob(y, val) local(kx, sw, sh, offset_x, offset_y) (
+  gfx_getimgdim(6, sw, sh);
+  
+  // Center the larger shadow-padded PNG over the original 49x23 knob box
+  offset_x = (sw - 55) * 0.5;
+  offset_y = (sh - 23) * 0.5;
+  
   kx = val_to_slider_x(val);
-  gfx_blit(6, 1, 0, 0, 0, 49, 23, kx, y, 49, 23);
+  gfx_x = kx - offset_x;
+  gfx_y = y - offset_y;
+  gfx_blit(6, 1, 0);
 );
 
 // Sfondo
