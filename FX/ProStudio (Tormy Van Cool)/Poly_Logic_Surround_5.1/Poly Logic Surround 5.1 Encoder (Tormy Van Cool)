@@ -1,7 +1,7 @@
 desc:Poly Logic Surround 5.1: Encoder - Tormy Van Cool
 /*
   @author: Tormy Van Cool
-  @version: 1.2
+  @version: 1.3
   @description:
     6ch (L R C LFE Ls Rs) -> Lt/Rt matrix encode, Dolby Pro Logic II style.
     Track must have 6 channels. Input order:
@@ -14,6 +14,7 @@ desc:Poly Logic Surround 5.1: Encoder - Tormy Van Cool
      j  = 90 degree phase shift (wideband IIR all-pass Hilbert pair, sample-rate independent)
      
   @changelog:
+    1.3 = Added Audio Clicks for the switches.
     1.2 = Add mouse-wheel control to surround encoder.
     1.1 = Rebuilt the graphics.
     1.0.4 = Fixed the file name of the JSFX plugin to be consisntent with the desc: line to avoid double description in the ReaPack package list.
@@ -23,14 +24,17 @@ desc:Poly Logic Surround 5.1: Encoder - Tormy Van Cool
     1.0 = First Release.
 */
 
-filename:0,Poly_Logic_Assets/Back_Panel.png
-filename:1,Poly_Logic_Assets/Rot_Pot.png
-filename:2,Poly_Logic_Assets/LFE_btn_ON.png
-filename:3,Poly_Logic_Assets/LFE_btn_OFF.png
-filename:4,Poly_Logic_Assets/TEST_btn_ON.png
-filename:5,Poly_Logic_Assets/TEST_btn_OFF.png
-filename:6,Poly_Logic_Assets/Slider_1.png
-filename:7,Poly_Logic_Assets/Rot_Pot_Cap.png
+filename:0,Poly_Logic_Assets/Images/Back_Panel.png
+filename:1,Poly_Logic_Assets/Images/Rot_Pot.png
+filename:2,Poly_Logic_Assets/Images/LFE_btn_ON.png
+filename:3,Poly_Logic_Assets/Images/LFE_btn_OFF.png
+filename:4,Poly_Logic_Assets/Images/TEST_btn_ON.png
+filename:5,Poly_Logic_Assets/Images/TEST_btn_OFF.png
+filename:6,Poly_Logic_Assets/Images/Slider_1.png
+filename:7,Poly_Logic_Assets/Images/Rot_Pot_Cap.png
+filename:8,Poly_Logic_Assets/Audio/Btn_OFF.wav
+filename:9,Poly_Logic_Assets/Audio/Btn_ON.wav
+filename:10,Poly_Logic_Assets/Audio/Rotary_Switch_ON_OFF.wav
 
 slider1:0<-24,12,0.1>-Output Trim (dB)
 slider2:1<0,1,1{Off (Muted),On (Only if LFE track has material)}>-LFE Channel
@@ -89,6 +93,44 @@ cp[0] = 0.6923878 * 0.6923878;
 cp[1] = 0.9360654322959 * 0.9360654322959;
 cp[2] = 0.9882295226860 * 0.9882295226860;
 cp[3] = 0.9987488452737 * 0.9987488452737;
+
+// ---- Multi-Click Sample Loader (slots 8, 9, 10) ----
+// Metadata arrays at 900..930: [id] -> buf_start, len, nch
+snd_buf = 900;
+snd_len = 915;
+snd_nch = 930;
+
+active_snd = 0;
+snd_pos = -1;
+click_gain = 0.5; // Master volume for switch clicks (0.0 to 1.0)
+
+mem_ptr = 1000;
+idx = 8;
+loop(3,
+  snd_len[idx] = 0;
+  h = file_open(idx);
+  h >= 0 ? (
+    file_riff(h, nch, fs);
+    nch > 0 ? (
+      avail = file_avail(h);
+      snd_buf[idx] = mem_ptr;
+      read_cnt = file_mem(h, mem_ptr, avail);
+      snd_len[idx] = floor(read_cnt / nch);
+      snd_nch[idx] = nch;
+      mem_ptr += read_cnt;
+    );
+    file_close(h);
+  );
+  idx += 1;
+);
+
+function trigger_click(id) (
+  snd_len[id] > 0 ? (
+    active_snd = id;
+    snd_pos = 0;
+  );
+);
+
 
 function ap(b, c, x) local(y) (
   y = c * (x + b[3]) - b[1];
@@ -297,6 +339,21 @@ spl3 = 0;
 spl4 = 0;
 spl5 = 0;
 
+active_snd > 0 && snd_pos >= 0 && snd_pos < snd_len[active_snd] ? (
+  base = snd_buf[active_snd];
+  nch  = snd_nch[active_snd];
+  nch == 1 ? (
+    c_smp = base[snd_pos] * click_gain;
+    spl0 += c_smp;
+    spl1 += c_smp;
+  ) : (
+    spl0 += base[snd_pos * 2] * click_gain;
+    spl1 += base[snd_pos * 2 + 1] * click_gain;
+  );
+  snd_pos += 1;
+  snd_pos >= snd_len[active_snd] ? ( snd_pos = -1; active_snd = 0; );
+);
+
 @gfx 900 502
 
 function draw_rotary_switch(cx, cy, val) local(deg, rad, hw, hh) (
@@ -351,30 +408,32 @@ now = time_precise();
 mouse_click ? (
   // Rotary switches
   hit_center(mouse_x, mouse_y, 107, 98, 57, 57) ? (
-    slider4 = slider4 > 0.5 ? 0 : 1; slider_automate(1<<3); update_params();
+    slider4 = slider4 > 0.5 ? 0 : 1; slider_automate(1<<3); update_params(); trigger_click(10);
   ) :
   hit_center(mouse_x, mouse_y, 223, 98, 57, 57) ? (
-    slider8 = slider8 > 0.5 ? 0 : 1; slider_automate(1<<7); update_params();
+    slider8 = slider8 > 0.5 ? 0 : 1; slider_automate(1<<7); update_params(); trigger_click(10);
   ) :
   hit_center(mouse_x, mouse_y, 338, 98, 57, 57) ? (
-    slider3 = slider3 > 0.5 ? 0 : 1; slider_automate(1<<2); update_params();
+    slider3 = slider3 > 0.5 ? 0 : 1; slider_automate(1<<2); update_params(); trigger_click(10);
   ) :
   hit_center(mouse_x, mouse_y, 107, 231, 57, 57) ? (
-    slider5 = slider5 > 0.5 ? 0 : 1; slider_automate(1<<4); update_params();
+    slider5 = slider5 > 0.5 ? 0 : 1; slider_automate(1<<4); update_params(); trigger_click(10);
   ) :
   hit_center(mouse_x, mouse_y, 223, 231, 57, 57) ? (
-    slider6 = slider6 > 0.5 ? 0 : 1; slider_automate(1<<5); update_params();
+    slider6 = slider6 > 0.5 ? 0 : 1; slider_automate(1<<5); update_params(); trigger_click(10);
   ) :
   hit_center(mouse_x, mouse_y, 338, 231, 57, 57) ? (
-    slider7 = slider7 > 0.5 ? 0 : 1; slider_automate(1<<6); update_params();
+    slider7 = slider7 > 0.5 ? 0 : 1; slider_automate(1<<6); update_params(); trigger_click(10);
   ) :
 
   // Pushbuttons
   hit_rect(mouse_x, mouse_y, 620, 314, 80, 53) ? (
     slider2 = slider2 > 0.5 ? 0 : 1; slider_automate(1<<1); update_params();
+    trigger_click(slider2 > 0.5 ? 9 : 8); // 9 = Btn_ON.wav, 8 = Btn_OFF.wav
   ) :
   hit_rect(mouse_x, mouse_y, 769, 314, 80, 53) ? (
     slider13 = slider13 > 0.5 ? 0 : 1; slider_automate(1<<12); update_params();
+    trigger_click(slider13 > 0.5 ? 9 : 8); // 9 = Btn_ON.wav, 8 = Btn_OFF.wav
   ) :
 
   // Sliders (click singolo = drag, doppio click = reset 0 dB)
@@ -456,22 +515,22 @@ mouse_wheel != 0 ? (
 
   // --- Rotary Switches (Scroll Up = On / CW, Scroll Down = Off / CCW) ---
   hit_center(mouse_x, mouse_y, 107, 98, 57, 57) ? (
-    slider4 != wheel_dir ? ( slider4 = wheel_dir; slider_automate(1<<3); update_params(); );
+    slider4 != wheel_dir ? ( slider4 = wheel_dir; slider_automate(1<<3); update_params(); trigger_click(10); );
   ) :
   hit_center(mouse_x, mouse_y, 223, 98, 57, 57) ? (
-    slider8 != wheel_dir ? ( slider8 = wheel_dir; slider_automate(1<<7); update_params(); );
+    slider8 != wheel_dir ? ( slider8 = wheel_dir; slider_automate(1<<7); update_params(); trigger_click(10); );
   ) :
   hit_center(mouse_x, mouse_y, 338, 98, 57, 57) ? (
-    slider3 != wheel_dir ? ( slider3 = wheel_dir; slider_automate(1<<2); update_params(); );
+    slider3 != wheel_dir ? ( slider3 = wheel_dir; slider_automate(1<<2); update_params(); trigger_click(10); );
   ) :
   hit_center(mouse_x, mouse_y, 107, 231, 57, 57) ? (
-    slider5 != wheel_dir ? ( slider5 = wheel_dir; slider_automate(1<<4); update_params(); );
+    slider5 != wheel_dir ? ( slider5 = wheel_dir; slider_automate(1<<4); update_params(); trigger_click(10); );
   ) :
   hit_center(mouse_x, mouse_y, 223, 231, 57, 57) ? (
-    slider6 != wheel_dir ? ( slider6 = wheel_dir; slider_automate(1<<5); update_params(); );
+    slider6 != wheel_dir ? ( slider6 = wheel_dir; slider_automate(1<<5); update_params(); trigger_click(10); );
   ) :
   hit_center(mouse_x, mouse_y, 338, 231, 57, 57) ? (
-    slider7 != wheel_dir ? ( slider7 = wheel_dir; slider_automate(1<<6); update_params(); );
+    slider7 != wheel_dir ? ( slider7 = wheel_dir; slider_automate(1<<6); update_params(); trigger_click(10); );
   );
 
   mouse_wheel = 0;
@@ -580,6 +639,4 @@ active_tip_id > 0 ? (
   gfx_y = tip_y - 16;
   gfx_drawstr(#tip);
 );
-
-
 
