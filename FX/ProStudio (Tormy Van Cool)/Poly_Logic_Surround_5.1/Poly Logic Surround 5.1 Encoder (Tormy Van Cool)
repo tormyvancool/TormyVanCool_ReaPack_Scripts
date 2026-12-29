@@ -1,7 +1,7 @@
 desc:Poly Logic Surround 5.1: Encoder - Tormy Van Cool
 /*
   @author: Tormy Van Cool
-  @version: 1.1
+  @version: 1.2
   @description:
     6ch (L R C LFE Ls Rs) -> Lt/Rt matrix encode, Dolby Pro Logic II style.
     Track must have 6 channels. Input order:
@@ -14,12 +14,13 @@ desc:Poly Logic Surround 5.1: Encoder - Tormy Van Cool
      j  = 90 degree phase shift (wideband IIR all-pass Hilbert pair, sample-rate independent)
      
   @changelog:
-    1.1 = Rebuilt the graphics
-    1.0.4 = Fixed the file name of the JSFX plugin to be consisntent with the desc: line to avoid double description in the ReaPack package list
-    1.0.3 = Circumvented a reaPack limitation on the download of the pictures, by changing the path of the pictures and the description of the package
-    1.0.2 = Fixed a bug on the name and description since ReaPack doesn't accept the slash character "/" in the name and description of the package
-    1.0.1 = Fixed a bug on the download of the pictures
-    1.0 = First Release
+    1.2 = Add mouse-wheel control to surround encoder.
+    1.1 = Rebuilt the graphics.
+    1.0.4 = Fixed the file name of the JSFX plugin to be consisntent with the desc: line to avoid double description in the ReaPack package list.
+    1.0.3 = Circumvented a reaPack limitation on the download of the pictures, by changing the path of the pictures and the description of the package.
+    1.0.2 = Fixed a bug on the name and description since ReaPack doesn't accept the slash character "/" in the name and description of the package.
+    1.0.1 = Fixed a bug on the download of the pictures.
+    1.0 = First Release.
 */
 
 filename:0,Poly_Logic_Assets/Back_Panel.png
