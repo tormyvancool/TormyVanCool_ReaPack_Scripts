@@ -1,7 +1,7 @@
 desc:Phase, Vectorscope & Test Generator Analyzer - Tormy Van Cool
 /*
   @author: Tormy Van Cool
-  @version: 1.0
+  @version: 1.1 (True 2nd-Order All-Pass Hilbert Network Fix)
 */
 
 slider1:0<0,8192,1>Delay Compensation (Samples)
@@ -24,7 +24,7 @@ delay_pos = 0;
 // Extended Auto-align capture buffers (search up to 8192 samples)
 align_search = 8192;
 align_win = 4096;
-align_size = align_search + align_win; // 12288 samples total
+align_size = align_search + align_win;
 align_ch1 = delay_buf + max_delay;
 align_ch2 = align_ch1 + align_size;
 align_pos = 0;
@@ -35,9 +35,16 @@ settle_cnt = 0;
 osc_phase = 0;
 b0 = b1 = b2 = b3 = b4 = b5 = b6 = 0;
 
-// Hilbert transform network coefficients (90-degree phase shift)
-a1_0 = 0.6923878; a1_1 = 0.9360654; a1_2 = 0.9882295; a1_3 = 0.9987488;
-a2_0 = 0.4021921; a2_1 = 0.8561710; a2_2 = 0.9722909; a2_3 = 0.9952884;
+// Olli Niemitalo 2nd-Order All-Pass Hilbert Transform Coefficients: H(z) = (c - z^-2) / (1 - c * z^-2)
+c1_0 = 0.6923878 * 0.6923878;
+c1_1 = 0.9360654 * 0.9360654;
+c1_2 = 0.9882295 * 0.9882295;
+c1_3 = 0.9987488 * 0.9987488;
+
+c2_0 = 0.4021921 * 0.4021921;
+c2_1 = 0.8561710 * 0.8561710;
+c2_2 = 0.9722909 * 0.9722909;
+c2_3 = 0.9952884 * 0.9952884;
 
 // Smoothing variables
 sum_re = 0;
@@ -81,7 +88,6 @@ test_sig = spl1;
 
 // Auto-Align State Machine
 align_state == 1 ? (
-  // Wait 4096 samples for plugin buffers/filters to settle with pink noise
   settle_cnt += 1;
   settle_cnt >= 4096 ? (
     align_state = 2;
@@ -92,7 +98,7 @@ align_state == 1 ? (
   align_ch2[align_pos] = test_sig;
   align_pos += 1;
   align_pos >= align_size ? (
-    align_state = 3; // Ready to calculate lag in @gfx
+    align_state = 3;
   );
 );
 
@@ -102,25 +108,31 @@ read_pos = (delay_pos - slider1 + max_delay) % max_delay;
 ref_sig = delay_buf[read_pos];
 delay_pos = (delay_pos + 1) % max_delay;
 
-// 2. Hilbert network on reference signal
+// 2. True 2nd-Order All-Pass Hilbert Network on Reference Signal
+// Branch I (0 deg + 1-sample z^-1 delay)
 x = ref_sig;
-y = a1_0 * (x - z1_0) + x1_0; x1_0 = x; z1_0 = y; x = y;
-y = a1_1 * (x - z1_1) + x1_1; x1_1 = x; z1_1 = y; x = y;
-y = a1_2 * (x - z1_2) + x1_2; x1_2 = x; z1_2 = y; x = y;
-ref_I = a1_3 * (x - z1_3) + x1_3; x1_3 = x; z1_3 = ref_I;
+y = c1_0 * (x + ry1_2_0) - rx1_2_0; rx1_2_0 = rx1_1_0; rx1_1_0 = x; ry1_2_0 = ry1_1_0; ry1_1_0 = y; x = y;
+y = c1_1 * (x + ry1_2_1) - rx1_2_1; rx1_2_1 = rx1_1_1; rx1_1_1 = x; ry1_2_1 = ry1_1_1; ry1_1_1 = y; x = y;
+y = c1_2 * (x + ry1_2_2) - rx1_2_2; rx1_2_2 = rx1_1_2; rx1_1_2 = x; ry1_2_2 = ry1_1_2; ry1_1_2 = y; x = y;
+y = c1_3 * (x + ry1_2_3) - rx1_2_3; rx1_2_3 = rx1_1_3; rx1_1_3 = x; ry1_2_3 = ry1_1_3; ry1_1_3 = y;
+ref_I = ref_I_d1;
+ref_I_d1 = y;
 
+// Branch Q (+90 deg quadrature relative to ref_I)
 x = ref_sig;
-y = a2_0 * (x - z2_0) + x2_0; x2_0 = x; z2_0 = y; x = y;
-y = a2_1 * (x - z2_1) + x2_1; x2_1 = x; z2_1 = y; x = y;
-y = a2_2 * (x - z2_2) + x2_2; x2_2 = x; z2_2 = y; x = y;
-ref_Q = a2_3 * (x - z2_3) + x2_3; x2_3 = x; z2_3 = ref_Q;
+y = c2_0 * (x + ry2_2_0) - rx2_2_0; rx2_2_0 = rx2_1_0; rx2_1_0 = x; ry2_2_0 = ry2_1_0; ry2_1_0 = y; x = y;
+y = c2_1 * (x + ry2_2_1) - rx2_2_1; rx2_2_1 = rx2_1_1; rx2_1_1 = x; ry2_2_1 = ry2_1_1; ry2_1_1 = y; x = y;
+y = c2_2 * (x + ry2_2_2) - rx2_2_2; rx2_2_2 = rx2_1_2; rx2_1_2 = x; ry2_2_2 = ry2_1_2; ry2_1_2 = y; x = y;
+ref_Q = c2_3 * (x + ry2_2_3) - rx2_2_3; rx2_2_3 = rx2_1_3; rx2_1_3 = x; ry2_2_3 = ry2_1_3; ry2_1_3 = ref_Q;
 
-// Match group delay on test signal
+// Match exact group delay on Test Signal (Branch I + 1-sample z^-1 delay)
 x = test_sig;
-y = a1_0 * (x - z3_0) + x3_0; x3_0 = x; z3_0 = y; x = y;
-y = a1_1 * (x - z3_1) + x3_1; x3_1 = x; z3_1 = y; x = y;
-y = a1_2 * (x - z3_2) + x3_2; x3_2 = x; z3_2 = y; x = y;
-test_I = a1_3 * (x - z3_3) + x3_3; x3_3 = x; z3_3 = test_I;
+y = c1_0 * (x + ty1_2_0) - tx1_2_0; tx1_2_0 = tx1_1_0; tx1_1_0 = x; ty1_2_0 = ty1_1_0; ty1_1_0 = y; x = y;
+y = c1_1 * (x + ty1_2_1) - tx1_2_1; tx1_2_1 = tx1_1_1; tx1_1_1 = x; ty1_2_1 = ty1_1_1; ty1_1_1 = y; x = y;
+y = c1_2 * (x + ty1_2_2) - tx1_2_2; tx1_2_2 = tx1_1_2; tx1_1_2 = x; ty1_2_2 = ty1_1_2; ty1_1_2 = y; x = y;
+y = c1_3 * (x + ty1_2_3) - tx1_2_3; tx1_2_3 = tx1_1_3; tx1_1_3 = x; ty1_2_3 = ty1_1_3; ty1_1_3 = y;
+test_I = test_I_d1;
+test_I_d1 = y;
 
 // 3. Store aligned signals into circular display buffer
 mem_ch1[buf_pos] = ref_sig;
@@ -171,10 +183,8 @@ align_state == 3 ? (
 mouse_wheel != 0 ? (
   wheel_steps = mouse_wheel / 120;
   (mouse_cap & 8) || (mouse_cap & 4) ? (
-    // Fine adjustment (1 Hz per notch) when holding Shift or Ctrl
     slider4 = max(20, min(20000, floor(slider4 + wheel_steps + 0.5)));
   ) : (
-    // Smooth logarithmic adjustment (~5% per notch)
     slider4 = max(20, min(20000, floor(slider4 * (1.05 ^ wheel_steps) + 0.5)));
   );
   osc_inc = 2 * $pi * slider4 / srate;
@@ -222,12 +232,10 @@ btn_x = gfx_w - btn_w - 14; btn_y = 14;
 
 // Handle Mouse Clicks
 (mouse_cap & 1) && !mouse_latch ? (
-  // Click on Auto-Align
   mouse_x >= btn_x && mouse_x <= btn_x + btn_w && mouse_y >= btn_y && mouse_y <= btn_y + btn_h ? (
     settle_cnt = 0;
     align_state = 1;
   );
-  // Click on Source Button (cycles Ext -> Sine -> Pink)
   mouse_x >= src_x && mouse_x <= src_x + src_w && mouse_y >= src_y && mouse_y <= src_y + src_h ? (
     slider3 = (slider3 + 1) % 3;
     sliderchange(slider3);
@@ -327,4 +335,3 @@ gfx_printf("Corr: %+.2f  |  Delay: %d spls (%.2f ms)  |  ", corr, slider1, delay
 angle_deg > 0.5 ? gfx_printf("LEADS (+)") :
 angle_deg < -0.5 ? gfx_printf("LAGS (-)") :
 gfx_printf("IN PHASE");
-
