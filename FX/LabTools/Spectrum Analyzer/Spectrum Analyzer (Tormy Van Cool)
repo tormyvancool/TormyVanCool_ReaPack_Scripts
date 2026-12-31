@@ -1,0 +1,783 @@
+desc:Pro Dual-Channel Spectrum, Phase & Transfer Function Analyzer - Tormy Van Cool
+
+/*
+  @author: Tormy Van Cool
+  @version: 1.0
+*/
+
+slider1:2<0,5,1{1024,2048,4096,8192,16384,32768}>FFT Size
+slider2:0<0,2,1{Blackman-Harris,Hamming,Rectangular}>Window Type
+slider3:150<0,2500,10>Integrate / Decay (ms)
+slider4:4.5<0,6,0.5>Slope / Tilt (dB/oct)
+slider5:2<0,3,1{Ch1 Only,Ch2 Only,Both (Ch1 vs Ch2),Transfer (Delta Ch2-Ch1)}>View Mode
+slider6:0<0,1,1{Off,On}>Phase Display
+slider7:1<0,1,1{Off,On}>Peak / Sweep Hold
+slider8:-100<-120,-30,5>Spectrum Floor (dBFS)
+slider9:6<-24,24,1>Spectrum Ceiling (dBFS)
+slider10:18<6,48,6>Transfer Range (+/- dB)
+
+@init
+// Dynamic Memory Allocation for up to 32768-point FFT (16384 bins)
+max_fft = 32768;
+max_bins = 16384;
+
+fft_buf = 0;                       // 0 .. 65535 (max_fft * 2 complex values)
+win_buf = fft_buf + max_fft * 2;   // 65536 .. 98303 (32768)
+in_ch1 = win_buf + max_fft;        // 98304 .. 131071 (32768)
+in_ch2 = in_ch1 + max_fft;         // 131072 .. 163839 (32768)
+
+mag_ch1 = in_ch2 + max_fft;        // 16384 bins
+mag_ch2 = mag_ch1 + max_bins;      // 16384 bins
+peak_ch1 = mag_ch2 + max_bins;     // 16384 bins
+peak_ch2 = peak_ch1 + max_bins;    // 16384 bins
+tf_live = peak_ch2 + max_bins;     // 16384 bins
+tf_sweep = tf_live + max_bins;     // 16384 bins
+tf_ref_max = tf_sweep + max_bins;  // 16384 bins
+
+phase_ch1 = tf_ref_max + max_bins; // 16384 bins (radians)
+phase_ch2 = phase_ch1 + max_bins;  // 16384 bins (radians)
+phase_diff = phase_ch2 + max_bins; // 16384 bins (Ch2 - Ch1 phase in radians)
+
+freq_marks = phase_diff + max_bins;
+
+in_pos = 0;
+last_fft_size = -1;
+last_win_type = -1;
+last_srate = -1;
+win_comp = 1.0;
+
+// Dynamic Zoom & Pan state (auto-adapts to srate / 2)
+nyquist = srate > 0 ? (srate * 0.5) : 24000;
+view_fmin = 20;
+view_fmax = nyquist;
+view_db_min = -100;
+view_db_max = 6;
+
+// Interaction state
+mouse_latch = 0;
+is_panning = 0;
+pan_start_x = 0;
+freeze = 0;
+last_gfx_time = time_precise();
+
+function reset_all_holds() local(k) (
+  k = 0;
+  loop(max_bins,
+    peak_ch1[k] = -150;
+    peak_ch2[k] = -150;
+    tf_sweep[k] = -999;
+    tf_ref_max[k] = -150;
+    k += 1;
+  );
+);
+
+// Initialize magnitude & phase buffers
+i = 0;
+loop(max_bins,
+  mag_ch1[i] = -150;
+  mag_ch2[i] = -150;
+  tf_live[i] = 0;
+  phase_ch1[i] = 0;
+  phase_ch2[i] = 0;
+  phase_diff[i] = 0;
+  i += 1;
+);
+reset_all_holds();
+
+// Populate extended logarithmic frequency grid markers (20 Hz up to 192 kHz)
+freq_marks[0]=20; freq_marks[1]=25; freq_marks[2]=30; freq_marks[3]=40; freq_marks[4]=50;
+freq_marks[5]=60; freq_marks[6]=70; freq_marks[7]=80; freq_marks[8]=90; freq_marks[9]=100;
+freq_marks[10]=150; freq_marks[11]=200; freq_marks[12]=250; freq_marks[13]=300; freq_marks[14]=400;
+freq_marks[15]=500; freq_marks[16]=600; freq_marks[17]=700; freq_marks[18]=800; freq_marks[19]=900;
+freq_marks[20]=1000; freq_marks[21]=1500; freq_marks[22]=2000; freq_marks[23]=2500; freq_marks[24]=3000;
+freq_marks[25]=4000; freq_marks[26]=5000; freq_marks[27]=6000; freq_marks[28]=7000; freq_marks[29]=8000;
+freq_marks[30]=9000; freq_marks[31]=10000; freq_marks[32]=12000; freq_marks[33]=15000; freq_marks[34]=20000;
+freq_marks[35]=24000; freq_marks[36]=30000; freq_marks[37]=40000; freq_marks[38]=48000; freq_marks[39]=60000;
+freq_marks[40]=80000; freq_marks[41]=96000; freq_marks[42]=120000; freq_marks[43]=150000; freq_marks[44]=192000;
+num_freq_marks = 45;
+
+function build_window(sz, wtype) local(k, a0, a1, a2, a3, w) (
+  wtype == 0 ? (
+    // Blackman-Harris (high dynamic range, low sidelobes)
+    a0 = 0.35875; a1 = 0.48829; a2 = 0.14128; a3 = 0.01168;
+    k = 0;
+    loop(sz,
+      w = a0 - a1 * cos(2 * $pi * k / (sz - 1)) + a2 * cos(4 * $pi * k / (sz - 1)) - a3 * cos(6 * $pi * k / (sz - 1));
+      win_buf[k] = w;
+      k += 1;
+    );
+    win_comp = 2.79 / sz;
+  ) : wtype == 1 ? (
+    // Hamming (balanced mainlobe width & sidelobe suppression)
+    k = 0;
+    loop(sz,
+      w = 0.54 - 0.46 * cos(2 * $pi * k / (sz - 1));
+      win_buf[k] = w;
+      k += 1;
+    );
+    win_comp = 1.85 / sz;
+  ) : (
+    // Rectangular (narrowest mainlobe, highest frequency resolution for pure tones)
+    k = 0;
+    loop(sz,
+      win_buf[k] = 1.0;
+      k += 1;
+    );
+    win_comp = 1.0 / sz;
+  );
+);
+
+function wrap_phase(rad) (
+  while (rad > $pi) ( rad -= 2 * $pi; );
+  while (rad < -$pi) ( rad += 2 * $pi; );
+  rad;
+);
+
+@slider
+fft_size = 1024 << slider1;
+(fft_size != last_fft_size || slider2 != last_win_type) ? (
+  build_window(fft_size, slider2);
+  reset_all_holds();
+  last_fft_size = fft_size;
+  last_win_type = slider2;
+);
+
+slider5 == 3 ? (
+  view_db_min = -slider10;
+  view_db_max = slider10;
+) : (
+  view_db_min = slider8;
+  view_db_max = slider9;
+);
+
+@sample
+!freeze ? (
+  in_ch1[in_pos] = spl0;
+  in_ch2[in_pos] = spl1;
+  in_pos = (in_pos + 1) % max_fft;
+);
+
+@gfx 840 500
+// Track frame delta time for accurate ms-based integration/decay
+now_time = time_precise();
+dt_sec = max(0.001, min(0.25, now_time - last_gfx_time));
+last_gfx_time = now_time;
+
+// Auto-update Nyquist limit when sample rate changes dynamically
+cur_nyquist = srate > 0 ? (srate * 0.5) : 24000;
+cur_nyquist != last_srate ? (
+  last_srate > 0 ? (
+    // If user was viewing full spectrum (or above new nyquist), adapt view_fmax to new Nyquist
+    (view_fmax >= last_srate * 0.95 || view_fmax > cur_nyquist) ? (
+      view_fmax = cur_nyquist;
+    );
+    view_fmin = min(view_fmin, cur_nyquist * 0.5);
+  ) : (
+    view_fmax = cur_nyquist;
+  );
+  reset_all_holds();
+  last_srate = cur_nyquist;
+);
+nyquist = cur_nyquist;
+
+// Compute time-accurate exponential smoothing coefficient from Integrate (ms)
+integ_sec = slider3 / 1000.0;
+integ_sec <= 0.001 ? (
+  decay = 0.0;
+) : (
+  decay = exp(-dt_sec / integ_sec);
+);
+
+// Compute FFT frames when not frozen
+!freeze ? (
+  half_sz = fft_size * 0.5;
+
+  need_ch1 = (slider5 == 0 || slider5 == 2 || slider5 == 3);
+  need_ch2 = (slider5 == 1 || slider5 == 2 || slider5 == 3);
+
+  need_ch1 ? (
+    k = 0;
+    read_idx = (in_pos - fft_size + max_fft) % max_fft;
+    loop(fft_size,
+      fft_buf[k * 2] = in_ch1[read_idx] * win_buf[k];
+      fft_buf[k * 2 + 1] = 0;
+      read_idx = (read_idx + 1) % max_fft;
+      k += 1;
+    );
+    fft(fft_buf, fft_size);
+    fft_permute(fft_buf, fft_size);
+
+    k = 1;
+    loop(half_sz - 1,
+      re = fft_buf[k * 2] * win_comp;
+      im = fft_buf[k * 2 + 1] * win_comp;
+      mag = sqrt(re * re + im * im) * 2;
+      db = 20 * log(max(0.000000001, mag)) / log(10);
+      ph = atan2(im, re);
+      
+      // Time-accurate integration / decay
+      decay == 0 ? (
+        mag_ch1[k] = db;
+      ) : (
+        mag_ch1[k] = mag_ch1[k] * decay + db * (1 - decay);
+      );
+      phase_ch1[k] = ph;
+      
+      mag_ch1[k] > peak_ch1[k] ? peak_ch1[k] = mag_ch1[k];
+      k += 1;
+    );
+  );
+
+  need_ch2 ? (
+    k = 0;
+    read_idx = (in_pos - fft_size + max_fft) % max_fft;
+    loop(fft_size,
+      fft_buf[k * 2] = in_ch2[read_idx] * win_buf[k];
+      fft_buf[k * 2 + 1] = 0;
+      read_idx = (read_idx + 1) % max_fft;
+      k += 1;
+    );
+    fft(fft_buf, fft_size);
+    fft_permute(fft_buf, fft_size);
+
+    k = 1;
+    loop(half_sz - 1,
+      re = fft_buf[k * 2] * win_comp;
+      im = fft_buf[k * 2 + 1] * win_comp;
+      mag = sqrt(re * re + im * im) * 2;
+      db = 20 * log(max(0.000000001, mag)) / log(10);
+      ph = atan2(im, re);
+
+      decay == 0 ? (
+        mag_ch2[k] = db;
+      ) : (
+        mag_ch2[k] = mag_ch2[k] * decay + db * (1 - decay);
+      );
+      phase_ch2[k] = ph;
+
+      mag_ch2[k] > peak_ch2[k] ? peak_ch2[k] = mag_ch2[k];
+      k += 1;
+    );
+  );
+
+  // Compute Transfer Function (Ch2 - Ch1) & Phase Difference
+  (slider5 == 3 || slider6 == 1) ? (
+    k = 1;
+    loop(half_sz - 1,
+      ref_db = mag_ch1[k];
+      tst_db = mag_ch2[k];
+      delta = tst_db - ref_db;
+      tf_live[k] = delta;
+
+      // Phase difference (Ch2 - Ch1) wrapped to [-pi, +pi]
+      p_diff = wrap_phase(phase_ch2[k] - phase_ch1[k]);
+      phase_diff[k] = p_diff;
+
+      // Update Sweep Hold
+      slider5 == 3 && ref_db > -75 && ref_db >= tf_ref_max[k] - 1.5 ? (
+        ref_db > tf_ref_max[k] ? tf_ref_max[k] = ref_db;
+        tf_sweep[k] = delta;
+      );
+      k += 1;
+    );
+  );
+);
+
+// Plot geometry
+top_bar = 38;
+x_axis_h = 22;
+bot_bar = 26;
+left_margin = 48;
+right_margin = slider6 ? 48 : 16; // Extra right margin for Phase degrees axis when Phase is ON
+
+plot_x = left_margin;
+plot_y = top_bar;
+plot_w = gfx_w - left_margin - right_margin;
+plot_h = gfx_h - top_bar - x_axis_h - bot_bar;
+
+log_fmin = log(view_fmin);
+log_fmax = log(view_fmax);
+log_span = log_fmax - log_fmin;
+
+// Handle Mouse Wheel Zoom (centered on cursor frequency, clamped to current Nyquist!)
+mouse_wheel != 0 && mouse_x >= plot_x && mouse_x <= plot_x + plot_w && mouse_y >= plot_y && mouse_y <= plot_y + plot_h ? (
+  steps = mouse_wheel / 120;
+  zoom_factor = 0.82 ^ steps;
+  
+  (mouse_cap & 8) ? (
+    db_center = (view_db_min + view_db_max) * 0.5;
+    db_half = (view_db_max - view_db_min) * 0.5 * zoom_factor;
+    db_half = max(3, min(90, db_half));
+    view_db_min = max(-140, db_center - db_half);
+    view_db_max = min(48, db_center + db_half);
+  ) : (
+    norm_x = (mouse_x - plot_x) / plot_w;
+    mouse_log_f = log_fmin + norm_x * log_span;
+    max_span = log(nyquist) - log(10);
+    new_span = max(0.12, min(max_span, log_span * zoom_factor));
+    
+    new_log_fmin = mouse_log_f - norm_x * new_span;
+    new_log_fmax = new_log_fmin + new_span;
+    
+    new_log_fmin < log(10) ? (
+      new_log_fmin = log(10);
+      new_log_fmax = new_log_fmin + new_span;
+    );
+    new_log_fmax > log(nyquist) ? (
+      new_log_fmax = log(nyquist);
+      new_log_fmin = max(log(10), new_log_fmax - new_span);
+    );
+    
+    view_fmin = exp(new_log_fmin);
+    view_fmax = exp(new_log_fmax);
+    log_fmin = new_log_fmin;
+    log_fmax = new_log_fmax;
+    log_span = log_fmax - log_fmin;
+  );
+  mouse_wheel = 0;
+);
+
+// Outer Background
+gfx_r = 0.08; gfx_g = 0.09; gfx_b = 0.11; gfx_a = 1;
+gfx_rect(0, 0, gfx_w, gfx_h);
+
+// Plot Area Background
+gfx_r = 0.04; gfx_g = 0.05; gfx_b = 0.07;
+gfx_rect(plot_x, plot_y, plot_w, plot_h);
+
+// Horizontal dB Grid Lines & Left Y-Axis Labels
+db_range = view_db_max - view_db_min;
+db_step = db_range > 70 ? 12 : (db_range > 35 ? 6 : (db_range > 16 ? 3 : 1));
+first_db = ceil(view_db_min / db_step) * db_step;
+
+gfx_setfont(1, "Arial", 11);
+cur_db = first_db;
+while (cur_db <= view_db_max) (
+  gy = plot_y + plot_h * (1 - (cur_db - view_db_min) / db_range);
+  cur_db == 0 ? (
+    gfx_r = 0.42; gfx_g = 0.46; gfx_b = 0.54;
+  ) : (
+    gfx_r = 0.14; gfx_g = 0.16; gfx_b = 0.20;
+  );
+  gfx_line(plot_x, gy, plot_x + plot_w, gy);
+
+  gfx_r = 0.65; gfx_g = 0.70; gfx_b = 0.78;
+  gfx_x = 4; gfx_y = gy - 5;
+  slider5 == 3 ? gfx_printf("%+4d", cur_db) : gfx_printf("%4d", cur_db);
+  cur_db += db_step;
+);
+
+// Right Y-Axis Phase Labels (-180° to +180°) when Phase Display is ON
+slider6 == 1 ? (
+  gfx_setfont(1, "Arial", 10);
+  gfx_r = 0.78; gfx_g = 0.55; gfx_b = 0.98;
+  
+  p_deg = -180;
+  loop(5, // -180, -90, 0, +90, +180
+    py_ph = plot_y + plot_h * (1 - (p_deg + 180) / 360);
+    gfx_x = plot_x + plot_w + 5;
+    gfx_y = py_ph - 5;
+    gfx_printf("%+d°", p_deg);
+    p_deg += 90;
+  );
+);
+
+// Vertical Logarithmic Frequency Grid Lines & X-Axis Labels
+gfx_setfont(1, "Arial", 11, 'b');
+last_label_right = -100;
+
+m = 0;
+loop(num_freq_marks,
+  fm = freq_marks[m];
+  fm >= view_fmin && fm <= view_fmax ? (
+    gx = plot_x + plot_w * ((log(fm) - log_fmin) / log_span);
+    is_decade = (fm == 100 || fm == 1000 || fm == 10000 || fm == 100000);
+    is_major = (fm == 20 || fm == 50 || fm == 100 || fm == 200 || fm == 500 || fm == 1000 || fm == 2000 || fm == 5000 || fm == 10000 || fm == 20000 || fm == 40000 || fm == 80000 || fm == 150000);
+
+    is_decade ? (
+      gfx_r = 0.28; gfx_g = 0.32; gfx_b = 0.40;
+    ) : is_major ? (
+      gfx_r = 0.18; gfx_g = 0.21; gfx_b = 0.26;
+    ) : (
+      gfx_r = 0.12; gfx_g = 0.14; gfx_b = 0.18;
+    );
+    gfx_line(gx, plot_y, gx, plot_y + plot_h);
+
+    gfx_r = 0.45; gfx_g = 0.50; gfx_b = 0.58;
+    gfx_line(gx, plot_y + plot_h, gx, plot_y + plot_h + 4);
+
+    label_w = fm >= 100000 ? 38 : (fm >= 10000 ? 34 : (fm >= 1000 ? 28 : 24));
+    lx = gx - label_w * 0.5;
+    lx = max(plot_x, min(plot_x + plot_w - label_w, lx));
+
+    (is_major || (view_fmax / view_fmin < 5)) && (lx > last_label_right + 6) ? (
+      is_decade ? (
+        gfx_r = 0.90; gfx_g = 0.94; gfx_b = 1.0;
+      ) : (
+        gfx_r = 0.68; gfx_g = 0.74; gfx_b = 0.82;
+      );
+      gfx_x = lx;
+      gfx_y = plot_y + plot_h + 6;
+      fm >= 1000 ? (
+        (fm % 1000 == 0) ? gfx_printf("%dk", fm / 1000) : gfx_printf("%.1fk", fm / 1000);
+      ) : (
+        gfx_printf("%d", fm);
+      );
+      last_label_right = lx + label_w;
+    );
+  );
+  m += 1;
+);
+
+// Helper function to draw standard spectrum curve & peak hold
+function draw_spectrum(mag_arr, peak_arr, r, g, b, fill_alpha) local(px, f, bin_f, b0, b1, frac, db, tilt, py, first_pt, bin_hz, half_bins, tilt_slope) (
+  bin_hz = srate / fft_size;
+  half_bins = fft_size * 0.5 - 1;
+  tilt_slope = slider4;
+
+  slider7 == 1 ? (
+    gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = 0.45;
+    first_pt = 1;
+    px = 0;
+    loop(plot_w,
+      f = exp(log_fmin + (px / plot_w) * log_span);
+      bin_f = f / bin_hz;
+      b0 = max(1, min(half_bins - 1, floor(bin_f)));
+      b1 = b0 + 1;
+      frac = bin_f - b0;
+      db = peak_arr[b0] * (1 - frac) + peak_arr[b1] * frac;
+      tilt = tilt_slope * (log(max(10, f) / 1000) / log(2));
+      db += tilt;
+      py = max(plot_y, min(plot_y + plot_h, plot_y + plot_h * (1 - (db - view_db_min) / db_range)));
+      first_pt ? (gfx_x = plot_x + px; gfx_y = py; first_pt = 0;) : gfx_lineto(plot_x + px, py);
+      px += 1;
+    );
+  );
+
+  first_pt = 1;
+  px = 0;
+  loop(plot_w,
+    f = exp(log_fmin + (px / plot_w) * log_span);
+    bin_f = f / bin_hz;
+    b0 = max(1, min(half_bins - 1, floor(bin_f)));
+    b1 = b0 + 1;
+    frac = bin_f - b0;
+    db = mag_arr[b0] * (1 - frac) + mag_arr[b1] * frac;
+    tilt = tilt_slope * (log(max(10, f) / 1000) / log(2));
+    db += tilt;
+    py = max(plot_y, min(plot_y + plot_h, plot_y + plot_h * (1 - (db - view_db_min) / db_range)));
+
+    fill_alpha > 0 && py < plot_y + plot_h ? (
+      gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = fill_alpha;
+      gfx_line(plot_x + px, py, plot_x + px, plot_y + plot_h);
+    );
+
+    gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = 0.95;
+    first_pt ? (gfx_x = plot_x + px; gfx_y = py; first_pt = 0;) : gfx_lineto(plot_x + px, py);
+    px += 1;
+  );
+);
+
+// Helper function to draw Transfer Function (Delta Ch2 - Ch1) & Sweep Persistence
+function draw_transfer() local(px, f, bin_f, b0, b1, frac, db, py, zero_y, first_pt, bin_hz, half_bins, sw0, sw1, sw_db, sw_py, sw_first) (
+  bin_hz = srate / fft_size;
+  half_bins = fft_size * 0.5 - 1;
+  zero_y = max(plot_y, min(plot_y + plot_h, plot_y + plot_h * (1 - (0 - view_db_min) / db_range)));
+
+  first_pt = 1;
+  px = 0;
+  loop(plot_w,
+    f = exp(log_fmin + (px / plot_w) * log_span);
+    bin_f = f / bin_hz;
+    b0 = max(1, min(half_bins - 1, floor(bin_f)));
+    b1 = b0 + 1;
+    frac = bin_f - b0;
+    mag_ch1[b0] > -85 ? (
+      db = tf_live[b0] * (1 - frac) + tf_live[b1] * frac;
+      py = max(plot_y, min(plot_y + plot_h, plot_y + plot_h * (1 - (db - view_db_min) / db_range)));
+
+      gfx_r = 0.2; gfx_g = 0.75; gfx_b = 0.95; gfx_a = slider7 ? 0.35 : 0.85;
+      first_pt ? (gfx_x = plot_x + px; gfx_y = py; first_pt = 0;) : gfx_lineto(plot_x + px, py);
+    ) : (
+      first_pt = 1;
+    );
+    px += 1;
+  );
+
+  slider7 == 1 ? (
+    sw_first = 1;
+    px = 0;
+    loop(plot_w,
+      f = exp(log_fmin + (px / plot_w) * log_span);
+      bin_f = f / bin_hz;
+      b0 = max(1, min(half_bins - 1, floor(bin_f)));
+      b1 = b0 + 1;
+      frac = bin_f - b0;
+      sw0 = tf_sweep[b0];
+      sw1 = tf_sweep[b1];
+      (sw0 > -500 && sw1 > -500) ? (
+        sw_db = sw0 * (1 - frac) + sw1 * frac;
+        sw_py = max(plot_y, min(plot_y + plot_h, plot_y + plot_h * (1 - (sw_db - view_db_min) / db_range)));
+
+        gfx_r = 1.0; gfx_g = 0.82; gfx_b = 0.18; gfx_a = 0.12;
+        gfx_line(plot_x + px, sw_py, plot_x + px, zero_y);
+
+        gfx_r = 1.0; gfx_g = 0.85; gfx_b = 0.2; gfx_a = 0.98;
+        sw_first ? (gfx_x = plot_x + px; gfx_y = sw_py; sw_first = 0;) : (
+          gfx_lineto(plot_x + px, sw_py);
+          gfx_x = plot_x + px; gfx_y = sw_py + 1;
+        );
+      ) : (
+        sw_first = 1;
+      );
+      px += 1;
+    );
+  );
+);
+
+// Helper function to draw Phase Spectrum (-180° to +180°)
+function draw_phase() local(px, f, bin_f, b0, ph, py, bin_hz, half_bins, active_mag, active_ph) (
+  bin_hz = srate / fft_size;
+  half_bins = fft_size * 0.5 - 1;
+
+  gfx_r = 0.78; gfx_g = 0.42; gfx_b = 0.98; gfx_a = 0.75;
+  px = 0;
+  loop(plot_w,
+    f = exp(log_fmin + (px / plot_w) * log_span);
+    bin_f = f / bin_hz;
+    b0 = max(1, min(half_bins - 1, floor(bin_f + 0.5)));
+
+    // In Both (2) or Transfer (3) mode, plot Phase Difference (Ch2 - Ch1); otherwise single-channel phase
+    slider5 == 0 ? (
+      active_mag = mag_ch1[b0];
+      active_ph = phase_ch1[b0];
+    ) : slider5 == 1 ? (
+      active_mag = mag_ch2[b0];
+      active_ph = phase_ch2[b0];
+    ) : (
+      active_mag = min(mag_ch1[b0], mag_ch2[b0]);
+      active_ph = phase_diff[b0];
+    );
+
+    // Only draw phase where signal has meaningful energy above noise floor (-85 dBFS)
+    active_mag > -85 ? (
+      py = plot_y + plot_h * (1 - (active_ph + $pi) / (2 * $pi));
+      py = max(plot_y, min(plot_y + plot_h, py));
+      gfx_rect(plot_x + px, py - 1, 2, 2);
+    );
+    px += 1;
+  );
+);
+
+// Render Active View Mode
+slider5 == 3 ? (
+  draw_transfer();
+) : (
+  (slider5 == 1 || slider5 == 2) ? draw_spectrum(mag_ch2, peak_ch2, 1.0, 0.48, 0.15, slider5 == 1 ? 0.15 : 0.08);
+  (slider5 == 0 || slider5 == 2) ? draw_spectrum(mag_ch1, peak_ch1, 0.12, 0.92, 0.68, 0.14);
+);
+
+// Render Phase Overlay if enabled
+slider6 == 1 ? draw_phase();
+
+// Plot Border Frame
+gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.34; gfx_a = 1;
+gfx_rect(plot_x, plot_y, plot_w, plot_h, 0);
+
+// Crosshair Readout when mouse hovers inside plot area
+mouse_x >= plot_x && mouse_x <= plot_x + plot_w && mouse_y >= plot_y && mouse_y <= plot_y + plot_h ? (
+  gfx_r = 0.45; gfx_g = 0.5; gfx_b = 0.6; gfx_a = 0.5;
+  gfx_line(mouse_x, plot_y, mouse_x, plot_y + plot_h);
+  gfx_line(plot_x, mouse_y, plot_x + plot_w, mouse_y);
+
+  hover_f = exp(log_fmin + ((mouse_x - plot_x) / plot_w) * log_span);
+  hover_db = view_db_min + (1 - (mouse_y - plot_y) / plot_h) * db_range;
+  hover_deg = -180 + (1 - (mouse_y - plot_y) / plot_h) * 360;
+
+  midi_note = floor(69 + 12 * (log(hover_f / 440) / log(2)) + 0.5);
+  note_idx = (midi_note % 12 + 12) % 12;
+  octave = floor(midi_note / 12) - 1;
+
+  badge_w = slider6 ? 215 : 162;
+  badge_x = min(plot_x + plot_w - badge_w - 4, mouse_x + 10);
+  badge_y = max(plot_y + 6, mouse_y - 26);
+  gfx_r = 0.1; gfx_g = 0.12; gfx_b = 0.16; gfx_a = 0.92;
+  gfx_rect(badge_x, badge_y, badge_w, 20);
+  gfx_r = 0.95; gfx_g = 0.98; gfx_b = 1.0; gfx_a = 1;
+  gfx_setfont(1, "Arial", 11, 'b');
+  gfx_x = badge_x + 6; gfx_y = badge_y + 4;
+  
+  note_idx == 0 ? gfx_printf("%.1f Hz (C%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 1 ? gfx_printf("%.1f Hz (C#%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 2 ? gfx_printf("%.1f Hz (D%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 3 ? gfx_printf("%.1f Hz (D#%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 4 ? gfx_printf("%.1f Hz (E%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 5 ? gfx_printf("%.1f Hz (F%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 6 ? gfx_printf("%.1f Hz (F#%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 7 ? gfx_printf("%.1f Hz (G%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 8 ? gfx_printf("%.1f Hz (G#%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 9 ? gfx_printf("%.1f Hz (A%d) | %+.1f dB", hover_f, octave, hover_db) :
+  note_idx == 10 ? gfx_printf("%.1f Hz (A#%d) | %+.1f dB", hover_f, octave, hover_db) :
+                   gfx_printf("%.1f Hz (B%d) | %+.1f dB", hover_f, octave, hover_db);
+  slider6 ? gfx_printf(" | %+.0f°", hover_deg);
+);
+
+// Top Toolbar
+gfx_r = 0.12; gfx_g = 0.13; gfx_b = 0.16; gfx_a = 1;
+gfx_rect(0, 0, gfx_w, top_bar);
+
+btn_fft_x = 8;   btn_fft_y = 6; btn_fft_w = 88;  btn_fft_h = 26;
+btn_win_x = 101; btn_win_y = 6; btn_win_w = 105; btn_win_h = 26;
+btn_ch_x  = 211; btn_ch_y  = 6; btn_ch_w  = 145; btn_ch_h  = 26;
+btn_ph_x  = 361; btn_ph_y  = 6; btn_ph_w  = 86;  btn_ph_h  = 26;
+btn_pk_x  = 452; btn_pk_y  = 6; btn_pk_w  = 112; btn_pk_h  = 26;
+btn_rst_x = 569; btn_rst_y = 6; btn_rst_w = 78;  btn_rst_h = 26;
+btn_zm_x  = 652; btn_zm_y  = 6; btn_zm_w  = 86;  btn_zm_h  = 26;
+btn_frz_x = gfx_w - 76; btn_frz_y = 6; btn_frz_w = 68; btn_frz_h = 26;
+
+// Handle Mouse Clicks & Panning
+(mouse_cap & 1) ? (
+  !mouse_latch ? (
+    mouse_y >= 6 && mouse_y <= 32 ? (
+      mouse_x >= btn_fft_x && mouse_x <= btn_fft_x + btn_fft_w ? (
+        slider1 = (slider1 + 1) % 6;
+        fft_size = 1024 << slider1;
+        build_window(fft_size, slider2);
+        reset_all_holds();
+        sliderchange(slider1);
+      ) :
+      mouse_x >= btn_win_x && mouse_x <= btn_win_x + btn_win_w ? (
+        slider2 = (slider2 + 1) % 3;
+        build_window(fft_size, slider2);
+        reset_all_holds();
+        sliderchange(slider2);
+      ) :
+      mouse_x >= btn_ch_x && mouse_x <= btn_ch_x + btn_ch_w ? (
+        slider5 = (slider5 + 1) % 4;
+        slider5 == 3 ? (
+          view_db_min = -slider10;
+          view_db_max = slider10;
+        ) : (
+          view_db_min = slider8;
+          view_db_max = slider9;
+        );
+        sliderchange(slider5);
+      ) :
+      mouse_x >= btn_ph_x && mouse_x <= btn_ph_x + btn_ph_w ? (
+        slider6 = !slider6;
+        sliderchange(slider6);
+      ) :
+      mouse_x >= btn_pk_x && mouse_x <= btn_pk_x + btn_pk_w ? (
+        slider7 = !slider7;
+        sliderchange(slider7);
+      ) :
+      mouse_x >= btn_rst_x && mouse_x <= btn_rst_x + btn_rst_w ? (
+        reset_all_holds();
+      ) :
+      mouse_x >= btn_zm_x && mouse_x <= btn_zm_x + btn_zm_w ? (
+        view_fmin = 20;
+        view_fmax = nyquist;
+        slider5 == 3 ? (
+          view_db_min = -slider10;
+          view_db_max = slider10;
+        ) : (
+          view_db_min = slider8;
+          view_db_max = slider9;
+        );
+      ) :
+      mouse_x >= btn_frz_x && mouse_x <= btn_frz_x + btn_frz_w ? (
+        freeze = !freeze;
+      );
+    ) : (mouse_x >= plot_x && mouse_x <= plot_x + plot_w && mouse_y >= plot_y && mouse_y <= plot_y + plot_h) ? (
+      is_panning = 1;
+      pan_start_x = mouse_x;
+      pan_start_log_min = log(view_fmin);
+      pan_start_log_max = log(view_fmax);
+    );
+    mouse_latch = 1;
+  );
+
+  is_panning ? (
+    dx_norm = (mouse_x - pan_start_x) / plot_w;
+    span = pan_start_log_max - pan_start_log_min;
+    shift = -dx_norm * span;
+    new_lmin = pan_start_log_min + shift;
+    new_lmax = pan_start_log_max + shift;
+    new_lmin < log(10) ? (new_lmin = log(10); new_lmax = new_lmin + span;);
+    new_lmax > log(nyquist) ? (new_lmax = log(nyquist); new_lmin = new_lmax - span;);
+    view_fmin = exp(new_lmin);
+    view_fmax = exp(new_lmax);
+  );
+) : (
+  mouse_latch = 0;
+  is_panning = 0;
+);
+
+// Draw Toolbar Buttons
+gfx_r = 0.22; gfx_g = 0.35; gfx_b = 0.55;
+gfx_rect(btn_fft_x, btn_fft_y, btn_fft_w, btn_fft_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_setfont(1, "Arial", 11, 'b');
+gfx_x = btn_fft_x + 8; gfx_y = btn_fft_y + 7;
+gfx_printf("FFT: %d", fft_size);
+
+gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.33;
+gfx_rect(btn_win_x, btn_win_y, btn_win_w, btn_win_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_x = btn_win_x + 8; gfx_y = btn_win_y + 7;
+slider2 == 0 ? gfx_printf("WIN: B-Harris") :
+slider2 == 1 ? gfx_printf("WIN: Hamming") :
+               gfx_printf("WIN: Rectang.");
+
+slider5 == 3 ? (gfx_r = 0.65; gfx_g = 0.45; gfx_b = 0.12;) : (gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.33;);
+gfx_rect(btn_ch_x, btn_ch_y, btn_ch_w, btn_ch_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_x = btn_ch_x + 8; gfx_y = btn_ch_y + 7;
+slider5 == 0 ? gfx_printf("MODE: CH1 (Cyan)") :
+slider5 == 1 ? gfx_printf("MODE: CH2 (Orng)") :
+slider5 == 2 ? gfx_printf("MODE: CH1 + CH2") :
+               gfx_printf("MODE: DELTA (2-1)");
+
+slider6 ? (gfx_r = 0.52; gfx_g = 0.25; gfx_b = 0.68;) : (gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.33;);
+gfx_rect(btn_ph_x, btn_ph_y, btn_ph_w, btn_ph_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_x = btn_ph_x + 8; gfx_y = btn_ph_y + 7;
+slider6 ? gfx_printf("PHASE: ON") : gfx_printf("PHASE: OFF");
+
+slider7 ? (gfx_r = 0.2; gfx_g = 0.52; gfx_b = 0.42;) : (gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.33;);
+gfx_rect(btn_pk_x, btn_pk_y, btn_pk_w, btn_pk_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_x = btn_pk_x + 8; gfx_y = btn_pk_y + 7;
+slider5 == 3 ? (
+  slider7 ? gfx_printf("SWEEP: ON") : gfx_printf("SWEEP: OFF");
+) : (
+  slider7 ? gfx_printf("PEAKS: ON") : gfx_printf("PEAKS: OFF");
+);
+
+gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.33;
+gfx_rect(btn_rst_x, btn_rst_y, btn_rst_w, btn_rst_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_x = btn_rst_x + 10; gfx_y = btn_rst_y + 7;
+gfx_printf("CLR HOLD");
+
+gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.33;
+gfx_rect(btn_zm_x, btn_zm_y, btn_zm_w, btn_zm_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_x = btn_zm_x + 8; gfx_y = btn_zm_y + 7;
+gfx_printf("RST ZOOM");
+
+freeze ? (gfx_r = 0.85; gfx_g = 0.25; gfx_b = 0.25;) : (gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.33;);
+gfx_rect(btn_frz_x, btn_frz_y, btn_frz_w, btn_frz_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_x = btn_frz_x + 12; gfx_y = btn_frz_y + 7;
+freeze ? gfx_printf("HOLD") : gfx_printf("RUN");
+
+// Bottom Status Bar
+gfx_r = 0.12; gfx_g = 0.13; gfx_b = 0.16; gfx_a = 1;
+gfx_rect(0, gfx_h - bot_bar, gfx_w, bot_bar);
+
+gfx_setfont(1, "Arial", 11);
+gfx_r = 0.72; gfx_g = 0.78; gfx_b = 0.85;
+gfx_x = 12; gfx_y = gfx_h - 18;
+gfx_printf("SR: %d Hz (Nyq: %d Hz)  |  View: %d - %d Hz  |  Integrate: %d ms  |  Res: %.2f Hz/bin", srate, nyquist, floor(view_fmin), floor(view_fmax), slider3, srate / fft_size);
+

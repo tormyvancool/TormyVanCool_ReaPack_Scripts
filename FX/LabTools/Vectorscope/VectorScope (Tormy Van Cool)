@@ -1,0 +1,330 @@
+desc:Phase, Vectorscope & Test Generator Analyzer - Tormy Van Cool
+/*
+  @author: Tormy Van Cool
+  @version: 1.0
+*/
+
+slider1:0<0,8192,1>Delay Compensation (Samples)
+slider2:1<0.1,10,0.1>Display Zoom
+slider3:0<0,2,1{External Input (Ch1),Internal Sine Wave,Internal Pink Noise}>Signal Source
+slider4:1000<20,20000,1>Sine Frequency (Hz)
+slider5:-12<-60,0,0.5>Generator Level (dBFS)
+
+@init
+buf_size = 1024;
+buf_pos = 0;
+
+// Memory allocation
+mem_ch1 = 0;
+mem_ch2 = buf_size;
+delay_buf = buf_size * 2;
+max_delay = 16384;
+delay_pos = 0;
+
+// Extended Auto-align capture buffers (search up to 8192 samples)
+align_search = 8192;
+align_win = 4096;
+align_size = align_search + align_win; // 12288 samples total
+align_ch1 = delay_buf + max_delay;
+align_ch2 = align_ch1 + align_size;
+align_pos = 0;
+align_state = 0; // 0 = idle, 1 = settling pink noise, 2 = capturing, 3 = ready to compute
+settle_cnt = 0;
+
+// Oscillator & Pink Noise state (Paul Kellet's refined filter)
+osc_phase = 0;
+b0 = b1 = b2 = b3 = b4 = b5 = b6 = 0;
+
+// Hilbert transform network coefficients (90-degree phase shift)
+a1_0 = 0.6923878; a1_1 = 0.9360654; a1_2 = 0.9882295; a1_3 = 0.9987488;
+a2_0 = 0.4021921; a2_1 = 0.8561710; a2_2 = 0.9722909; a2_3 = 0.9952884;
+
+// Smoothing variables
+sum_re = 0;
+sum_im = 0;
+sum_ref_sq = 0;
+sum_test_sq = 0;
+alpha = 0.002;
+mouse_latch = 0;
+
+@slider
+gen_amp = 10 ^ (slider5 / 20);
+osc_inc = 2 * $pi * slider4 / srate;
+
+@sample
+// Determine active source (force Pink Noise during Auto-Align)
+active_src = (align_state == 1 || align_state == 2) ? 2 : slider3;
+
+// Generate internal signal if active
+active_src == 1 ? (
+  gen_sig = sin(osc_phase) * gen_amp;
+  osc_phase += osc_inc;
+  osc_phase >= 2 * $pi ? osc_phase -= 2 * $pi;
+) : active_src == 2 ? (
+  white = (rand(2) - 1);
+  b0 = 0.99886 * b0 + white * 0.0555179;
+  b1 = 0.99332 * b1 + white * 0.0750759;
+  b2 = 0.96900 * b2 + white * 0.1538520;
+  b3 = 0.86650 * b3 + white * 0.3104856;
+  b4 = 0.55000 * b4 + white * 0.5329522;
+  b5 = -0.7616 * b5 - white * 0.0168980;
+  pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+  b6 = white * 0.115926;
+  gen_sig = pink * gen_amp;
+) : (
+  gen_sig = 0;
+);
+
+// Select Reference Signal (External Ch1 or Internal Generator)
+raw_ref = (active_src == 0) ? spl0 : gen_sig;
+test_sig = spl1;
+
+// Auto-Align State Machine
+align_state == 1 ? (
+  // Wait 4096 samples for plugin buffers/filters to settle with pink noise
+  settle_cnt += 1;
+  settle_cnt >= 4096 ? (
+    align_state = 2;
+    align_pos = 0;
+  );
+) : align_state == 2 ? (
+  align_ch1[align_pos] = raw_ref;
+  align_ch2[align_pos] = test_sig;
+  align_pos += 1;
+  align_pos >= align_size ? (
+    align_state = 3; // Ready to calculate lag in @gfx
+  );
+);
+
+// 1. Apply delay compensation to Reference Signal
+delay_buf[delay_pos] = raw_ref;
+read_pos = (delay_pos - slider1 + max_delay) % max_delay;
+ref_sig = delay_buf[read_pos];
+delay_pos = (delay_pos + 1) % max_delay;
+
+// 2. Hilbert network on reference signal
+x = ref_sig;
+y = a1_0 * (x - z1_0) + x1_0; x1_0 = x; z1_0 = y; x = y;
+y = a1_1 * (x - z1_1) + x1_1; x1_1 = x; z1_1 = y; x = y;
+y = a1_2 * (x - z1_2) + x1_2; x1_2 = x; z1_2 = y; x = y;
+ref_I = a1_3 * (x - z1_3) + x1_3; x1_3 = x; z1_3 = ref_I;
+
+x = ref_sig;
+y = a2_0 * (x - z2_0) + x2_0; x2_0 = x; z2_0 = y; x = y;
+y = a2_1 * (x - z2_1) + x2_1; x2_1 = x; z2_1 = y; x = y;
+y = a2_2 * (x - z2_2) + x2_2; x2_2 = x; z2_2 = y; x = y;
+ref_Q = a2_3 * (x - z2_3) + x2_3; x2_3 = x; z2_3 = ref_Q;
+
+// Match group delay on test signal
+x = test_sig;
+y = a1_0 * (x - z3_0) + x3_0; x3_0 = x; z3_0 = y; x = y;
+y = a1_1 * (x - z3_1) + x3_1; x3_1 = x; z3_1 = y; x = y;
+y = a1_2 * (x - z3_2) + x3_2; x3_2 = x; z3_2 = y; x = y;
+test_I = a1_3 * (x - z3_3) + x3_3; x3_3 = x; z3_3 = test_I;
+
+// 3. Store aligned signals into circular display buffer
+mem_ch1[buf_pos] = ref_sig;
+mem_ch2[buf_pos] = test_sig;
+buf_pos = (buf_pos + 1) % buf_size;
+
+// 4. Complex multiplication & RMS power tracking
+re = ref_I * test_I;
+im = ref_Q * test_I;
+
+sum_re = sum_re * (1 - alpha) + re * alpha;
+sum_im = sum_im * (1 - alpha) + im * alpha;
+sum_ref_sq = sum_ref_sq * (1 - alpha) + (ref_I * ref_I) * alpha;
+sum_test_sq = sum_test_sq * (1 - alpha) + (test_I * test_I) * alpha;
+
+// Output generated signal on Ch1 & Ch2 so it can feed the target plugin
+active_src > 0 ? (
+  spl0 = gen_sig;
+  spl1 = gen_sig;
+);
+
+@gfx 480 545
+// Compute Auto-Align cross-correlation peak (up to 8192 samples)
+align_state == 3 ? (
+  best_lag = 0;
+  max_corr_val = -1;
+  
+  lag = 0;
+  loop(align_search,
+    c_sum = 0;
+    k = 0;
+    loop(align_win,
+      c_sum += align_ch1[k] * align_ch2[k + lag];
+      k += 1;
+    );
+    abs(c_sum) > max_corr_val ? (
+      max_corr_val = abs(c_sum);
+      best_lag = lag;
+    );
+    lag += 1;
+  );
+  slider1 = best_lag;
+  sliderchange(slider1);
+  align_state = 0;
+);
+
+// Handle Mouse Wheel to adjust Sine Frequency
+mouse_wheel != 0 ? (
+  wheel_steps = mouse_wheel / 120;
+  (mouse_cap & 8) || (mouse_cap & 4) ? (
+    // Fine adjustment (1 Hz per notch) when holding Shift or Ctrl
+    slider4 = max(20, min(20000, floor(slider4 + wheel_steps + 0.5)));
+  ) : (
+    // Smooth logarithmic adjustment (~5% per notch)
+    slider4 = max(20, min(20000, floor(slider4 * (1.05 ^ wheel_steps) + 0.5)));
+  );
+  osc_inc = 2 * $pi * slider4 / srate;
+  sliderchange(slider4);
+  mouse_wheel = 0;
+);
+
+// Background
+gfx_r = 0.08; gfx_g = 0.09; gfx_b = 0.11; gfx_a = 1;
+gfx_rect(0, 0, gfx_w, gfx_h);
+
+cx = gfx_w * 0.5;
+cy = (gfx_h - 115) * 0.5 + 10;
+radius = min(cx, cy - 15) * 0.85;
+
+// Reference circles and axes
+gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.32;
+gfx_circle(cx, cy, radius, 0);
+gfx_circle(cx, cy, radius * 0.5, 0);
+gfx_line(cx - radius, cy, cx + radius, cy);
+gfx_line(cx, cy - radius, cx, cy + radius);
+
+// 0-degree diagonal reference line
+gfx_r = 0.2; gfx_g = 0.22; gfx_b = 0.25;
+gfx_line(cx - radius*0.707, cy + radius*0.707, cx + radius*0.707, cy - radius*0.707);
+
+// Draw Vectorscope trace
+gfx_r = 0.1; gfx_g = 0.85; gfx_b = 0.5; gfx_a = 0.65;
+i = 0;
+loop(buf_size,
+  x = cx + (mem_ch1[i] * slider2) * radius;
+  y = cy - (mem_ch2[i] * slider2) * radius;
+  i == 0 ? gfx_x = x : gfx_lineto(x, y);
+  gfx_y = y;
+  i += 1;
+);
+
+// Top-Left Source Toggle Button
+src_w = 145; src_h = 26;
+src_x = 14; src_y = 14;
+
+// Top-Right Auto-Align Button
+btn_w = 105; btn_h = 26;
+btn_x = gfx_w - btn_w - 14; btn_y = 14;
+
+// Handle Mouse Clicks
+(mouse_cap & 1) && !mouse_latch ? (
+  // Click on Auto-Align
+  mouse_x >= btn_x && mouse_x <= btn_x + btn_w && mouse_y >= btn_y && mouse_y <= btn_y + btn_h ? (
+    settle_cnt = 0;
+    align_state = 1;
+  );
+  // Click on Source Button (cycles Ext -> Sine -> Pink)
+  mouse_x >= src_x && mouse_x <= src_x + src_w && mouse_y >= src_y && mouse_y <= src_y + src_h ? (
+    slider3 = (slider3 + 1) % 3;
+    sliderchange(slider3);
+  );
+  mouse_latch = 1;
+) : !(mouse_cap & 1) ? (
+  mouse_latch = 0;
+);
+
+// Draw Source Button
+slider3 == 0 ? (gfx_r = 0.25; gfx_g = 0.28; gfx_b = 0.34;) :
+slider3 == 1 ? (gfx_r = 0.18; gfx_g = 0.55; gfx_b = 0.45;) :
+               (gfx_r = 0.65; gfx_g = 0.32; gfx_b = 0.45;);
+gfx_a = 1;
+gfx_rect(src_x, src_y, src_w, src_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_setfont(1, "Arial", 12, 'b');
+gfx_x = src_x + 12; gfx_y = src_y + 7;
+slider3 == 0 ? gfx_printf("SRC: EXT CH1") :
+slider3 == 1 ? gfx_printf("SRC: SINE %dHz", slider4) :
+               gfx_printf("SRC: PINK NOISE");
+
+// Subtle hint for mouse wheel under source button
+gfx_setfont(1, "Arial", 10);
+gfx_r = 0.55; gfx_g = 0.6; gfx_b = 0.65;
+gfx_x = src_x; gfx_y = src_y + src_h + 4;
+gfx_printf("Wheel: Freq (Shift: Fine)");
+
+// Draw Auto-Align Button
+align_state > 0 ? (gfx_r = 0.85; gfx_g = 0.5; gfx_b = 0.1;) : (gfx_r = 0.22; gfx_g = 0.45; gfx_b = 0.75;);
+gfx_rect(btn_x, btn_y, btn_w, btn_h);
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_setfont(1, "Arial", 12, 'b');
+gfx_x = btn_x + 14; gfx_y = btn_y + 7;
+align_state > 0 ? gfx_printf("ALIGNING...") : gfx_printf("AUTO-ALIGN");
+
+// Calculate signed phase angle (-180 to +180 deg)
+mag = sqrt(sum_re*sum_re + sum_im*sum_im);
+mag > 0.0000001 ? (
+  angle_rad = atan2(sum_im, sum_re);
+  angle_deg = angle_rad * 180 / $pi;
+) : (
+  angle_deg = 0;
+);
+
+// Calculate correlation & level difference (dB)
+denom = sqrt(sum_ref_sq * sum_test_sq);
+denom > 0.0000001 ? (
+  corr = max(-1, min(1, sum_re / denom));
+  level_diff_db = 10 * log(max(0.0000000001, sum_test_sq) / max(0.0000000001, sum_ref_sq)) / log(10);
+) : (
+  corr = 0;
+  level_diff_db = 0;
+);
+
+// Bottom readout panel
+panel_y = gfx_h - 110;
+gfx_r = 0.14; gfx_g = 0.15; gfx_b = 0.18; gfx_a = 1;
+gfx_rect(0, panel_y, gfx_w, 110);
+
+// Row 1: Phase Shift & Level Diff
+gfx_r = 1; gfx_g = 1; gfx_b = 1;
+gfx_setfont(1, "Arial", 17, 'b');
+gfx_x = 18; gfx_y = panel_y + 12;
+gfx_printf("Phase: %+.1f deg", angle_deg);
+
+gfx_x = 240; gfx_y = panel_y + 12;
+gfx_printf("Level Diff: %+.2f dB", level_diff_db);
+
+// Row 2: Correlation Bar Meter (-1.0 to +1.0)
+bar_x = 18; bar_y = panel_y + 42;
+bar_w = gfx_w - 36; bar_h = 14;
+bar_mid = bar_x + bar_w * 0.5;
+
+gfx_r = 0.07; gfx_g = 0.08; gfx_b = 0.1;
+gfx_rect(bar_x, bar_y, bar_w, bar_h);
+
+corr >= 0 ? (
+  gfx_r = 0.15; gfx_g = 0.8; gfx_b = 0.45;
+  gfx_rect(bar_mid, bar_y + 2, (bar_w * 0.5) * corr, bar_h - 4);
+) : (
+  gfx_r = 0.9; gfx_g = 0.25; gfx_b = 0.25;
+  fill_w = (bar_w * 0.5) * abs(corr);
+  gfx_rect(bar_mid - fill_w, bar_y + 2, fill_w, bar_h - 4);
+);
+
+gfx_r = 0.8; gfx_g = 0.8; gfx_b = 0.8;
+gfx_line(bar_mid, bar_y - 2, bar_mid, bar_y + bar_h + 2);
+
+// Row 3: Correlation, Delay (Samples + ms) & Status
+delay_ms = (slider1 / srate) * 1000;
+gfx_setfont(1, "Arial", 13);
+gfx_r = 0.75; gfx_g = 0.8; gfx_b = 0.85;
+gfx_x = 18; gfx_y = panel_y + 68;
+gfx_printf("Corr: %+.2f  |  Delay: %d spls (%.2f ms)  |  ", corr, slider1, delay_ms);
+
+angle_deg > 0.5 ? gfx_printf("LEADS (+)") :
+angle_deg < -0.5 ? gfx_printf("LAGS (-)") :
+gfx_printf("IN PHASE");
+
