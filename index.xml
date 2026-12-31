@@ -1221,13 +1221,14 @@
             </metadata>
         </reapack>
         <reapack name="Vectorscope" type="effect" desc="Audio Vectorscope.">
-            <version name="1.0" author="Tormy Van Cool" time="2026-12-31T11:50:00Z">
+            <version name="1.1" author="Tormy Van Cool" time="2026-12-31T11:50:00Z">
                 <changelog><![CDATA[
+                1.1 = True 2nd-Order All-Pass Hilbert Network Fix
                 1.0 = First Release
                 ]]></changelog>
 
                 <!-- Analyzer -->
-                <source type="effect" file="Vectorscope/Vectorscope (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9f4e64d1e1cc0a3702889f2af4f85f048e6552de/FX/LabTools/Vectorscope/VectorScope%20(Tormy%20Van%20Cool)</source>
+                <source type="effect" file="Vectorscope/Vectorscope (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/1ba1d10220043fd034addf7d08540bc719a8c790/FX/LabTools/Vectorscope/VectorScope%20(Tormy%20Van%20Cool)</source>
 
             </version>
             <metadata>
