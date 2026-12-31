@@ -1174,5 +1174,68 @@
                 <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
             </metadata>
         </reapack>
+
+
+
+        <reapack name="Oscilloscope" type="effect" desc="Complete 2 tracks Oscilloscope.">
+            <version name="1.0" author="Tormy Van Cool" time="2026-12-31T11:50:00Z">
+                <changelog><![CDATA[
+                1.0 = First Release
+                ]]></changelog>
+
+                <!-- Scope -->
+                <source type="effect" file="Oscilloscope/Oscilloscope (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9f4e64d1e1cc0a3702889f2af4f85f048e6552de/FX/LabTools/Oscilloscope/Oscilloscope%20(Tormy%20Van%20Cool)</source>
+
+            </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b Oscilloscope (Tormy Van Cool)\b0\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
+            </metadata>
+        </reapack>        
+        <reapack name="Spectrum Analyzer" type="effect" desc="Complete Spectrum Analyzer with HOld for Sweep Marker.">
+            <version name="1.0" author="Tormy Van Cool" time="2026-12-31T11:50:00Z">
+                <changelog><![CDATA[
+                1.0 = First Release
+                ]]></changelog>
+
+                <!-- Analyzer -->
+                <source type="effect" file="Spectrum Analyzer/Spectrum Analyzer (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9f4e64d1e1cc0a3702889f2af4f85f048e6552de/FX/LabTools/Spectrum%20Analyzer/Spectrum%20Analyzer%20(Tormy%20Van%20Cool)</source>
+
+            </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b Spectrum Analyzer (Tormy Van Cool)\b0\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
+            </metadata>
+        </reapack>
+        <reapack name="Vectorscope" type="effect" desc="Audio Vectorscope.">
+            <version name="1.0" author="Tormy Van Cool" time="2026-12-31T11:50:00Z">
+                <changelog><![CDATA[
+                1.0 = First Release
+                ]]></changelog>
+
+                <!-- Analyzer -->
+                <source type="effect" file="Vectorscope/Vectorscope (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/9f4e64d1e1cc0a3702889f2af4f85f048e6552de/FX/LabTools/Vectorscope/VectorScope%20(Tormy%20Van%20Cool)</source>
+
+            </version>
+            <metadata>
+                <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+                {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+                \widowctrl\hyphauto
+                {\pard \ql \f0 \sa60 \li0 \fi0 \b Vectorscope (Tormy Van Cool)\b0\par}
+                }]]></description>
+                <link rel="website" href="https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/">GitHub Repository</link>
+                <!-- <link rel="website" href="https://youtu.be/tEX92owjWgY">Video Tutorial</link> -->
+            </metadata>
+        </reapack>   
     </category>
 </index>
