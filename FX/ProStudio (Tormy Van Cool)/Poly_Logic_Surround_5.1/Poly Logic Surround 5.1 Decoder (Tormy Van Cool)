@@ -1,0 +1,285 @@
+desc:Poly Logic Surround 5.1: Decoder - Tormy Van Cool
+/*
+  @author: Tormy Van Cool
+  @version: 1.3
+  @description:
+   Input : track channels 1/2 = Lt / Rt
+   Output: 1 L | 2 R | 3 C | 4 LFE (silent) | 5 Ls | 6 Rs   (same order as the Encoder input)
+
+   Each channel of the Encoder sits at a fixed direction in the Lt/Rt plane:
+     L = 0 deg, C = 45 deg, R = 90 deg, Ls = atan2(-b, a), Rs = atan2(-a, b)
+     (a = 0.866 and b = 0.5 are the Encoder's surround weights)
+   The decoder measures the direction of the incoming sound (short-window covariance of
+   Lt/Rt), opens the matching output and projects the signal onto it. Content that is not
+   a single clear direction (e.g. normal stereo) is passed to L and R unchanged.
+   Bass management (optional): everything below the crossover frequency of L, R, C, Ls, Rs
+   is removed from those outputs and summed into the LFE output. Because the Encoder puts
+   the LFE in phase into Lt and Rt, a matrix decoder always finds it in C; bass management
+   is what moves it to the LFE output.
+   8 ms look-ahead (reported to REAPER as plugin delay) so the gates are open in time.
+     
+  @changelog:
+    1.0 = First Release.
+*/
+
+slider1:0.866025<0.3,1.2,0.001>Surround weight Ls into Lt (a)
+slider2:0.5<0.1,1.0,0.001>Surround weight Ls into Rt (b)
+slider3:1<0,1,1{Off,On}>Compensate Encoder 3 dB Surround Attenuation
+slider4:0<0,1,1{Off,On}>LFE synthesis (lows of L and R to LFE)
+slider5:120<40,250,1>LFE crossover (Hz)
+slider14:0<0,1,1{Small,Large}>LFE synthesis: Speaker size
+slider6:0<0,2,1{Full (L C R Ls Rs),Phantom Center (L R Ls Rs),3 Stereo (L C R)}>Channel configuration
+slider7:1<0,1,0.1>Output scale
+slider8:0<0,3,1{Movie,P.LOGIC I,Music,Matrix}>Mode
+slider9:20<15,30,1>P.LOGIC I surround delay (ms)
+slider10:0<0,7,1{-3,-2,-1,0,+1,+2,+3,L/R}>Music: Center width
+slider11:0<0,1,1{Off,On}>Music: Panorama
+slider12:0<-3,3,1>Music: Dimension (-3 front ... +3 rear)
+slider13:0<0,1,1{Off,On}>Subbass LFE present (move lows of Center to LFE)
+
+in_pin:Lt
+in_pin:Rt
+out_pin:Left
+out_pin:Right
+out_pin:Center
+out_pin:LFE
+out_pin:Left Surround
+out_pin:Right Surround
+
+options:no_meter
+
+@init
+lkL = 0;
+lkR = 8192;
+memset(0, 0, 16384);
+fb = 16384;
+memset(fb, 0, 128);
+dly = 32768;
+memset(dly, 0, 8192);
+dwp = 0;
+
+lookN = floor(0.008 * srate);
+lookN > 8000 ? lookN = 8000;
+pdc_delay = lookN;
+pdc_bot_ch = 0;
+pdc_top_ch = 6;
+
+wp = 0;
+Sll = Srr = Slr = 0;
+g0 = g1 = g2 = g3 = g4 = g5 = 0;
+
+Din  = 0.139626;    //  8 degrees: gate fully open inside this angle
+Dout = 0.314159;    // 18 degrees: gate fully closed outside this angle
+aC = 0.785398;      // 45 degrees
+aR = 1.570796;      // 90 degrees
+
+function ss(t, a, b) local(u) (
+  t <= a ? 0 : (t >= b ? 1 : (u = (t - a) / (b - a); u * u * (3 - 2 * u)));
+);
+
+// distance between two directions, modulo 180 degrees
+function wrapd(th, tk) local(d) (
+  d = th - tk;
+  d = d - $pi * floor(d / $pi + 0.5);
+  abs(d);
+);
+
+function bq(x, o) local(y) (
+  y = bc0 * x + bc1 * fb[o] + bc0 * fb[o+1] - bd1 * fb[o+2] - bd2 * fb[o+3];
+  fb[o+1] = fb[o]; fb[o] = x;
+  fb[o+3] = fb[o+2]; fb[o+2] = y;
+  y;
+);
+
+function bqg(x, o, k0, k1, e1, e2) local(y) (
+  y = k0 * x + k1 * fb[o] + k0 * fb[o+1] - e1 * fb[o+2] - e2 * fb[o+3];
+  fb[o+1] = fb[o]; fb[o] = x;
+  fb[o+3] = fb[o+2]; fb[o+2] = y;
+  y;
+);
+
+// 4th-order Linkwitz-Riley high-pass: complements lp4 (lp4 + hp4 = flat magnitude)
+function hp4(x, o) (
+  bqg(bqg(x, o, xh0, -2 * xh0, bd1, bd2), o + 4, xh0, -2 * xh0, bd1, bd2);
+);
+
+// 4th-order Linkwitz-Riley low-pass (two cascaded Butterworth stages)
+function lp4(x, o) (
+  bq(bq(x, o), o + 4);
+);
+
+@slider
+mode = slider8;
+pw   = 2 * $pi * 7000 / srate;
+// 7 kHz low-pass: 2nd-order Butterworth (fits the SurCode P.LOGIC I measurement within 0.3 dB, 5-14 kHz)
+pal1 = sin(pw) / (2 * 0.70710678);  pa1 = 1 + pal1;
+pc0  = (1 - cos(pw)) * 0.5 / pa1;  pd1 = -2 * cos(pw) / pa1;  pd2 = (1 - pal1) / pa1;
+// 100 Hz high-pass: 2nd-order Butterworth
+hw   = 2 * $pi * 100 / srate;
+hal  = sin(hw) / (2 * 0.70710678);  ha0 = 1 + hal;
+hc0  = (1 + cos(hw)) * 0.5 / ha0;  hd1 = -2 * cos(hw) / ha0;  hd2 = (1 - hal) / ha0;
+dlyN = floor(slider9 * 0.001 * srate);
+dlyN > 8000 ? dlyN = 8000;
+cfg  = slider6;
+cwa  = slider10 / 7 * $pi * 0.5;   // 8 steps: -3 = all in C ... L/R = all in L and R (linear in angle, ASSUMED)
+cwc  = cos(cwa);
+cws  = sin(cwa) * 0.70710678;
+pano = slider11 > 0.5;
+lfep = slider13 > 0.5;
+// Dimension: front/back fade. dstep = dB per step (ASSUMED value, to be calibrated against SurCode)
+dstep = 1.5;
+dimF = exp(-slider12 * dstep * 0.11512925);   // fronts  L R C
+dimS = exp( slider12 * dstep * 0.11512925);   // surrounds Ls Rs
+osc  = slider7;
+bm   = slider4 > 0.5;
+fc   = slider5;
+w0   = 2 * $pi * fc / srate;
+bal  = sin(w0) / (2 * 0.70710678);
+ba0  = 1 + bal;
+bc0  = (1 - cos(w0)) * 0.5 / ba0;
+bc1  = (1 - cos(w0)) / ba0;
+bd1  = -2 * cos(w0) / ba0;
+bd2  = (1 - bal) / ba0;
+xh0  = (1 + cos(w0)) * 0.5 / ba0;
+small = slider14 < 0.5;
+wa   = slider1;
+wb   = slider2;
+comp = slider3 > 0.5 ? 1.41421356 : 1;
+nrm  = 1 / (wa * wa + wb * wb);
+aLs  = atan2(-wb, wa);
+aRs  = atan2(-wa, wb);
+kc   = 1 - exp(-1 / (0.004 * srate));
+kg   = 1 - exp(-1 / (0.0015 * srate));
+
+@sample
+l = spl0;
+r = spl1;
+
+// ---- direction analysis (undelayed signal) ----
+Sll += kc * (l * l - Sll);
+Srr += kc * (r * r - Srr);
+Slr += kc * (l * r - Slr);
+tr = Sll + Srr;
+hx = (Sll - Srr) * 0.5;
+dd = sqrt(hx * hx + Slr * Slr);
+
+tr > 0.0000000001 ? (
+  kap = 2 * dd / tr;                       // 0 = no preferred direction, 1 = single direction
+  th  = 0.5 * atan2(2 * Slr, Sll - Srr);   // direction of the dominant component
+  coh = ss(kap, 0.55, 0.85);
+  t0 = coh * (1 - ss(wrapd(th, 0),   Din, Dout));
+  t1 = coh * (1 - ss(wrapd(th, aC),  Din, Dout));
+  t2 = coh * (1 - ss(wrapd(th, aR),  Din, Dout));
+  t3 = coh * (1 - ss(wrapd(th, aLs), Din, Dout));
+  t4 = coh * (1 - ss(wrapd(th, aRs), Din, Dout));
+) : (
+  t0 = 0; t1 = 0; t2 = 0; t3 = 0; t4 = 0;
+);
+tp = 1 - (t0 + t1 + t2 + t3 + t4);
+tp < 0 ? tp = 0;
+
+g0 += kg * (t0 - g0);
+g1 += kg * (t1 - g1);
+g2 += kg * (t2 - g2);
+g3 += kg * (t3 - g3);
+g4 += kg * (t4 - g4);
+g5 += kg * (tp - g5);
+
+// ---- look-ahead delay of the audio path ----
+lkL[wp] = l;
+lkR[wp] = r;
+rp = (wp - lookN) & 8191;
+lD = lkL[rp];
+rD = lkR[rp];
+wp = (wp + 1) & 8191;
+
+// ---- outputs ----
+oL  = (g0 + g5) * lD;
+oR  = (g2 + g5) * rD;
+oC  = g1 * 0.70710678 * (lD + rD);
+oLs = g3 * comp * nrm * (wa * lD - wb * rD);
+oRs = g4 * comp * nrm * (wb * lD - wa * rD);
+oLF = 0;
+
+// ---- Matrix: passive decoder, no steering: L = Lt, R = Rt, surround = (Lt - Rt) ----
+mode == 3 ? (
+  oL  = lD;
+  oR  = rD;
+  oC  = 0;
+  oLs = 0.70710678 * (lD - rD);
+  oRs = oLs;
+);
+
+// ---- P.LOGIC I: one mono surround (100 Hz - 7 kHz, 20 ms delay) on both surround outputs ----
+mode == 1 ? (
+  sm = 0.70710678 * (oLs + oRs);
+  sm = bqg(sm, 40, hc0, -2 * hc0, hd1, hd2);        // 100 Hz high-pass
+  sm = bqg(sm, 44, pc0, 2 * pc0, pd1, pd2);         // 7 kHz low-pass
+  dly[dwp] = sm;
+  sm = dly[(dwp - dlyN) & 8191];
+  dwp = (dwp + 1) & 8191;
+  oLs = sm;
+  oRs = sm;
+);
+
+// ---- Music mode ----
+mode == 2 ? (
+  // Panorama: the front stereo signal is also diverged to the surround outputs
+  pano ? (
+    oLs += 0.70710678 * oL;
+    oRs += 0.70710678 * oR;
+  );
+  // Center width: -3 = center stays in C, L/R = center fully diverged to L and R (phantom)
+  oL += cws * oC;
+  oR += cws * oC;
+  oC *= cwc;
+  // Dimension: fade between front speakers and surrounds
+  oL *= dimF; oR *= dimF; oC *= dimF;
+  oLs *= dimS; oRs *= dimS;
+);
+
+// ---- Subbass LFE present: the encoded LFE sits in C; move its lows (below the crossover) to the LFE output ----
+lfep ? (
+  oLF += lp4(oC, 56);
+  oC   = hp4(oC, 64);
+);
+
+// ---- channel configuration: fold missing speakers into the existing ones (-3 dB) ----
+cfg == 1 ? (               // Phantom Center: no C speaker, C goes to L and R
+  oL += 0.70710678 * oC;
+  oR += 0.70710678 * oC;
+  oC  = 0;
+);
+cfg == 2 ? (               // 3 Stereo: no surround speakers, Ls to L and Rs to R
+  oL += 0.70710678 * oLs;
+  oR += 0.70710678 * oRs;
+  oLs = 0;
+  oRs = 0;
+);
+
+// ---- LFE synthesis (as in the newer SurCode): lows of the front L and R are derived to the LFE output ----
+// Small: below the crossover goes only to the LFE, above the crossover to the other channels.
+// Large: the channels stay full range, the LFE receives the derived lows.
+// The lows of Ls and Rs are included too, so no bass is lost.
+// The lows of the Center (encoded LFE) are included, unless 'Subbass LFE present' already handles them.
+bm ? (
+  oLF += 0.5 * (lp4(oL, 0) + lp4(oR, 8));
+  oLF += 0.5 * (lp4(oLs, 24) + lp4(oRs, 32));   // lows of the surrounds, averaged like L and R
+  lfep ? 0 : (oLF += lp4(oC, 112));      // lows of the Center (where the encoded LFE sits) also go to the LFE
+  small ? (
+    oL  = hp4(oL, 72);
+    oR  = hp4(oR, 80);
+    lfep ? 0 : (oC = hp4(oC, 88));
+    oLs = hp4(oLs, 96);
+    oRs = hp4(oRs, 104);
+  );
+);
+
+// ---- output scale (master gain of all outputs) ----
+spl0 = oL * osc;
+spl1 = oR * osc;
+spl2 = oC * osc;
+spl3 = oLF * osc;
+spl4 = oLs * osc;
+spl5 = oRs * osc;
+
