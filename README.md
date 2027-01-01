@@ -37,6 +37,15 @@ From that moment on, if exported as usual, you will have a bunch of silence save
 With this script, you save that space.
 The instruments are exported from the beginning of the project, till the very end of their track or FX tail whichever occurs first.
 
+FM RADIO Stereo Encoder with REAPER (inspired by ORBAN OptiMod 8200)
+-------
+Click on the image to watch the video Tutorial
+
+<a href="http://www.youtube.com/watch?feature=player_embedded&v=tEX92owjWgY" target="_blank">
+  <img src="http://img.youtube.com/vi/tEX92owjWgY/maxresdefault.jpg" alt="how to make a FM RADIOStereo Encoder with REAPER" width="500" height="281" border="10" />
+</a>
+
+
 
 Import any video from youtube, Vimeo, Patreon, Facebook, Twitch etc etc into REAPER!
 -------
