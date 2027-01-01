@@ -978,7 +978,7 @@
                 \widowctrl\hyphauto
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b POLY LOGIC SURROUND 5.1 (Tormy Van Cool)\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b inspired by Dolby Pro Logic II\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX pluginse for REAPER, inspired by Dolby Pro Logic II and by dedicated encoder/decoder tools such as SurCode.\par \par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Poly Logic Surround 5.1 is a pair of JSFX plugins for REAPER, inspired by Dolby Pro Logic II and by dedicated encoder/decoder tools such as SurCode.\par \par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Encoder:\b0\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 takes a 6-channel track in the order L, R, C, LFE, Ls, Rs and encodes it into a stereo Lt/Rt file.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 The front channels pass through unchanged, the center is mixed in at -3 dB, and the surrounds\par}
@@ -987,7 +987,12 @@
                 {\pard \ql \f0 \sa180 \li0 \fi0 and a test mode for checking the phase network.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Works at 32, 44.1 and 48 kHz and any other sample rate.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Decoder:\b0\par}
-                {\pard \ql \f0 \sa180 \li0 \fi0 (Qui insrisco dopo aldescrizione)\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 takes a stereo Lt/Rt input and de-matrices it into 6 outputs (L, R, C, LFE, Ls, Rs)\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 using short-window covariance direction analysis and 8 ms look-ahead compensation.\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \i Modes\i0: Movie, P.Logic I (100 Hz-7 kHz mono surround, 15-30 ms delay), Music\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 (Center Width, Panorama, Dimension), and Matrix (passive).\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 \i Options\i0: Channel Config, Ls/Lt and Ls/Rt weights, 3 dB attenuation compensation,\par}
+                {\pard \ql \f0 \sa180 \li0 \fi0 Bass Management / LFE synthesis (40-250 Hz crossover, Small/Large), Subbass LFE, Output Scale.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 Encoded files decode correctly in commercial Pro Logic II\line decoders and in SurCode.\par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 In tests the channel separation was around 40 dB.\par \par}
                 {\pard \ql \f0 \sa180 \li0 \fi0 \b Disclaimer\b0\par}
