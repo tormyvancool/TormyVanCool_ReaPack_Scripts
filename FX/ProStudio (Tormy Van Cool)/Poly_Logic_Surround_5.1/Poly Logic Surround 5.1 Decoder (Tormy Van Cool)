@@ -1,7 +1,7 @@
 desc:Poly Logic Surround 5.1: Decoder - Tormy Van Cool
+
 /*
   @author: Tormy Van Cool
-  @version: 1.3
   @description:
    Input : track channels 1/2 = Lt / Rt
    Output: 1 L | 2 R | 3 C | 4 LFE (silent) | 5 Ls | 6 Rs   (same order as the Encoder input)
@@ -17,25 +17,37 @@ desc:Poly Logic Surround 5.1: Decoder - Tormy Van Cool
    the LFE in phase into Lt and Rt, a matrix decoder always finds it in C; bass management
    is what moves it to the LFE output.
    8 ms look-ahead (reported to REAPER as plugin delay) so the gates are open in time.
-     
-  @changelog:
-    1.0 = First Release.
 */
 
-slider1:0.866025<0.3,1.2,0.001>Surround weight Ls into Lt (a)
-slider2:0.5<0.1,1.0,0.001>Surround weight Ls into Rt (b)
-slider3:1<0,1,1{Off,On}>Compensate Encoder 3 dB Surround Attenuation
-slider4:0<0,1,1{Off,On}>LFE synthesis (lows of L and R to LFE)
-slider5:120<40,250,1>LFE crossover (Hz)
-slider14:0<0,1,1{Small,Large}>LFE synthesis: Speaker size
-slider6:0<0,2,1{Full (L C R Ls Rs),Phantom Center (L R Ls Rs),3 Stereo (L C R)}>Channel configuration
-slider7:1<0,1,0.1>Output scale
-slider8:0<0,3,1{Movie,P.LOGIC I,Music,Matrix}>Mode
-slider9:20<15,30,1>P.LOGIC I surround delay (ms)
-slider10:0<0,7,1{-3,-2,-1,0,+1,+2,+3,L/R}>Music: Center width
-slider11:0<0,1,1{Off,On}>Music: Panorama
-slider12:0<-3,3,1>Music: Dimension (-3 front ... +3 rear)
-slider13:0<0,1,1{Off,On}>Subbass LFE present (move lows of Center to LFE)
+filename:0,Poly_Logic_Assets/Decoder/Back_Panel.png
+filename:1,Poly_Logic_Assets/Decoder/Spkr_Size_ON.png
+filename:2,Poly_Logic_Assets/Decoder/Spkr_Size_OFF.png
+filename:3,Poly_Logic_Assets/Decoder/LFE_Synthesis_ON.png
+filename:4,Poly_Logic_Assets/Decoder/LFE_Synthesis_OFF.png
+filename:5,Poly_Logic_Assets/Decoder/Panorama_ON.png
+filename:6,Poly_Logic_Assets/Decoder/Panorama_OFF.png
+filename:7,Poly_Logic_Assets/Decoder/LFE_ON.png
+filename:8,Poly_Logic_Assets/Decoder/LFE_OFF.png
+filename:9,Poly_Logic_Assets/Decoder/Rotative_Knob.png
+filename:10,Poly_Logic_Assets/Decoder/Slider.png
+filename:11,Poly_Logic_Assets/Audio/Btn_ON.wav
+filename:12,Poly_Logic_Assets/Audio/Btn_OFF.wav
+filename:13,Poly_Logic_Assets/Audio/Rotary_Switch_ON_OFF.wav
+
+slider1:0.866025<0.3,1.2,0.001>-Surround weight Ls into Lt (a)
+slider2:0.5<0.1,1.0,0.001>-Surround weight Ls into Rt (b)
+slider3:1<0,1,1{Off,On}>-Compensate Encoder 3 dB Surround Attenuation
+slider4:0<0,1,1{Off,On}>-LFE synthesis (lows of L and R to LFE)
+slider5:120<40,250,1>-LFE crossover (Hz)
+slider14:0<0,1,1{Small,Large}>-LFE synthesis: Speaker size
+slider6:0<0,2,1{Full (L C R Ls Rs),Phantom Center (L R Ls Rs),3 Stereo (L C R)}>-Channel configuration
+slider7:1<0.1,1,0.01>-Output scale
+slider8:0<0,3,1{Movie,P.LOGIC I,Music,Matrix}>-Mode
+slider9:20<15,30,1>-P.LOGIC I surround delay (ms)
+slider10:0<0,7,1{-3,-2,-1,0,+1,+2,+3,L/R}>-Music: Center width
+slider11:0<0,1,1{Off,On}>-Music: Panorama
+slider12:0<-3,3,1>-Music: Dimension (-3 front ... +3 rear)
+slider13:0<0,1,1{Off,On}>-Subbass LFE present (move lows of Center to LFE)
 
 in_pin:Lt
 in_pin:Rt
@@ -49,6 +61,7 @@ out_pin:Right Surround
 options:no_meter
 
 @init
+// ---- DSP buffers ----
 lkL = 0;
 lkR = 8192;
 memset(0, 0, 16384);
@@ -58,6 +71,56 @@ dly = 32768;
 memset(dly, 0, 8192);
 dwp = 0;
 
+// ---- Audio UI SFX buffers (stored safely above DSP memory) ----
+sfx_mem_ptr = 65536;
+sfx_on_buf  = 0; sfx_on_len  = 0; sfx_on_nch  = 1; sfx_on_pos  = -1;
+sfx_off_buf = 0; sfx_off_len = 0; sfx_off_nch = 1; sfx_off_pos = -1;
+sfx_rot_buf = 0; sfx_rot_len = 0; sfx_rot_nch = 1; sfx_rot_pos = -1;
+sfx_gain    = 0.35; // UI click volume
+
+function load_wav(file_idx, out_mem) local(h, nch, sr, avail, len) (
+  len = 0;
+  h = file_open(file_idx);
+  h > 0 ? (
+    file_riff(h, nch, sr);
+    nch > 0 ? (
+      avail = file_avail(h);
+      avail > 262144 ? avail = 262144;
+      len = file_mem(h, out_mem, avail);
+    );
+    file_close(h);
+  );
+  _lw_nch = nch > 0 ? nch : 1;
+  len;
+);
+
+sfx_loaded == 0 ? (
+  sfx_on_buf = sfx_mem_ptr;
+  sfx_on_len = load_wav(11, sfx_on_buf);
+  sfx_on_nch = _lw_nch;
+  sfx_mem_ptr += sfx_on_len + 16;
+
+  sfx_off_buf = sfx_mem_ptr;
+  sfx_off_len = load_wav(12, sfx_off_buf);
+  sfx_off_nch = _lw_nch;
+  sfx_mem_ptr += sfx_off_len + 16;
+
+  sfx_rot_buf = sfx_mem_ptr;
+  sfx_rot_len = load_wav(13, sfx_rot_buf);
+  sfx_rot_nch = _lw_nch;
+  sfx_mem_ptr += sfx_rot_len + 16;
+
+  sfx_loaded = 1;
+);
+
+function play_btn_sfx(is_on) (
+  is_on ? (sfx_on_pos = 0;) : (sfx_off_pos = 0;);
+);
+function play_rot_sfx() (
+  sfx_rot_pos = 0;
+);
+
+// ---- Core DSP init ----
 lookN = floor(0.008 * srate);
 lookN > 8000 ? lookN = 8000;
 pdc_delay = lookN;
@@ -68,16 +131,27 @@ wp = 0;
 Sll = Srr = Slr = 0;
 g0 = g1 = g2 = g3 = g4 = g5 = 0;
 
-Din  = 0.139626;    //  8 degrees: gate fully open inside this angle
-Dout = 0.314159;    // 18 degrees: gate fully closed outside this angle
+Din  = 0.139626;    //  8 degrees
+Dout = 0.314159;    // 18 degrees
 aC = 0.785398;      // 45 degrees
 aR = 1.570796;      // 90 degrees
+
+// ---- GUI interaction state ----
+active_ctrl = 0;
+drag_start_y = 0;
+drag_start_val = 0;
+last_mouse_cap = 0;
+hover_id = 0;
+last_click_time = 0;
+last_click_ctrl = 0;
+dbl_click_fired = 0;
+dbl_click_thresh = 0.35; // seconds
+#tt_text = "";
 
 function ss(t, a, b) local(u) (
   t <= a ? 0 : (t >= b ? 1 : (u = (t - a) / (b - a); u * u * (3 - 2 * u)));
 );
 
-// distance between two directions, modulo 180 degrees
 function wrapd(th, tk) local(d) (
   d = th - tk;
   d = d - $pi * floor(d / $pi + 0.5);
@@ -98,58 +172,57 @@ function bqg(x, o, k0, k1, e1, e2) local(y) (
   y;
 );
 
-// 4th-order Linkwitz-Riley high-pass: complements lp4 (lp4 + hp4 = flat magnitude)
 function hp4(x, o) (
   bqg(bqg(x, o, xh0, -2 * xh0, bd1, bd2), o + 4, xh0, -2 * xh0, bd1, bd2);
 );
 
-// 4th-order Linkwitz-Riley low-pass (two cascaded Butterworth stages)
 function lp4(x, o) (
   bq(bq(x, o), o + 4);
 );
 
+function update_dsp_params() (
+  mode = slider8;
+  pw   = 2 * $pi * 7000 / srate;
+  pal1 = sin(pw) / (2 * 0.70710678);  pa1 = 1 + pal1;
+  pc0  = (1 - cos(pw)) * 0.5 / pa1;  pd1 = -2 * cos(pw) / pa1;  pd2 = (1 - pal1) / pa1;
+  hw   = 2 * $pi * 100 / srate;
+  hal  = sin(hw) / (2 * 0.70710678);  ha0 = 1 + hal;
+  hc0  = (1 + cos(hw)) * 0.5 / ha0;  hd1 = -2 * cos(hw) / ha0;  hd2 = (1 - hal) / ha0;
+  dlyN = floor(slider9 * 0.001 * srate);
+  dlyN > 8000 ? dlyN = 8000;
+  cfg  = slider6;
+  cwa  = slider10 / 7 * $pi * 0.5;
+  cwc  = cos(cwa);
+  cws  = sin(cwa) * 0.70710678;
+  pano = slider11 > 0.5;
+  lfep = slider13 > 0.5;
+  dstep = 1.5;
+  dimF = exp(-slider12 * dstep * 0.11512925);
+  dimS = exp( slider12 * dstep * 0.11512925);
+  osc  = slider7;
+  bm   = slider4 > 0.5;
+  fc   = slider5;
+  w0   = 2 * $pi * fc / srate;
+  bal  = sin(w0) / (2 * 0.70710678);
+  ba0  = 1 + bal;
+  bc0  = (1 - cos(w0)) * 0.5 / ba0;
+  bc1  = (1 - cos(w0)) / ba0;
+  bd1  = -2 * cos(w0) / ba0;
+  bd2  = (1 - bal) / ba0;
+  xh0  = (1 + cos(w0)) * 0.5 / ba0;
+  small = slider14 < 0.5;
+  wa   = slider1;
+  wb   = slider2;
+  comp = slider3 > 0.5 ? 1.41421356 : 1;
+  nrm  = 1 / (wa * wa + wb * wb);
+  aLs  = atan2(-wb, wa);
+  aRs  = atan2(-wa, wb);
+  kc   = 1 - exp(-1 / (0.004 * srate));
+  kg   = 1 - exp(-1 / (0.0015 * srate));
+);
+
 @slider
-mode = slider8;
-pw   = 2 * $pi * 7000 / srate;
-// 7 kHz low-pass: 2nd-order Butterworth (fits the SurCode P.LOGIC I measurement within 0.3 dB, 5-14 kHz)
-pal1 = sin(pw) / (2 * 0.70710678);  pa1 = 1 + pal1;
-pc0  = (1 - cos(pw)) * 0.5 / pa1;  pd1 = -2 * cos(pw) / pa1;  pd2 = (1 - pal1) / pa1;
-// 100 Hz high-pass: 2nd-order Butterworth
-hw   = 2 * $pi * 100 / srate;
-hal  = sin(hw) / (2 * 0.70710678);  ha0 = 1 + hal;
-hc0  = (1 + cos(hw)) * 0.5 / ha0;  hd1 = -2 * cos(hw) / ha0;  hd2 = (1 - hal) / ha0;
-dlyN = floor(slider9 * 0.001 * srate);
-dlyN > 8000 ? dlyN = 8000;
-cfg  = slider6;
-cwa  = slider10 / 7 * $pi * 0.5;   // 8 steps: -3 = all in C ... L/R = all in L and R (linear in angle, ASSUMED)
-cwc  = cos(cwa);
-cws  = sin(cwa) * 0.70710678;
-pano = slider11 > 0.5;
-lfep = slider13 > 0.5;
-// Dimension: front/back fade. dstep = dB per step (ASSUMED value, to be calibrated against SurCode)
-dstep = 1.5;
-dimF = exp(-slider12 * dstep * 0.11512925);   // fronts  L R C
-dimS = exp( slider12 * dstep * 0.11512925);   // surrounds Ls Rs
-osc  = slider7;
-bm   = slider4 > 0.5;
-fc   = slider5;
-w0   = 2 * $pi * fc / srate;
-bal  = sin(w0) / (2 * 0.70710678);
-ba0  = 1 + bal;
-bc0  = (1 - cos(w0)) * 0.5 / ba0;
-bc1  = (1 - cos(w0)) / ba0;
-bd1  = -2 * cos(w0) / ba0;
-bd2  = (1 - bal) / ba0;
-xh0  = (1 + cos(w0)) * 0.5 / ba0;
-small = slider14 < 0.5;
-wa   = slider1;
-wb   = slider2;
-comp = slider3 > 0.5 ? 1.41421356 : 1;
-nrm  = 1 / (wa * wa + wb * wb);
-aLs  = atan2(-wb, wa);
-aRs  = atan2(-wa, wb);
-kc   = 1 - exp(-1 / (0.004 * srate));
-kg   = 1 - exp(-1 / (0.0015 * srate));
+update_dsp_params();
 
 @sample
 l = spl0;
@@ -164,8 +237,8 @@ hx = (Sll - Srr) * 0.5;
 dd = sqrt(hx * hx + Slr * Slr);
 
 tr > 0.0000000001 ? (
-  kap = 2 * dd / tr;                       // 0 = no preferred direction, 1 = single direction
-  th  = 0.5 * atan2(2 * Slr, Sll - Srr);   // direction of the dominant component
+  kap = 2 * dd / tr;
+  th  = 0.5 * atan2(2 * Slr, Sll - Srr);
   coh = ss(kap, 0.55, 0.85);
   t0 = coh * (1 - ss(wrapd(th, 0),   Din, Dout));
   t1 = coh * (1 - ss(wrapd(th, aC),  Din, Dout));
@@ -185,7 +258,7 @@ g3 += kg * (t3 - g3);
 g4 += kg * (t4 - g4);
 g5 += kg * (tp - g5);
 
-// ---- look-ahead delay of the audio path ----
+// ---- look-ahead delay ----
 lkL[wp] = l;
 lkR[wp] = r;
 rp = (wp - lookN) & 8191;
@@ -201,7 +274,6 @@ oLs = g3 * comp * nrm * (wa * lD - wb * rD);
 oRs = g4 * comp * nrm * (wb * lD - wa * rD);
 oLF = 0;
 
-// ---- Matrix: passive decoder, no steering: L = Lt, R = Rt, surround = (Lt - Rt) ----
 mode == 3 ? (
   oL  = lD;
   oR  = rD;
@@ -210,11 +282,10 @@ mode == 3 ? (
   oRs = oLs;
 );
 
-// ---- P.LOGIC I: one mono surround (100 Hz - 7 kHz, 20 ms delay) on both surround outputs ----
 mode == 1 ? (
   sm = 0.70710678 * (oLs + oRs);
-  sm = bqg(sm, 40, hc0, -2 * hc0, hd1, hd2);        // 100 Hz high-pass
-  sm = bqg(sm, 44, pc0, 2 * pc0, pd1, pd2);         // 7 kHz low-pass
+  sm = bqg(sm, 40, hc0, -2 * hc0, hd1, hd2);
+  sm = bqg(sm, 44, pc0, 2 * pc0, pd1, pd2);
   dly[dwp] = sm;
   sm = dly[(dwp - dlyN) & 8191];
   dwp = (dwp + 1) & 8191;
@@ -222,50 +293,39 @@ mode == 1 ? (
   oRs = sm;
 );
 
-// ---- Music mode ----
 mode == 2 ? (
-  // Panorama: the front stereo signal is also diverged to the surround outputs
   pano ? (
     oLs += 0.70710678 * oL;
     oRs += 0.70710678 * oR;
   );
-  // Center width: -3 = center stays in C, L/R = center fully diverged to L and R (phantom)
   oL += cws * oC;
   oR += cws * oC;
   oC *= cwc;
-  // Dimension: fade between front speakers and surrounds
   oL *= dimF; oR *= dimF; oC *= dimF;
   oLs *= dimS; oRs *= dimS;
 );
 
-// ---- Subbass LFE present: the encoded LFE sits in C; move its lows (below the crossover) to the LFE output ----
 lfep ? (
   oLF += lp4(oC, 56);
   oC   = hp4(oC, 64);
 );
 
-// ---- channel configuration: fold missing speakers into the existing ones (-3 dB) ----
-cfg == 1 ? (               // Phantom Center: no C speaker, C goes to L and R
+cfg == 1 ? (
   oL += 0.70710678 * oC;
   oR += 0.70710678 * oC;
   oC  = 0;
 );
-cfg == 2 ? (               // 3 Stereo: no surround speakers, Ls to L and Rs to R
+cfg == 2 ? (
   oL += 0.70710678 * oLs;
   oR += 0.70710678 * oRs;
   oLs = 0;
   oRs = 0;
 );
 
-// ---- LFE synthesis (as in the newer SurCode): lows of the front L and R are derived to the LFE output ----
-// Small: below the crossover goes only to the LFE, above the crossover to the other channels.
-// Large: the channels stay full range, the LFE receives the derived lows.
-// The lows of Ls and Rs are included too, so no bass is lost.
-// The lows of the Center (encoded LFE) are included, unless 'Subbass LFE present' already handles them.
 bm ? (
   oLF += 0.5 * (lp4(oL, 0) + lp4(oR, 8));
-  oLF += 0.5 * (lp4(oLs, 24) + lp4(oRs, 32));   // lows of the surrounds, averaged like L and R
-  lfep ? 0 : (oLF += lp4(oC, 112));      // lows of the Center (where the encoded LFE sits) also go to the LFE
+  oLF += 0.5 * (lp4(oLs, 24) + lp4(oRs, 32));
+  lfep ? 0 : (oLF += lp4(oC, 112));
   small ? (
     oL  = hp4(oL, 72);
     oR  = hp4(oR, 80);
@@ -275,11 +335,318 @@ bm ? (
   );
 );
 
-// ---- output scale (master gain of all outputs) ----
-spl0 = oL * osc;
-spl1 = oR * osc;
+// ---- Mix UI Sound Effects (L/R only) ----
+ui_l = 0; ui_r = 0;
+sfx_on_pos >= 0 ? (
+  ui_l += sfx_on_buf[sfx_on_pos] * sfx_gain;
+  ui_r += sfx_on_buf[sfx_on_pos + (sfx_on_nch > 1 ? 1 : 0)] * sfx_gain;
+  sfx_on_pos += sfx_on_nch;
+  sfx_on_pos >= sfx_on_len ? sfx_on_pos = -1;
+);
+sfx_off_pos >= 0 ? (
+  ui_l += sfx_off_buf[sfx_off_pos] * sfx_gain;
+  ui_r += sfx_off_buf[sfx_off_pos + (sfx_off_nch > 1 ? 1 : 0)] * sfx_gain;
+  sfx_off_pos += sfx_off_nch;
+  sfx_off_pos >= sfx_off_len ? sfx_off_pos = -1;
+);
+sfx_rot_pos >= 0 ? (
+  ui_l += sfx_rot_buf[sfx_rot_pos] * sfx_gain;
+  ui_r += sfx_rot_buf[sfx_rot_pos + (sfx_rot_nch > 1 ? 1 : 0)] * sfx_gain;
+  sfx_rot_pos += sfx_rot_nch;
+  sfx_rot_pos >= sfx_rot_len ? sfx_rot_pos = -1;
+);
+
+spl0 = oL * osc + ui_l;
+spl1 = oR * osc + ui_r;
 spl2 = oC * osc;
 spl3 = oLF * osc;
 spl4 = oLs * osc;
 spl5 = oRs * osc;
 
+@gfx 1598 624
+gfx_clear = 0;
+
+// ---- Draw Back Panel ----
+gfx_x = 0; gfx_y = 0;
+gfx_blit(0, 1, 0);
+
+// ---- Helper functions ----
+function in_rect(mx, my, cx, cy, w, h) (
+  mx >= cx - w*0.5 && mx <= cx + w*0.5 && my >= cy - h*0.5 && my <= cy + h*0.5;
+);
+
+function draw_centered_rot(img, cx, cy, w, h, deg) local(rad) (
+  rad = -deg * $pi / 180; // 0=Up, +90=West, -90=East
+  gfx_x = cx - w*0.5;
+  gfx_y = cy - h*0.5;
+  gfx_blit(img, 1, rad, 0, 0, w, h, cx - w*0.5, cy - h*0.5, w, h);
+);
+
+function draw_btn(id, img_on, img_off, cx, cy, w, h, state) (
+  gfx_x = cx - w*0.5;
+  gfx_y = cy - h*0.5;
+  gfx_blit(state ? img_on : img_off, 1, 0);
+  in_rect(mouse_x, mouse_y, cx, cy, w, h) ? (
+    hover_id = id;
+    (mouse_cap & 1) && !(last_mouse_cap & 1) ? (
+      active_ctrl = id;
+    );
+  );
+);
+
+function draw_knob(id, cx, cy, w, h, deg) (
+  draw_centered_rot(9, cx, cy, w, h, deg);
+  in_rect(mouse_x, mouse_y, cx, cy, w, h) ? (
+    hover_id = id;
+    (mouse_cap & 1) && !(last_mouse_cap & 1) ? (
+      active_ctrl = id;
+      drag_start_y = mouse_y;
+    );
+  );
+);
+
+function draw_slider_v(id, cx, y_min, y_max, w, h, val, vmin, vmax) local(norm, cy) (
+  norm = (val - vmin) / (vmax - vmin);
+  norm < 0 ? norm = 0; norm > 1 ? norm = 1;
+  cy = y_min + norm * (y_max - y_min); // y_min=451 (bottom), y_max=174 (top)
+  gfx_x = cx - w*0.5;
+  gfx_y = cy - h*0.5;
+  gfx_blit(10, 1, 0);
+  (in_rect(mouse_x, mouse_y, cx, cy, w, h) || in_rect(mouse_x, mouse_y, cx, (y_min+y_max)*0.5, w, abs(y_min-y_max)+h)) ? (
+    hover_id = id;
+    (mouse_cap & 1) && !(last_mouse_cap & 1) ? (
+      active_ctrl = id;
+      drag_start_y = mouse_y;
+      drag_start_val = val;
+    );
+  );
+);
+
+hover_id = 0;
+
+// ---- Draw & hit-test PUSHBUTTONS ----
+draw_btn(1, 1, 2, 799, 361, 162, 116, slider14 > 0.5); // SPEAKER SIZE
+draw_btn(2, 3, 4, 799, 518, 162, 116, slider4 > 0.5);  // SYNTHESIS
+draw_btn(3, 5, 6, 524, 518, 162, 116, slider11 > 0.5); // PANORAMA (y: 518)
+draw_btn(4, 7, 8, 206, 518, 162, 116, slider13 > 0.5); // LFE ON/OFF
+draw_btn(5, 7, 8, 1000, 518, 163, 116, slider3 > 0.5); // 3dB SURROUND ATTENUATION
+
+// ---- Draw & hit-test ROTATIVE SWITCHES ----
+ang_cfg = 45 - slider6 * 45;
+draw_knob(10, 206, 153, 132, 132, ang_cfg);
+
+ang_mode = 90 - slider8 * 60;
+draw_knob(11, 206, 363, 132, 132, ang_mode);
+
+ang_dim = -slider12 * 45;
+draw_knob(12, 523, 153, 132, 132, ang_dim);
+
+ang_cw = 135 - slider10 * (270 / 7);
+draw_knob(13, 523, 363, 132, 132, ang_cw);
+
+ang_xo = 135 - ((slider5 - 40) / 210) * 270;
+draw_knob(14, 799, 153, 132, 132, ang_xo);
+
+// ---- Draw & hit-test SLIDERS ----
+draw_slider_v(20, 1153, 451, 174, 72, 119, slider1, 0.3, 1.2); // Ls into Lt (a)
+draw_slider_v(21, 1230, 451, 174, 72, 119, slider2, 0.1, 1.0); // Ls into Rt (b)
+draw_slider_v(22, 1307, 451, 174, 72, 119, slider9, 15,  30);  // P.LOGIC I (ms)
+draw_slider_v(23, 1384, 451, 174, 72, 119, slider7, 0.1, 1.0); // Output scale
+
+// ---- Detect Mouse Click & Double Click ----
+mouse_down_edge = (mouse_cap & 1) && !(last_mouse_cap & 1);
+mouse_down_edge && active_ctrl > 0 ? (
+  time_precise(now);
+  is_dbl = (active_ctrl == last_click_ctrl) && ((now - last_click_time) <= dbl_click_thresh);
+  last_click_time = now;
+  last_click_ctrl = active_ctrl;
+  dbl_click_fired = 0;
+
+  is_dbl ? (
+    active_ctrl == 10 ? (slider6  != 0        ? (slider6  = 0;        play_rot_sfx(); slider_automate(slider6);  update_dsp_params();); dbl_click_fired = 1;);
+    active_ctrl == 11 ? (slider8  != 0        ? (slider8  = 0;        play_rot_sfx(); slider_automate(slider8);  update_dsp_params();); dbl_click_fired = 1;);
+    active_ctrl == 12 ? (slider12 != 0        ? (slider12 = 0;        play_rot_sfx(); slider_automate(slider12); update_dsp_params();); dbl_click_fired = 1;);
+    active_ctrl == 13 ? (slider10 != 0        ? (slider10 = 0;        play_rot_sfx(); slider_automate(slider10); update_dsp_params();); dbl_click_fired = 1;);
+    active_ctrl == 14 ? (slider5  != 120      ? (slider5  = 120;      play_rot_sfx(); slider_automate(slider5);  update_dsp_params();); dbl_click_fired = 1;);
+    active_ctrl == 20 ? (slider1  = 0.866025; slider_automate(slider1); update_dsp_params(); dbl_click_fired = 1;);
+    active_ctrl == 21 ? (slider2  = 0.5;      slider_automate(slider2); update_dsp_params(); dbl_click_fired = 1;);
+    active_ctrl == 22 ? (slider9  = 20;       slider_automate(slider9); update_dsp_params(); dbl_click_fired = 1;);
+    active_ctrl == 23 ? (slider7  = 1.0;      slider_automate(slider7); update_dsp_params(); dbl_click_fired = 1;);
+    dbl_click_fired ? (active_ctrl = 0; last_click_time = 0;);
+  ) : (
+    active_ctrl == 1 ? (slider14 = slider14 > 0.5 ? 0 : 1; play_btn_sfx(slider14 > 0.5); slider_automate(slider14); update_dsp_params(); active_ctrl = 0;);
+    active_ctrl == 2 ? (slider4  = slider4  > 0.5 ? 0 : 1; play_btn_sfx(slider4  > 0.5); slider_automate(slider4);  update_dsp_params(); active_ctrl = 0;);
+    active_ctrl == 3 ? (slider11 = slider11 > 0.5 ? 0 : 1; play_btn_sfx(slider11 > 0.5); slider_automate(slider11); update_dsp_params(); active_ctrl = 0;);
+    active_ctrl == 4 ? (slider13 = slider13 > 0.5 ? 0 : 1; play_btn_sfx(slider13 > 0.5); slider_automate(slider13); update_dsp_params(); active_ctrl = 0;);
+    active_ctrl == 5 ? (slider3  = slider3  > 0.5 ? 0 : 1; play_btn_sfx(slider3  > 0.5); slider_automate(slider3);  update_dsp_params(); active_ctrl = 0;);
+
+    active_ctrl == 10 ? drag_start_val = slider6;
+    active_ctrl == 11 ? drag_start_val = slider8;
+    active_ctrl == 12 ? drag_start_val = slider12;
+    active_ctrl == 13 ? drag_start_val = slider10;
+    active_ctrl == 14 ? drag_start_val = slider5;
+  );
+);
+
+// ---- Handle Dragging ----
+(mouse_cap & 1) ? (
+  dy = drag_start_y - mouse_y;
+
+  active_ctrl == 10 ? (
+    nv = floor(drag_start_val + dy / 28 + 0.5);
+    nv < 0 ? nv = 0; nv > 2 ? nv = 2;
+    nv != slider6 ? (slider6 = nv; play_rot_sfx(); slider_automate(slider6); update_dsp_params(););
+  );
+  active_ctrl == 11 ? (
+    nv = floor(drag_start_val + dy / 28 + 0.5);
+    nv < 0 ? nv = 0; nv > 3 ? nv = 3;
+    nv != slider8 ? (slider8 = nv; play_rot_sfx(); slider_automate(slider8); update_dsp_params(););
+  );
+  active_ctrl == 12 ? (
+    nv = floor(drag_start_val + dy / 22 + 0.5);
+    nv < -3 ? nv = -3; nv > 3 ? nv = 3;
+    nv != slider12 ? (slider12 = nv; play_rot_sfx(); slider_automate(slider12); update_dsp_params(););
+  );
+  active_ctrl == 13 ? (
+    nv = floor(drag_start_val + dy / 20 + 0.5);
+    nv < 0 ? nv = 0; nv > 7 ? nv = 7;
+    nv != slider10 ? (slider10 = nv; play_rot_sfx(); slider_automate(slider10); update_dsp_params(););
+  );
+  active_ctrl == 14 ? (
+    // Crossover: step switch (step = 1 Hz), audible click on each step
+    nv = floor(drag_start_val + dy / 2 + 0.5);
+    nv < 40 ? nv = 40; nv > 250 ? nv = 250;
+    nv != slider5 ? (slider5 = nv; play_rot_sfx(); slider_automate(slider5); update_dsp_params(););
+  );
+
+  active_ctrl == 20 ? (
+    nv = 0.3 + ((451 - mouse_y) / (451 - 174)) * (1.2 - 0.3);
+    nv < 0.3 ? nv = 0.3; nv > 1.2 ? nv = 1.2;
+    slider1 = floor(nv * 1000 + 0.5) / 1000;
+    slider_automate(slider1); update_dsp_params();
+  );
+  active_ctrl == 21 ? (
+    nv = 0.1 + ((451 - mouse_y) / (451 - 174)) * (1.0 - 0.1);
+    nv < 0.1 ? nv = 0.1; nv > 1.0 ? nv = 1.0;
+    slider2 = floor(nv * 1000 + 0.5) / 1000;
+    slider_automate(slider2); update_dsp_params();
+  );
+  active_ctrl == 22 ? (
+    nv = 15 + ((451 - mouse_y) / (451 - 174)) * (30 - 15);
+    nv < 15 ? nv = 15; nv > 30 ? nv = 30;
+    slider9 = floor(nv + 0.5);
+    slider_automate(slider9); update_dsp_params();
+  );
+  active_ctrl == 23 ? (
+    nv = 0.1 + ((451 - mouse_y) / (451 - 174)) * (1.0 - 0.1);
+    nv < 0.1 ? nv = 0.1; nv > 1.0 ? nv = 1.0;
+    slider7 = floor(nv * 100 + 0.5) / 100;
+    slider_automate(slider7); update_dsp_params();
+  );
+) : (
+  active_ctrl = 0;
+);
+
+// ---- Handle Mouse Wheel ----
+mouse_wheel != 0 && hover_id > 0 ? (
+  wdir = mouse_wheel > 0 ? 1 : -1;
+  mouse_wheel = 0;
+
+  hover_id == 1 ? (nv = wdir > 0 ? 1 : 0; nv != slider14 ? (slider14 = nv; play_btn_sfx(slider14 > 0.5); slider_automate(slider14); update_dsp_params();););
+  hover_id == 2 ? (nv = wdir > 0 ? 1 : 0; nv != slider4  ? (slider4  = nv; play_btn_sfx(slider4  > 0.5); slider_automate(slider4);  update_dsp_params();););
+  hover_id == 3 ? (nv = wdir > 0 ? 1 : 0; nv != slider11 ? (slider11 = nv; play_btn_sfx(slider11 > 0.5); slider_automate(slider11); update_dsp_params();););
+  hover_id == 4 ? (nv = wdir > 0 ? 1 : 0; nv != slider13 ? (slider13 = nv; play_btn_sfx(slider13 > 0.5); slider_automate(slider13); update_dsp_params();););
+  hover_id == 5 ? (nv = wdir > 0 ? 1 : 0; nv != slider3  ? (slider3  = nv; play_btn_sfx(slider3  > 0.5); slider_automate(slider3);  update_dsp_params();););
+
+  hover_id == 10 ? (
+    nv = slider6 + wdir; nv < 0 ? nv = 0; nv > 2 ? nv = 2;
+    nv != slider6 ? (slider6 = nv; play_rot_sfx(); slider_automate(slider6); update_dsp_params(););
+  );
+  hover_id == 11 ? (
+    nv = slider8 + wdir; nv < 0 ? nv = 0; nv > 3 ? nv = 3;
+    nv != slider8 ? (slider8 = nv; play_rot_sfx(); slider_automate(slider8); update_dsp_params(););
+  );
+  hover_id == 12 ? (
+    nv = slider12 + wdir; nv < -3 ? nv = -3; nv > 3 ? nv = 3;
+    nv != slider12 ? (slider12 = nv; play_rot_sfx(); slider_automate(slider12); update_dsp_params(););
+  );
+  hover_id == 13 ? (
+    nv = slider10 + wdir; nv < 0 ? nv = 0; nv > 7 ? nv = 7;
+    nv != slider10 ? (slider10 = nv; play_rot_sfx(); slider_automate(slider10); update_dsp_params(););
+  );
+  hover_id == 14 ? (
+    nv = slider5 + wdir; nv < 40 ? nv = 40; nv > 250 ? nv = 250;
+    nv != slider5 ? (slider5 = nv; play_rot_sfx(); slider_automate(slider5); update_dsp_params(););
+  );
+
+  hover_id == 20 ? (
+    nv = floor((slider1 + wdir * 0.01) * 1000 + 0.5) / 1000;
+    nv < 0.3 ? nv = 0.3; nv > 1.2 ? nv = 1.2;
+    nv != slider1 ? (slider1 = nv; slider_automate(slider1); update_dsp_params(););
+  );
+  hover_id == 21 ? (
+    nv = floor((slider2 + wdir * 0.01) * 1000 + 0.5) / 1000;
+    nv < 0.1 ? nv = 0.1; nv > 1.0 ? nv = 1.0;
+    nv != slider2 ? (slider2 = nv; slider_automate(slider2); update_dsp_params(););
+  );
+  hover_id == 22 ? (
+    nv = slider9 + wdir;
+    nv < 15 ? nv = 15; nv > 30 ? nv = 30;
+    nv != slider9 ? (slider9 = nv; slider_automate(slider9); update_dsp_params(););
+  );
+  hover_id == 23 ? (
+    nv = floor((slider7 + wdir * 0.01) * 100 + 0.5) / 100;
+    nv < 0.1 ? nv = 0.1; nv > 1.0 ? nv = 1.0;
+    nv != slider7 ? (slider7 = nv; slider_automate(slider7); update_dsp_params(););
+  );
+);
+
+// ---- Tooltips (hover or active drag) ----
+tt_id = active_ctrl > 0 ? active_ctrl : hover_id;
+tt_id > 0 ? (
+  #tt_text = "";
+  tt_id == 10 ? (
+    slider6 == 0 ? #tt_text = "Channel Config: Full (L R C Ls Rs)" :
+    slider6 == 1 ? #tt_text = "Channel Config: L R Ls Rs" :
+                   #tt_text = "Channel Config: 3 Stereo (L C R)";
+  ) :
+  tt_id == 11 ? (
+    slider8 == 0 ? #tt_text = "Mode: Movie" :
+    slider8 == 1 ? #tt_text = "Mode: P.LOGIC I" :
+    slider8 == 2 ? #tt_text = "Mode: Music" :
+                   #tt_text = "Mode: Matrix";
+  ) :
+  tt_id == 12 ? sprintf(#tt_text, "Dimension: %+.0f", slider12) :
+  tt_id == 13 ? (
+    slider10 == 7 ? #tt_text = "Center Width: L/R" :
+    sprintf(#tt_text, "Center Width: %+.0f", slider10 - 3);
+  ) :
+  tt_id == 14 ? sprintf(#tt_text, "Crossover: %.0f Hz", slider5) :
+  tt_id == 20 ? sprintf(#tt_text, "Ls -> Lt (a): %.3f", slider1) :
+  tt_id == 21 ? sprintf(#tt_text, "Ls -> Rt (b): %.3f", slider2) :
+  tt_id == 22 ? sprintf(#tt_text, "P.LOGIC I Delay: %.0f ms", slider9) :
+  tt_id == 23 ? sprintf(#tt_text, "Output Scale: %.2f", slider7) :
+  tt_id == 1  ? sprintf(#tt_text, "Speaker Size: %s", slider14 > 0.5 ? "Large" : "Small") :
+  tt_id == 2  ? sprintf(#tt_text, "LFE Synthesis: %s", slider4 > 0.5 ? "ON" : "OFF") :
+  tt_id == 3  ? sprintf(#tt_text, "Panorama: %s", slider11 > 0.5 ? "ON" : "OFF") :
+  tt_id == 4  ? sprintf(#tt_text, "Subbass LFE: %s", slider13 > 0.5 ? "ON" : "OFF") :
+  tt_id == 5  ? sprintf(#tt_text, "3 dB Surround Comp: %s", slider3 > 0.5 ? "ON" : "OFF");
+
+  strlen(#tt_text) > 0 ? (
+    gfx_setfont(1, "Arial", 16, 'b');
+    gfx_measurestr(#tt_text, tw, th);
+    tx = mouse_x + 14;
+    ty = mouse_y - th - 14;
+    tx + tw + 12 > 1598 ? tx = mouse_x - tw - 20;
+    ty < 4 ? ty = mouse_y + 20;
+    gfx_set(0.08, 0.08, 0.1, 0.92);
+    gfx_rect(tx, ty, tw + 12, th + 8);
+    gfx_set(0.95, 0.8, 0.25, 0.95);
+    gfx_rect(tx, ty, tw + 12, th + 8, 0);
+    gfx_x = tx + 6; gfx_y = ty + 4;
+    gfx_set(1, 1, 1, 1);
+    gfx_drawstr(#tt_text);
+  );
+);
+
+last_mouse_cap = mouse_cap;
