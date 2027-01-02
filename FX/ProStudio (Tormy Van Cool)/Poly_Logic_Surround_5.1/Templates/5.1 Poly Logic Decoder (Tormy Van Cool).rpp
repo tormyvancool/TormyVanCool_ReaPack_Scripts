@@ -264,7 +264,7 @@
       CHANMODE 0
       GUID {D2A99790-98B2-4495-826D-8037B9131DFB}
       <SOURCE WAVE
-        FILE "C:\Users\Tormy Van Cool\AppData\Roaming\REAPER\Data\TormyVanCool\5.1 Poly Logic Encoder Template\SurCode Encoded.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\SurCode Encoded.wav"
       >
     >
     <ITEM
@@ -286,7 +286,7 @@
       CHANMODE 0
       GUID {56122C4D-1A59-4D54-A85A-7FAE8859BDF7}
       <SOURCE WAVE
-        FILE "C:\Users\Tormy Van Cool\AppData\Roaming\REAPER\Data\TormyVanCool\5.1 Poly Logic Encoder Template\SurCode-10kHz.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\SurCode-10kHz.wav"
       >
     >
     <ITEM
@@ -308,7 +308,7 @@
       CHANMODE 0
       GUID {7EF25D84-FB3F-4B20-9C22-A323F0C20E70}
       <SOURCE WAVE
-        FILE "C:\Users\Tormy Van Cool\AppData\Roaming\REAPER\Data\TormyVanCool\5.1 Poly Logic Encoder Template\SurCode 50 Hz.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\SurCode 50 Hz.wav"
       >
     >
   >
@@ -490,20 +490,5 @@
     MIDIOUT -1 -1
     MAINSEND 1 0
     HWOUT 1792 0 1 0 0 0 0 -1:U -1
-  >
-  <EXTENSIONS
-    <SOWER 2.1 0 -1 0 0 1 0 0 0 63 0 0 0 200 200 4294967295 4294967295 1 0
-    >
-    <SWSAUTOCOLOR
-      {00000000-0000-0000-0000-000000000000} 0 "" "" ""
-      {0C3C4C0B-1D47-44E7-94FF-CCA4800FC1E3} 0 "" "" ""
-      {D4065B88-D936-4AD4-97C6-E537C5DE10E6} 0 "" "" ""
-      {E2E81CB5-C61F-4FE8-98F8-0FF89EB20726} 0 "" "" ""
-      {9A897D4E-9717-488F-877E-DB7B382245BB} 0 "" "" ""
-      {0FF4BDBA-951B-44CA-9BCE-5334FB4C1591} 0 "" "" ""
-      {37BD17A3-7A8B-4C3E-8BBB-53BAFAA6332F} 0 "" "" ""
-      {2EAF13E7-497B-48E9-8D04-8E4649373311} 0 "" "" ""
-      {0340DE6A-A570-4700-929E-00C42F7F2D89} 0 "" "" ""
-    >
   >
 >
