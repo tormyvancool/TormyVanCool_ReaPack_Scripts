@@ -1,4 +1,4 @@
-<REAPER_PROJECT 0.1 "7.86/win64" 1798883583 0
+<REAPER_PROJECT 0.1 "7.86/win64" 1798889058 0
   <NOTES 0 2
   >
   RIPPLE 0 0
@@ -18,7 +18,7 @@
   TIMEMODE 0 2 0 25 0 8 8 0
   VIDEO_CONFIG 0 0 259
   PANMODE 3
-  CURSOR 0
+  CURSOR 10
   ZOOM 46.4399628750142 0 0
   VZOOMEX 11.53211498 0
   USE_REC_CFG 0
@@ -181,7 +181,7 @@
       GUID {5EF1CA15-9BB6-4F3C-8DF8-C0C86C37799A}
       RECPASS 3
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/Mono Track - Female Voice - 01-270102_0944-01.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\Mono Track - Female Voice - 01-270102_0944-01.wav"
       >
     >
   >
@@ -341,7 +341,7 @@
       GUID {ED798D79-BBBB-4F6B-ABD6-5D7BEB55CE32}
       RECPASS 6
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/Mono Track + Automation - Channels Identification - 02-270102_0947.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\Mono Track + Automation - Channels Identification - 02-270102_0947.wav"
       >
     >
   >
@@ -360,7 +360,7 @@
     SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
     FIXEDLANES 9 1 0 0 0
     LANEREC -1 -1 -1 0
-    SEL 1
+    SEL 0
     REC 0 1024 0 0 0 0 0 0
     VU 66
     TRACKHEIGHT 71 0 0 0 0 0 0
@@ -401,7 +401,7 @@
       FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
       FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
       MUTE 0 0
-      SEL 1
+      SEL 0
       IGUID {0B388AA9-80A6-4510-8BD7-99EBC409C1FD}
       IID 639
       NAME "Stereo Track - Female Voice HIp-Hop - 03-270102_1020-01.wav"
@@ -412,7 +412,7 @@
       GUID {80445B93-3743-4D77-8E1D-A96DDD54ECD4}
       RECPASS 8
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/Stereo Track - Female Voice HIp-Hop - 03-270102_1020-01.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\Stereo Track - Female Voice HIp-Hop - 03-270102_1020-01.wav"
       >
     >
   >
@@ -431,10 +431,10 @@
     SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
     FIXEDLANES 9 1 0 0 0
     LANEREC -1 -1 -1 0
-    SEL 0
+    SEL 1
     REC 0 0 0 0 0 0 0 0
     VU 66
-    TRACKHEIGHT 74 0 0 0 0 0 0
+    TRACKHEIGHT 136 0 0 0 0 0 0
     INQ 0 0 0 0.5 100 0 0 100
     NCHAN 6
     FX 1
@@ -442,6 +442,30 @@
     PERF 0
     MIDIOUT -1 -1
     MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 10
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 1
+      IGUID {A4DD9D14-48C4-4642-8A25-8CF05DEEC2C5}
+      IID 647
+      <NOTES
+        |Channels Sequence
+        |L, R, C, LFE, Ls, Rs
+      >
+      IMGRESOURCEFLAGS 3
+      NOTESWND 1465 762 1964 1159
+    >
   >
   <TRACK {C79038F2-D764-442C-8641-48093A1E61A5}
     NAME L
@@ -489,7 +513,7 @@
       CHANMODE 0
       GUID {E100A579-E598-40D1-B20E-8C8FC251F96E}
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/L.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\L.wav"
       >
     >
   >
@@ -539,7 +563,7 @@
       CHANMODE 0
       GUID {E9B798CA-E837-45C3-9155-BCA84228365D}
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/R.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\R.wav"
       >
     >
   >
@@ -589,7 +613,7 @@
       CHANMODE 0
       GUID {596DB401-EC87-4A3A-907B-E08C19CBE283}
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/C.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\C.wav"
       >
     >
   >
@@ -639,7 +663,7 @@
       CHANMODE 0
       GUID {204BFACE-7244-475E-9537-AEC095B390C4}
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/LFE.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\LFE.wav"
       >
     >
   >
@@ -689,7 +713,7 @@
       CHANMODE 0
       GUID {DC73C7A2-0747-4D16-B8D7-D7E88EBF60C8}
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/Ls.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\Ls.wav"
       >
     >
   >
@@ -739,25 +763,8 @@
       CHANMODE 0
       GUID {0045514E-4ECF-4F52-9927-19C9209F5E3B}
       <SOURCE WAVE
-        FILE "../Data/TormyVanCool/5.1 Poly Logic Encoder Template/Rs.wav"
+        FILE "..\Data\TormyVanCool\5.1 Poly Logic Encoder Template\Rs.wav"
       >
-    >
-  >
-  <EXTENSIONS
-    <SOWER 2.1 0 -1 0 0 1 0 0 0 63 0 0 0 200 200 4294967295 4294967295 1 0
-    >
-    <SWSAUTOCOLOR
-      {00000000-0000-0000-0000-000000000000} 0 "" "" ""
-      {030016E8-CFD8-4299-9A2C-2011D53070DE} 0 "" "" ""
-      {9A5D09BC-9705-437A-8982-8AC7B21CD5C1} 50387686 "tom.png" "" ""
-      {5C72A24F-D790-468A-8EE4-EB9E28E8F5C6} 0 "" "" ""
-      {201FF395-CFCC-45A4-B00D-204CDDA174B2} 0 "" "" ""
-      {C79038F2-D764-442C-8641-48093A1E61A5} 0 "" "" ""
-      {6FF59F65-F40B-4A98-87B8-F3262A45E365} 0 "" "" ""
-      {59152565-2BD0-4E9F-BF4C-7B82498ACE8C} 0 "" "" ""
-      {F7F2D61A-6CA2-4AFF-80A8-C9ACE44FA5D9} 0 "" "" ""
-      {B6DA024B-C9B9-40ED-A2EE-F37051E09FDA} 0 "" "" ""
-      {7ECFEEDD-9DDD-40CC-81CA-67D68F5F832B} 0 "" "" ""
     >
   >
 >
