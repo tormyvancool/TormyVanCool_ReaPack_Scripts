@@ -1,0 +1,414 @@
+desc:Pan-Scope Stereo - 5.1 - Tormy Van Cool
+
+slider1:0<0,2,1{Constant power (sin/cos),Balance (REAPER default style),Linear (equal gain)}>Pan law
+slider2:-48<-96,-24,1>Floor (dB, V point)
+slider3:300<20,2000,1>Readout response (ms)
+slider4:0<0,1,1{Peak,RMS}>Readout detector
+
+slider5:0<0,1,1{V8 signal trace,V7 envelope dots}>View
+slider6:1<0.1,10,0.1>Display zoom
+slider7:0<0,1,1{Stereo,5.1}>Format
+
+in_pin:Left
+in_pin:Right
+in_pin:Center
+in_pin:LFE
+in_pin:Left Surround
+in_pin:Right Surround
+out_pin:Left
+out_pin:Right
+out_pin:Center
+out_pin:LFE
+out_pin:Left Surround
+out_pin:Right Surround
+
+options:gfx_hz=60
+
+@init
+gfx_ext_retina = 1;
+BUF = 1024;        // samples shown on screen
+function ap(x c) instance(x1 x2 y1 y2) local(y) (
+  y = c * (x + y2) - x2;
+  x2 = x1; x1 = x; y2 = y1; y1 = y;
+  y;
+);
+// amplitude envelope of each channel: a steady sine gives a constant value
+function chain_i(x) instance(a b c d z) local(v o) (
+  v = this.d.ap(this.c.ap(this.b.ap(this.a.ap(x, sqr(0.6923878)), sqr(0.9360654323)),
+                 sqr(0.9882295227)), sqr(0.9987488453));
+  o = z; z = v;      // one sample delay on this branch
+  o;
+);
+function chain_q(x) instance(a b c d) (
+  this.d.ap(this.c.ap(this.b.ap(this.a.ap(x, sqr(0.4021921162)), sqr(0.8561710882)),
+             sqr(0.9722909546)), sqr(0.9952884791));
+);
+function fan(radius) local(k, a0, a1, segs) (
+  segs = 32;
+  k = 0;
+  loop(segs,
+    a0 = -$pi * 0.25 + k * $pi * 0.5 / segs;
+    a1 = a0 + $pi * 0.5 / segs;
+    gfx_triangle(ox, oy,
+                 ox + sin(a0) * radius, oy - cos(a0) * radius,
+                 ox + sin(a1) * radius, oy - cos(a1) * radius);
+    k += 1;
+  );
+);
+function label(x, y, str) (
+  gfx_measurestr(str, mw, mh);
+  gfx_x = x - mw * 0.5; gfx_y = y - mh * 0.5;
+  gfx_drawstr(str);
+);
+// direction and focus of five speakers (energy vector), C = 0, clockwise
+function vec(el, ec, er, els, ers) (
+  pl = el * el; pc = ec * ec; pr5 = er * er; pls = els * els; prs = ers * ers;
+  ptot = pl + pc + pr5 + pls + prs;
+  ptot > 0 ? (
+    vx = ((pr5 - pl) * sin($pi / 6) + (prs - pls) * sin($pi * 11 / 18)) / ptot;
+    vy = (pc + (pl + pr5) * cos($pi / 6) + (pls + prs) * cos($pi * 11 / 18)) / ptot;
+  ) : ( vx = vy = 0; );
+);
+function spoke(deg, name) local(a) (
+  a = deg * $pi / 180;
+  gfx_set(0.6, 0.8, 1, 0.14);
+  gfx_line(mx, my, mx + sin(a) * mr, my - cos(a) * mr, 1);
+  gfx_set(0.80, 0.86, 0.95, 1);
+  gfx_circle(mx + sin(a) * mr, my - cos(a) * mr, 3 * s, 1, 1);
+  label(mx + sin(a) * (mr + 16 * s), my - cos(a) * (mr + 14 * s), name);
+);
+function todb(v) (
+  v > 0.0000001 ? 20 * log10(v) : -200;
+);
+function button(x, w, on, name) (
+  on ? gfx_set(col_r, col_g, col_b, 0.9) : gfx_set(0.18, 0.21, 0.28, 1);
+  gfx_rect(x, bt_y, w - s, bt_h);
+  on ? gfx_set(0.04, 0.06, 0.09, 1) : gfx_set(0.7, 0.76, 0.86, 1);
+  label(x + w * 0.5, bt_y + bt_h * 0.5, name);
+);
+ring_l = 0;
+ring_r = BUF;
+raw_l = 2 * BUF;
+raw_r = 3 * BUF;
+wpos = 0;
+env_c = 4 * BUF; env_ls = 5 * BUF; env_rs = 6 * BUF;
+msC = msLs = msRs = envF = 0;
+envL = envR = 0;
+msL = msR = msLR = 0;
+
+@slider
+coef = exp(-1 / (srate * slider3 * 0.001));
+
+@sample
+// Analysis only: the audio passes through untouched.
+li = li_.chain_i(spl0); lq = lq_.chain_q(spl0);
+ri = ri_.chain_i(spl1); rq = rq_.chain_q(spl1);
+ring_l[wpos] = sqrt(li * li + lq * lq);
+ring_r[wpos] = sqrt(ri * ri + rq * rq);
+raw_l[wpos] = spl0;
+raw_r[wpos] = spl1;
+// ---------- 5.1: channels 3..6 = C, LFE, Ls, Rs ----------
+slider7 == 1 ? (
+  ci = ci_.chain_i(spl2); cq = cq_.chain_q(spl2);
+  si = si_.chain_i(spl4); sq = sq_.chain_q(spl4);
+  ti = ti_.chain_i(spl5); tq = tq_.chain_q(spl5);
+  env_c[wpos]  = sqrt(ci * ci + cq * cq);
+  env_ls[wpos] = sqrt(si * si + sq * sq);
+  env_rs[wpos] = sqrt(ti * ti + tq * tq);
+  msC  = msC  * coef + spl2 * spl2 * (1 - coef);
+  msLs = msLs * coef + spl4 * spl4 * (1 - coef);
+  msRs = msRs * coef + spl5 * spl5 * (1 - coef);
+  envF = max(abs(spl3), envF * coef);
+);
+wpos = (wpos + 1) % BUF;
+
+aL = abs(spl0);
+aR = abs(spl1);
+
+envL = max(aL, envL * coef);
+envR = max(aR, envR * coef);
+
+msL  = msL  * coef + spl0 * spl0 * (1 - coef);
+msR  = msR  * coef + spl1 * spl1 * (1 - coef);
+msLR = msLR * coef + spl0 * spl1 * (1 - coef);
+
+@gfx 560 440
+
+// ================= 5.1 view =================
+s = max(gfx_ext_retina, 1);
+
+// ===== LOOK: change these to taste =====
+dot_size = 1.5;     // radius of each sample dot
+col_r = 0.15; col_g = 0.85; col_b = 1.0;   // accent color
+
+slider7 == 0 ? (
+
+
+// ---------- measurement ----------
+slider4 == 0 ? (
+  vL = envL; vR = envR;
+) : (
+  vL = sqrt(msL); vR = sqrt(msR);
+);
+
+top = max(vL, vR);
+db = top > 0.0000000001 ? 20 * log10(top) : -200;
+level = min(max(1 - db / slider2, 0), 1);   // 0 = floor, 1 = 0 dBFS
+
+// pan position: -1 = hard left, 0 = center, +1 = hard right
+pan = 0;
+level > 0 ? (
+  slider1 == 0 ? (
+    pan = atan2(vR, vL) / ($pi * 0.25) - 1;
+  ) : slider1 == 1 ? (
+    pan = vR >= vL ? 1 - vL / vR : -(1 - vR / vL);
+  ) : (
+    pan = (vR - vL) / (vR + vL);
+  );
+);
+pan = min(max(pan, -1), 1);
+theta = pan * $pi * 0.25;                    // -45 .. +45 degrees
+
+corr = msL * msR > 0.00000000000000000001 ? msLR / sqrt(msL * msR) : 0;
+corr = min(max(corr, -1), 1);
+
+// ---------- layout ----------
+s45 = sin($pi * 0.25);
+ox = floor(gfx_w * 0.5);
+oy = gfx_h - 92 * s;
+rad = max(min(oy - 54 * s, (gfx_w * 0.5 - 40 * s) / s45), 10);
+
+gfx_mode = 0;
+gfx_gradrect(0, 0, gfx_w, gfx_h,  0.10, 0.11, 0.15, 1,  0, 0, 0, 0,
+             -0.07 / gfx_h, -0.08 / gfx_h, -0.10 / gfx_h, 0);
+
+gfx_setfont(1, "Arial", 12 * s);
+gfx_setfont(2, "Arial", 22 * s, 'b');
+gfx_setfont(1);
+
+// ---------- scope face: shaded fan ----------
+
+i = 0;
+loop(16,
+  f = i / 15;
+  gfx_set(0.075 + 0.045 * f, 0.09 + 0.085 * f, 0.125 + 0.125 * f, 1);
+  fan(rad * (1 - i / 17));
+  i += 1;
+);
+
+// ---------- dB rings ----------
+db_step = slider2 < -48 ? 12 : 6;
+d = 0;
+while (d > slider2) (
+  ring = rad * (1 - d / slider2);
+  gfx_set(0.6, 0.8, 1, d == 0 ? 0.6 : 0.14);
+  gfx_arc(ox, oy, ring, -$pi * 0.25, $pi * 0.25, 1);
+  gfx_set(0.50, 0.56, 0.66, 1);
+  sprintf(#txt, "%d", d);
+  gfx_x = ox + ring * s45 + 8 * s;
+  gfx_y = oy - ring * s45 - 4 * s;
+  gfx_drawstr(#txt);
+  d -= db_step;
+);
+
+// ---------- angle lines ----------
+i = -4;
+loop(9,
+  a = i * $pi / 16;
+  gfx_set(0.6, 0.8, 1, abs(i) == 4 ? 0.55 : i == 0 ? 0.40 : (i % 2 == 0) ? 0.14 : 0.06);
+  gfx_line(ox, oy, ox + sin(a) * rad, oy - cos(a) * rad, 1);
+  i += 1;
+);
+
+// ---------- labels ----------
+gfx_set(0.80, 0.86, 0.95, 1);
+label(ox, oy - rad - 12 * s, "C  0°");
+label(ox - (rad + 4 * s) * s45 - 6 * s, oy - (rad + 4 * s) * s45 - 12 * s, "L 45°");
+label(ox + (rad + 4 * s) * s45 + 6 * s, oy - (rad + 4 * s) * s45 - 12 * s, "R 45°");
+gfx_set(0.45, 0.52, 0.64, 1);
+gfx_x = 12 * s; gfx_y = 10 * s;
+gfx_drawstr("PAN-SCOPE  v8");
+
+// ---------- signal trace: every sample joined to the next ----------
+slider5 == 0 ? (
+  gfx_set(col_r, col_g, col_b, 0.65);
+  i = 0;
+  loop(BUF,
+    j = (wpos + i) % BUF;          // oldest sample first
+    gl = abs(raw_l[j]);
+    gr = abs(raw_r[j]);
+    m = sqrt(gl * gl + gr * gr);
+    k = m * slider6 > 1 ? 1 / m : slider6;   // stop at the outer arc
+    x = ox + (gr - gl) * s45 * k * rad;      // left only = L 45, right only = R 45
+    y = oy - (gr + gl) * s45 * k * rad;
+    i > 0 ? gfx_line(px, py, x, y, 1);
+    px = x; py = y;
+    i += 1;
+  );
+) : (
+// ---------- the samples ----------
+// angle = pan of each sample, distance = its level: always inside the V
+gfx_mode = 1;   // additive: dense areas glow
+i = 0;
+loop(BUF,
+  j = (wpos + i) % BUF;          // oldest sample first
+  gl = abs(ring_l[j]);
+  gr = abs(ring_r[j]);
+  amp = max(gl, gr);
+  adb = amp > 0.0000001 ? 20 * log10(amp) : -200;
+  rr = min(1 - (adb + 20 * log10(slider6)) / slider2, 1);   // zoom
+  rr > 0 ? (
+    slider1 == 0 ? (
+      q = atan2(gr, gl) / ($pi * 0.25) - 1;
+    ) : slider1 == 1 ? (
+      q = gr >= gl ? 1 - gl / gr : -(1 - gr / gl);
+    ) : (
+      q = (gr - gl) / (gr + gl);
+    );
+    a = min(max(q, -1), 1) * $pi * 0.25;
+    x = ox + sin(a) * rr * rad;
+    y = oy - cos(a) * rr * rad;
+    gfx_set(col_r, col_g, col_b, 0.55);
+    gfx_circle(x, y, dot_size * s, 1, 1);
+  );
+  i += 1;
+);
+gfx_mode = 0;
+
+);
+
+// ---------- readout ----------
+level <= 0 ? (
+  sprintf(#txt, "no signal");
+  sprintf(#sub, "-inf dB");
+) : (
+  deg = abs(pan) * 45;
+  deg < 0.05 ? (
+    sprintf(#txt, "CENTER  0.0°");
+  ) : (
+    sprintf(#txt, "%s  %.1f°", pan < 0 ? "LEFT" : "RIGHT", deg);
+  );
+  sprintf(#sub, "pan %.0f%%     level %.1f dB", abs(pan) * 100, db);
+);
+gfx_setfont(2);
+gfx_set(0.93, 0.96, 1, 1);
+label(ox, oy + 24 * s, #txt);
+gfx_setfont(1);
+gfx_set(0.55, 0.62, 0.74, 1);
+label(ox, oy + 45 * s, #sub);
+
+// ---------- phase correlation bar ----------
+bw = min(gfx_w * 0.6, 300 * s);
+bx = ox - bw * 0.5;
+by = oy + 66 * s;
+gfx_set(1, 1, 1, 0.08);
+gfx_rect(bx, by, bw, 6 * s);
+corr < 0 ? gfx_set(1, 0.55, 0.2, 1) : gfx_set(col_r, col_g, col_b, 0.8);
+cw = corr * bw * 0.5;
+gfx_rect(min(ox, ox + cw), by, abs(cw), 6 * s);
+gfx_set(1, 1, 1, 0.5);
+gfx_rect(ox, by - 2 * s, s, 10 * s);
+gfx_set(0.55, 0.62, 0.74, 1);
+label(bx - 14 * s, by + 3 * s, "-1");
+label(bx + bw + 14 * s, by + 3 * s, "+1");
+label(ox, by + 17 * s, "phase");
+) : (
+  gfx_mode = 0;
+  gfx_gradrect(0, 0, gfx_w, gfx_h,  0.10, 0.11, 0.15, 1,  0, 0, 0, 0,
+               -0.07 / gfx_h, -0.08 / gfx_h, -0.10 / gfx_h, 0);
+  gfx_setfont(1, "Arial", 12 * s);
+  gfx_setfont(2, "Arial", 22 * s, 'b');
+  gfx_setfont(1);
+  mx = floor(gfx_w * 0.5);
+  top_y = 62 * s; bot_y = gfx_h - 72 * s;
+  my = (top_y + bot_y) * 0.5;
+  mr = max(min((bot_y - top_y) * 0.5, gfx_w * 0.5 - 70 * s), 10);
+
+  gfx_set(0.09, 0.115, 0.16, 1);
+  gfx_circle(mx, my, mr, 1, 1);
+  d = 0;
+  while (d > slider2) (
+    gfx_set(0.6, 0.8, 1, d == 0 ? 0.55 : 0.12);
+    gfx_circle(mx, my, mr * (1 - d / slider2), 0, 1);
+    d -= slider2 < -48 ? 12 : 6;
+  );
+  spoke(0, "C"); spoke(-30, "L"); spoke(30, "R"); spoke(-110, "Ls"); spoke(110, "Rs");
+  gfx_set(0.45, 0.52, 0.64, 1);
+  gfx_x = 12 * s; gfx_y = 10 * s;
+  gfx_drawstr("PAN-SCOPE  v8");
+
+  // one dot per sample: direction from the speakers, distance from the level
+  gfx_mode = 1;
+  i = 0;
+  loop(BUF,
+    j = (wpos + i) % BUF;
+    g_l = ring_l[j]; g_r = ring_r[j]; g_c = env_c[j]; g_ls = env_ls[j]; g_rs = env_rs[j];
+    amp = max(max(max(g_l, g_r), max(g_ls, g_rs)), g_c);
+    rr = min(1 - (todb(amp) + 20 * log10(slider6)) / slider2, 1);   // zoom
+    rr > 0 ? (
+      vec(g_l, g_c, g_r, g_ls, g_rs);
+      gfx_set(col_r, col_g, col_b, 0.55);
+      gfx_circle(mx + vx * rr * mr, my - vy * rr * mr, dot_size * s, 1, 1);
+    );
+    i += 1;
+  );
+  gfx_mode = 0;
+
+  // LFE level bar (no direction)
+  lx = gfx_w - 30 * s;
+  lfe = min(max(1 - todb(envF) / slider2, 0), 1);
+  gfx_set(1, 1, 1, 0.08);
+  gfx_rect(lx, my - mr, 10 * s, 2 * mr);
+  gfx_set(col_r, col_g, col_b, 0.85);
+  gfx_rect(lx, my + mr - 2 * mr * lfe, 10 * s, 2 * mr * lfe);
+  gfx_set(0.80, 0.86, 0.95, 1);
+  label(lx + 5 * s, my + mr + 12 * s, "LFE");
+
+  // readout
+  g_l = sqrt(msL); g_r = sqrt(msR); g_c = sqrt(msC); g_ls = sqrt(msLs); g_rs = sqrt(msRs);
+  amp = max(max(max(g_l, g_r), max(g_ls, g_rs)), g_c);
+  vec(g_l, g_c, g_r, g_ls, g_rs);
+  todb(amp) <= slider2 ? (
+    sprintf(#txt, "no signal");
+    sprintf(#sub, "-inf dB");
+  ) : (
+    focus = sqrt(vx * vx + vy * vy);
+    deg = atan2(vx, vy) * 180 / $pi;
+    focus < 0.15 ? sprintf(#txt, "DIFFUSE") :
+    abs(deg) < 0.05 ? sprintf(#txt, "CENTER  0.0°") :
+    sprintf(#txt, "%s  %.1f°", deg < 0 ? "LEFT" : "RIGHT", abs(deg));
+    sprintf(#sub, "focus %.0f%%     level %.1f dB", focus * 100, todb(amp));
+  );
+  num_ch < 6 ? sprintf(#sub, "set the track to 6 channels");
+  gfx_setfont(2);
+  gfx_set(0.93, 0.96, 1, 1);
+  label(mx, gfx_h - 44 * s, #txt);
+  gfx_setfont(1);
+  gfx_set(0.55, 0.62, 0.74, 1);
+  label(mx, gfx_h - 18 * s, #sub);
+);
+
+// ---------- switches (top right) ----------
+bt_w = 150 * s; bt_h = 24 * s;
+bt_x = gfx_w - bt_w - 12 * s; bt_y = 8 * s;
+fm_w = 120 * s; fm_x = bt_x - fm_w - 10 * s;
+down = mouse_cap & 1;
+press = down && !was_down && mouse_y >= bt_y && mouse_y <= bt_y + bt_h;
+was_down = down;
+
+press && slider7 == 0 && mouse_x >= bt_x && mouse_x <= bt_x + bt_w ? (
+  slider5 = slider5 == 0 ? 1 : 0;
+  sliderchange(slider5);
+);
+press && mouse_x >= fm_x && mouse_x <= fm_x + fm_w ? (
+  slider7 = slider7 == 0 ? 1 : 0;
+  sliderchange(slider7);
+);
+
+gfx_setfont(1);
+button(fm_x, fm_w * 0.5, slider7 == 0, "Stereo");
+button(fm_x + fm_w * 0.5, fm_w * 0.5, slider7 == 1, "5.1");
+slider7 == 0 ? (
+  button(bt_x, bt_w * 0.5, slider5 == 0, "V8 trace");
+  button(bt_x + bt_w * 0.5, bt_w * 0.5, slider5 == 1, "V7 dots");
+);
