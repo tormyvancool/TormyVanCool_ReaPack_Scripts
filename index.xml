@@ -982,7 +982,7 @@
             <source type="effect" file="Poly_Logic_Surround_5.1/Poly Logic Surround 5.1 Decoder (Tormy Van Cool)">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/111f1f95783154defae0b1aaf6bb1e2cccf7ae8c/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Poly%20Logic%20Surround%205.1%20Decoder%20(Tormy%20Van%20Cool)</source>
 
             <!-- Template -->
-            <source type="projecttpl" file="../5.1 Poly Logic Encoder (Tormy Van Cool).rpp">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/111f1f95783154defae0b1aaf6bb1e2cccf7ae8c/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Templates/5.1%20Poly%20Logic%20Encoder%20(Tormy%20Van%20Cool).rpp</source>
+            <source type="projecttpl" file="../5.1 Poly Logic Encoder (Tormy Van Cool).rpp">https://github.com/tormyvancool/TormyVanCool_ReaPack_Scripts/raw/4375ce6065b0a2d74302c8baabf6cc57af3de53b/FX/ProStudio%20(Tormy%20Van%20Cool)/Poly_Logic_Surround_5.1/Templates/5.1%20Poly%20Logic%20Encoder%20(Tormy%20Van%20Cool).rpp</source>
 
         </version>
             <metadata>
